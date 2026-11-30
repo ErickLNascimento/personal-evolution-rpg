@@ -250,13 +250,13 @@ export function BossDefeatedRow({
 }
 
 export function BossBanner({
-  id,
+  state,
   name,
   onPress,
   hits = 0,
   rank = 0,
 }: {
-  id: string;
+  state: WeeklyBoss;
   name: string;
   onPress: () => void;
   /** Sobe a cada missão concluída: o chefe leva um golpe. */
@@ -265,20 +265,25 @@ export function BossBanner({
   rank?: BossRank;
 }) {
   const { t } = useT();
-  const sprite = useBossAnim({ maxHp: 1, hp: 1, defeated: false }, { hits });
+  const sprite = useBossAnim(state, { hits });
+  const { boss, defeated } = state;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={t('boss.banner', { name })}
+      accessibilityLabel={`${t('boss.banner', { name })}${
+        defeated ? `. ${t('boss.defeated')}` : ''
+      }`}
       style={({ pressed }) => [bannerStyles.banner, pressed && bannerStyles.pressed]}
     >
-      <View style={[styles.mini, { borderColor: BOSS_COLOR[id] ?? colors.border }]}>
-        <BossSprite id={id} size={56} {...sprite} tint={RANK_TINT.at(rank)} />
+      <View style={[styles.mini, { borderColor: BOSS_COLOR[boss.id] ?? colors.border }]}>
+        <BossSprite id={boss.id} size={56} {...sprite} tint={RANK_TINT.at(rank)} />
       </View>
       <View style={styles.flex}>
         <Text style={typography.label}>{t('boss.weekly')}</Text>
-        <Text style={typography.body}>{name}</Text>
+        <Text style={[typography.body, defeated && styles.defeated]}>
+          {defeated ? `${name} · ${t('boss.defeated')}` : name}
+        </Text>
       </View>
       <Text style={bannerStyles.link}>{t('boss.challenges')}</Text>
       <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />

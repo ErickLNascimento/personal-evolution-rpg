@@ -1,4 +1,4 @@
-import type { BossRank, DayProgress, HeroLook, LevelProgress } from '@per/domain';
+import type { BossRank, DayProgress, HeroLook, LevelProgress, WeeklyBoss } from '@per/domain';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Extrapolation,
@@ -27,7 +27,7 @@ export function CompactHeroBar({
   scrollY,
   showAfter = 150,
   cheer = 0,
-  bossId,
+  bossState,
   bossRank = 0,
 }: {
   hero: HeroLook;
@@ -38,8 +38,8 @@ export function CompactHeroBar({
   showAfter?: number;
   /** Sobe a cada missão concluída: o herói da barra também comemora. */
   cheer?: number;
-  /** Chefe da semana (sem ele, a barra não mostra o chefe). */
-  bossId?: string | null;
+  /** Estado atual do chefe da semana (sem ele, a barra não mostra o chefe). */
+  bossState?: WeeklyBoss | null;
   /** Patente do chefe (muda a cor). */
   bossRank?: BossRank;
 }) {
@@ -64,18 +64,18 @@ export function CompactHeroBar({
           <View style={[styles.fill, { width: `${pct}%` }]} />
         </View>
       </View>
-      {bossId ? <MiniBoss id={bossId} hits={cheer} rank={bossRank} /> : null}
+      {bossState ? <MiniBoss state={bossState} hits={cheer} rank={bossRank} /> : null}
       <DayRing progress={progress} size={36} stroke={4} />
     </Animated.View>
   );
 }
 
 /** Chefe pequeno na barra: provoca parado e leva o golpe a cada missão concluída. */
-function MiniBoss({ id, hits, rank }: { id: string; hits: number; rank: BossRank }) {
-  const sprite = useBossAnim({ maxHp: 1, hp: 1, defeated: false }, { hits });
+function MiniBoss({ state, hits, rank }: { state: WeeklyBoss; hits: number; rank: BossRank }) {
+  const sprite = useBossAnim(state, { hits });
   return (
-    <View style={[styles.boss, { borderColor: BOSS_COLOR[id] ?? colors.border }]}>
-      <BossSprite id={id} size={40} {...sprite} tint={RANK_TINT.at(rank)} />
+    <View style={[styles.boss, { borderColor: BOSS_COLOR[state.boss.id] ?? colors.border }]}>
+      <BossSprite id={state.boss.id} size={40} {...sprite} tint={RANK_TINT.at(rank)} />
     </View>
   );
 }

@@ -8,6 +8,7 @@ export const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6] as const;
 export interface Habit {
   id: string;
   title: string;
+  tool?: 'focus' | null;
   difficulty: Difficulty;
   /** Dias da semana em que o hábito vale (0 = domingo … 6 = sábado). */
   scheduleDays: readonly number[];

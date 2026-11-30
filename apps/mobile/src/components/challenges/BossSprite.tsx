@@ -537,7 +537,7 @@ export function useBossAnim(
       setHitKey((k) => k + 1);
     }
   }
-  const anim = overlay ?? base;
+  const anim = state.defeated ? base : (overlay ?? base);
   return {
     anim,
     playKey: hitKey,

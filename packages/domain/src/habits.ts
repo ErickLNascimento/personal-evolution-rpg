@@ -21,6 +21,7 @@ export const DIFFICULTIES: readonly Difficulty[] = ['easy', 'medium', 'hard'];
  * - `count`: contador com meta inteira por dia; conclui ao bater a meta
  */
 export type HabitKind = 'do' | 'avoid' | 'count';
+export type HabitTool = 'focus';
 export const HABIT_KINDS: readonly HabitKind[] = ['do', 'avoid', 'count'];
 export const HABIT_KIND_LABELS: Bilingual<Record<HabitKind, string>> = {
   'pt-BR': { do: 'Fazer', avoid: 'Evitar', count: 'Contar' },
@@ -131,6 +132,7 @@ const FORM_MESSAGES = {
     unitNeedsTarget: 'Informe a meta para usar uma unidade.',
     badTime: 'Horário inválido.',
     repeatAfter: 'O fim da repetição precisa ser depois do primeiro lembrete.',
+    focusAvoid: 'Uma missão de foco não pode ser do tipo Evitar.',
     objectiveTitle: 'Dê um nome ao objetivo.',
   },
   en: {
@@ -143,6 +145,7 @@ const FORM_MESSAGES = {
     unitNeedsTarget: 'Set a target to use a unit.',
     badTime: 'Invalid time.',
     repeatAfter: 'The repeat must end after the first reminder.',
+    focusAvoid: 'A focus mission cannot be an Avoid habit.',
     objectiveTitle: 'Give the goal a name.',
   },
 } as const;
@@ -151,6 +154,7 @@ export interface HabitDraft {
   title: string;
   /** Padrão: `do`. */
   kind?: HabitKind;
+  tool?: HabitTool | null;
   difficulty: Difficulty;
   scheduleDays: readonly number[];
   objectiveId: string | null;
@@ -167,6 +171,7 @@ export interface HabitDraft {
 export interface HabitInput {
   title: string;
   kind: HabitKind;
+  tool: HabitTool | null;
   difficulty: Difficulty;
   scheduleDays: number[];
   objectiveId: string | null;
@@ -179,7 +184,7 @@ export interface HabitInput {
 }
 
 export type HabitDraftErrors = Partial<
-  Record<'title' | 'scheduleDays' | 'targetQty' | 'unit' | 'reminderTime' | 'reminderUntil', string>
+  Record<'title' | 'scheduleDays' | 'targetQty' | 'unit' | 'reminderTime' | 'reminderUntil' | 'tool', string>
 >;
 
 /** Valida e converte o formulário de hábito. Mensagens em português. */
@@ -198,6 +203,8 @@ export function validateHabitDraft(
   if (scheduleDays.length === 0) errors.scheduleDays = m.noDays;
 
   const kind = draft.kind ?? 'do';
+  const tool = draft.tool ?? null;
+  if (tool !== null && kind === 'avoid') errors.tool = m.focusAvoid;
   // Hábito a evitar não tem meta.
   const qtyText = kind === 'avoid' ? '' : draft.targetQty.trim().replace(',', '.');
   let targetQty: number | null = null;
@@ -209,7 +216,14 @@ export function validateHabitDraft(
     else targetQty = n;
   } else if (kind === 'count') errors.targetQty = m.countRequired;
 
-  const unitText = kind === 'avoid' ? '' : draft.unit.trim();
+  const unitText =
+    kind === 'avoid'
+      ? ''
+      : tool === 'focus' && kind === 'count'
+        ? locale === 'en'
+          ? 'sessions'
+          : 'sessões'
+        : draft.unit.trim();
   if (unitText.length > UNIT_MAX) errors.unit = m.tooLong(UNIT_MAX);
   else if (unitText && !qtyText) errors.unit = m.unitNeedsTarget;
 
@@ -240,6 +254,7 @@ export function validateHabitDraft(
     value: {
       title,
       kind,
+      tool,
       difficulty: draft.difficulty,
       scheduleDays,
       objectiveId: draft.objectiveId,

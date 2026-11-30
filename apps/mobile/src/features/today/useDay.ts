@@ -7,6 +7,7 @@ import {
   LOGGABLE_DAYS_BACK,
   missionsForDay,
   recentDays,
+  startOfWeek,
   type LocalDate,
   type XpTable,
 } from '@per/domain';
@@ -43,7 +44,14 @@ export function useDay(choice: DayChoice) {
   const date: LocalDate = choice === 'today' ? today : yesterday;
 
   const load = useCallback(
-    () => fetchDay(Array.from({ length: LOGGABLE_DAYS }, (_, i) => addDays(today, -i))),
+    () => {
+      const loggableDates = Array.from({ length: LOGGABLE_DAYS }, (_, i) =>
+        addDays(today, -i),
+      );
+      const weekStart = startOfWeek(today);
+      const weekDates = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+      return fetchDay([...new Set([...weekDates, ...loggableDates])]);
+    },
     [today],
   );
   const { data, setData, error, setError, loading, failed, refreshing, refresh } =
@@ -200,7 +208,7 @@ export function useDay(choice: DayChoice) {
       flash.refresh();
     },
     hasHabits: (data?.habits.length ?? 0) > 0,
-    /** Hábitos e registros de ontem e hoje (para as emboscadas, que duram 2 dias). */
+    /** Hábitos e registros da semana atual, incluindo hoje e ontem quando necessário. */
     habits: data?.habits ?? [],
     logged: data?.logged ?? new Map<LocalDate, Set<string>>(),
     /** Férias que cobrem a data escolhida (as missões somem nesses dias), ou null. */

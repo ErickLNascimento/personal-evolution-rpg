@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { router, type Href } from 'expo-router';
 import { useEffect } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { clearReminders, syncReminders } from '@/lib/reminders';
 
 /**
@@ -31,6 +31,8 @@ export function useReminderSync(userId: string | null, enabled: boolean, authLoa
  */
 export function useReminderTapOpensToday() {
   useEffect(() => {
+    // Notificações não existem no web (getLastNotificationResponse lança UnavailabilityError).
+    if (Platform.OS === 'web') return;
     const open = (response: Notifications.NotificationResponse) => {
       const data = response.notification.request.content.data ?? {};
       const route = typeof data.route === 'string' && data.route.startsWith('/') ? data.route : null;

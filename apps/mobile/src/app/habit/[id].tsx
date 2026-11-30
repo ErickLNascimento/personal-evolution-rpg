@@ -31,6 +31,7 @@ function toDraft(h: HabitRecord): HabitDraft {
   return {
     title: h.title,
     kind: h.kind,
+    tool: h.tool,
     difficulty: h.difficulty,
     scheduleDays: h.scheduleDays,
     objectiveId: h.objectiveId,

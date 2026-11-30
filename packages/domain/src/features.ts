@@ -37,6 +37,36 @@ export const FEATURES = {
   push: 'feature_push',
   /** Lembretes ao longo do dia nas missões de contar (ex.: beber água a cada 2 h). */
   reminderRepeat: 'feature_reminder_repeat',
+  /** Batalha de foco: sessões cronometradas ligadas às missões. */
+  focus: 'feature_focus',
+  /** Competição de foco: ranking diário e semanal entre amigos (opt-in). */
+  focusCompetition: 'feature_focus_competition',
+  /** Duelo de foco 1×1: desafio semanal de minutos entre dois amigos. */
+  focusDuel: 'feature_focus_duel',
+  /** Prêmio semanal do ranking de foco (Cristais para o 1º lugar entre amigos). */
+  focusRewards: 'feature_focus_rewards',
+  /** Foco estrito: trava a navegação na sessão e sair do app a perde; o ranking conta só essas. */
+  focusStrict: 'feature_focus_strict',
+  /** Montanhas do Vento como bioma opcional da Jornada de Foco. */
+  focusMountains: 'feature_focus_mountains',
+  /** Pântano Luminoso como bioma opcional da Jornada de Foco. */
+  focusSwamp: 'feature_focus_swamp',
+  /** Cavernas de Cristal como bioma opcional da Jornada de Foco. */
+  focusCrystalCaves: 'feature_focus_crystal_caves',
+  /** Campos de Lava como bioma opcional da Jornada de Foco. */
+  focusLavaFields: 'feature_focus_lava_fields',
+  /** Reino das Nuvens como bioma opcional da Jornada de Foco. */
+  focusCloudRealm: 'feature_focus_cloud_realm',
+  /** Floresta Bioluminescente como bioma opcional da Jornada de Foco. */
+  focusBioluminescentForest: 'feature_focus_bioluminescent_forest',
+  /** Praia ao Luar como bioma opcional da Jornada de Foco. */
+  focusMoonlitBeach: 'feature_focus_moonlit_beach',
+  /** Tundra de Neve como bioma opcional da Jornada de Foco. */
+  focusSnowTundra: 'feature_focus_snow_tundra',
+  /** Botão de expandir o cenário da Jornada de Foco em tela cheia. */
+  focusExpand: 'feature_focus_expand',
+  /** Rodízio diário de cenários, com a fogueira como ponto inicial. */
+  focusRotation: 'feature_focus_rotation',
   // Recursos anteriores à regra das flags (ligados por padrão; ver LEGACY_FEATURES).
   shop: 'feature_shop',
   challenges: 'feature_challenges',

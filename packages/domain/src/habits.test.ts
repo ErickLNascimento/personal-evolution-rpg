@@ -49,6 +49,7 @@ describe('formulário de hábito', () => {
       value: {
         title: 'Ler 10 páginas',
         kind: 'do',
+        tool: null,
         difficulty: 'easy',
         scheduleDays: [1, 3, 5],
         objectiveId: null,
@@ -89,6 +90,25 @@ describe('formulário de hábito', () => {
     expect(validateHabitDraft({ ...draft, kind: 'count', targetQty: '1001' }).ok).toBe(false);
     const r = validateHabitDraft({ ...draft, kind: 'count', targetQty: '8', unit: 'copos' });
     expect(r.ok && r.value).toMatchObject({ kind: 'count', targetQty: 8, unit: 'copos' });
+  });
+
+  it('associa foco a missões válidas e define sessões como unidade do contador', () => {
+    const r = validateHabitDraft({
+      ...draft,
+      kind: 'count',
+      tool: 'focus',
+      targetQty: '2',
+      unit: 'pomodoros',
+    });
+    expect(r.ok && r.value).toMatchObject({
+      kind: 'count',
+      tool: 'focus',
+      targetQty: 2,
+      unit: 'sessões',
+    });
+    expect(
+      validateHabitDraft({ ...draft, kind: 'avoid', tool: 'focus' }).ok,
+    ).toBe(false);
   });
 
   it('hábito a evitar ignora a meta', () => {

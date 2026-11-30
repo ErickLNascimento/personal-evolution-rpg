@@ -14,6 +14,8 @@ aparelho, nada entra na fila e as funções que gravam recusam com `PR050`.
 | Social | Convite de amizade recebido | na hora |
 | Social | Convite aceito | na hora |
 | Social | Convite de missão em equipe / aceito | na hora |
+| Social | Convite de duelo de foco / aceito | na hora |
+| Social | Amigo passou você no ranking de foco do dia | na hora, uma vez por par e por dia |
 | Social | Missão em equipe cumprida (resgatar) | na varredura, quando os dois bateram a meta |
 | Social | Chefe do bando derrotado (resgatar) | na varredura |
 | Chefes | Chefe novo da semana | segunda, a partir das 9h (hora da pessoa) |

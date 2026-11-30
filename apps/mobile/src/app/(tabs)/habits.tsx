@@ -56,6 +56,7 @@ function HabitList() {
   const habits = data?.habits ?? null;
   const objectives = data?.objectives ?? [];
   const oracleOn = useFeature(FEATURES.oracle);
+  const focusOn = useFeature(FEATURES.focus);
 
   if (failed) {
     return (
@@ -73,6 +74,13 @@ function HabitList() {
   return (
     <Screen title={t('habits.title')} onRefresh={refresh} refreshing={refreshing}>
       <Button title={t('habits.newMission')} onPress={() => router.push('/habit/new')} />
+      {focusOn ? (
+        <Button
+          title={t('focus.standalone')}
+          onPress={() => router.push('/focus')}
+          variant="secondary"
+        />
+      ) : null}
       {habits !== null && oracleOn && (
         <OracleCallout
           says={active.length === 0 ? t('habits.oracleStart') : t('habits.oracleMore')}

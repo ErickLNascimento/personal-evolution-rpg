@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
-import { Stack, useNavigationContainerRef } from 'expo-router';
+import { router, Stack, useNavigationContainerRef } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/Form';
 import { UpdateBanner } from '@/components/UpdateBanner';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
@@ -9,11 +10,12 @@ import { CelebrationProvider } from '@/features/celebration/CelebrationProvider'
 import { ProfileProvider, useProfile } from '@/features/profile/ProfileProvider';
 import { LocaleProvider, useT } from '@/i18n';
 import { useReminderSync, useReminderTapOpensToday } from '@/features/reminders/useReminderSync';
+import { useStrictFocusGuard } from '@/features/focus/strictLock';
 import { usePushRegistration } from '@/features/push/push';
 import { FEATURES } from '@per/domain';
 import { navigationIntegration, sentryEnabled, setSentryUser, withSentry } from '@/lib/sentry';
 import { supabase } from '@/lib/supabase';
-import { colors, spacing, typography } from '@/theme/tokens';
+import { colors, MIN_TOUCH, spacing, typography } from '@/theme/tokens';
 
 const baseHeader = {
   headerShown: true,
@@ -34,6 +36,22 @@ function RootNavigator() {
   const { t } = useT();
   // Sem o título de voltar, o iOS mostra o nome da rota anterior, ex.: "(tabs)".
   const formHeader = { ...baseHeader, headerBackTitle: t('screens.back') };
+  const pomodoroHeader = {
+    ...formHeader,
+    title: t('focus.headerTitle'),
+    headerRightContainerStyle: { paddingRight: spacing.sm },
+    headerRight: () => (
+      <Pressable
+        onPress={() => router.setParams({ pomodoroInfo: '1' })}
+        accessibilityRole="button"
+        accessibilityLabel={t('focus.pomodoroInfoA11y')}
+        hitSlop={8}
+        style={styles.infoButton}
+      >
+        <Ionicons name="information-circle-outline" size={22} color={colors.text} />
+      </Pressable>
+    ),
+  };
   const { session, isLoading, isDemo } = useAuth();
   const { profile, loading: profileLoading, error: profileError, reload } = useProfile();
   useReminderSync(
@@ -47,6 +65,9 @@ function RootNavigator() {
   // Push de verdade: reafirma o registro deste aparelho (só com permissão já dada).
   usePushRegistration(userId, Boolean(profile?.onboardingDone && profile.features.has(FEATURES.push)));
   useEffect(() => setSentryUser(userId), [userId]);
+  useStrictFocusGuard(
+    !isDemo && Boolean(profile?.onboardingDone && profile.features.has(FEATURES.focusStrict)),
+  );
 
   // Espera ler a sessão salva para não piscar a tela de login.
   if (isLoading) return <Loading />;
@@ -84,6 +105,7 @@ function RootNavigator() {
         <Stack.Screen name="habit/new" options={{ ...formHeader, title: t('screens.newHabit') }} />
         <Stack.Screen name="habit/[id]" options={{ ...formHeader, title: t('screens.habit') }} />
         <Stack.Screen name="ai-plan" options={{ ...formHeader, title: t('screens.oracle') }} />
+        <Stack.Screen name="focus" options={pomodoroHeader} />
         <Stack.Screen
           name="delete-account"
           options={{ ...formHeader, title: t('screens.deleteAccount'), presentation: 'modal' }}
@@ -93,6 +115,7 @@ function RootNavigator() {
           options={{ ...formHeader, title: t('screens.hero'), presentation: 'modal' }}
         />
         <Stack.Screen name="path" options={{ ...formHeader, title: t('screens.path') }} />
+        <Stack.Screen name="focus-ranking" options={{ ...formHeader, title: t('screens.focusRanking') }} />
         <Stack.Screen name="duo-new" options={{ ...formHeader, title: t('screens.duo') }} />
         <Stack.Screen
           name="promotion"
@@ -143,6 +166,17 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.lg,
     backgroundColor: colors.background,
+  },
+  infoButton: {
+    width: MIN_TOUCH,
+    height: MIN_TOUCH,
+    marginRight: 0,
+    borderRadius: MIN_TOUCH / 2,
+    borderWidth: 1,
+    borderColor: `${colors.textSecondary}66`,
+    backgroundColor: colors.surfaceRaised,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
 

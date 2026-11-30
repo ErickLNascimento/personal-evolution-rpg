@@ -35,6 +35,319 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: 28,
+    date: '2026-11-29',
+    items: [
+      {
+        icon: 'expand',
+        flag: 'feature_focus_expand',
+        title: 'Cenário em tela cheia',
+        text: 'Expanda o cenário da Jornada de foco para ver o herói e o relógio em tela cheia, com tudo em proporção.',
+        summary: 'Expanda o cenário da Jornada de foco em tela cheia.',
+        en: {
+          title: 'Full-screen scene',
+          text: 'Expand the Focus Journey scene to see the hero and the timer full screen, all in proportion.',
+          summary: 'Expand the Focus Journey scene to full screen.',
+        },
+        route: '/focus',
+      },
+    ],
+  },
+  {
+    version: 27,
+    date: '2026-11-29',
+    items: [
+      {
+        icon: 'shuffle',
+        flag: 'feature_focus_rotation',
+        title: 'Jornadas sempre diferentes',
+        text: 'A sessão começa na fogueira e sorteia cinco cenários por dia, mantendo a mesma jornada até a virada do dia.',
+        summary: 'Fogueira inicial e cinco cenários sorteados para cada dia.',
+        en: {
+          title: 'A new journey every day',
+          text: 'The session starts at the campfire and selects five landscapes per day, keeping the same journey until midnight.',
+          summary: 'Campfire start and five landscapes selected each day.',
+        },
+        route: '/focus',
+      },
+    ],
+  },
+  {
+    version: 26,
+    date: '2026-11-29',
+    items: [
+      {
+        icon: 'snow',
+        flag: 'feature_focus_snow_tundra',
+        title: 'Tundra de Neve',
+        text: 'A Jornada ganha uma tundra com lua, montanhas nevadas, pinheiros, cabana e rio congelado.',
+        summary: 'Tundra noturna com lua, neve, pinheiros, cabana e rio congelado.',
+        en: {
+          title: 'Snow Tundra',
+          text: 'The Journey gains a tundra with moonlight, snowy peaks, pines, a cabin and a frozen river.',
+          summary: 'A moonlit tundra with snow, pines, a cabin and frozen river.',
+        },
+        route: '/focus',
+      },
+    ],
+  },
+  {
+    version: 25,
+    date: '2026-11-29',
+    items: [
+      {
+        icon: 'moon',
+        flag: 'feature_focus_moonlit_beach',
+        title: 'Praia ao Luar',
+        text: 'A Jornada ganha uma praia noturna com farol, palmeiras, ondas e uma trilha prateada.',
+        summary: 'Praia noturna com farol, palmeiras, ondas e trilha prateada.',
+        en: {
+          title: 'Moonlit Beach',
+          text: 'The Journey gains a night beach with lighthouse, palms, waves and a silver path.',
+          summary: 'A night beach with a lighthouse, palms, waves and silver path.',
+        },
+        route: '/focus',
+      },
+    ],
+  },
+  {
+    version: 24,
+    date: '2026-11-29',
+    items: [
+      {
+        icon: 'leaf',
+        flag: 'feature_focus_bioluminescent_forest',
+        title: 'Floresta Bioluminescente',
+        text: 'A Jornada ganha uma floresta noturna com riacho luminoso, fungos, musgo e vaga-lumes.',
+        summary: 'Floresta noturna com riacho, fungos, musgo e vaga-lumes.',
+        en: {
+          title: 'Bioluminescent Forest',
+          text: 'The Journey gains a night forest with a glowing stream, fungi, moss and fireflies.',
+          summary: 'A night forest with a stream, fungi, moss and fireflies.',
+        },
+        route: '/focus',
+      },
+    ],
+  },
+  {
+    version: 23,
+    date: '2026-11-29',
+    items: [
+      {
+        icon: 'cloudy',
+        flag: 'feature_focus_cloud_realm',
+        title: 'Reino das Nuvens',
+        text: 'A Jornada ganha ilhas flutuantes, mar de nuvens, um templo solar e o portal do céu.',
+        summary: 'Novo reino aéreo com ilhas, templo solar e portal do céu.',
+        en: {
+          title: 'Cloud Realm',
+          text: 'The Journey gains floating islands, a sea of clouds, a sun temple and the sky portal.',
+          summary: 'A new sky realm with islands, a sun temple and portal.',
+        },
+        route: '/focus',
+      },
+    ],
+  },
+  {
+    version: 22,
+    date: '2026-11-29',
+    items: [
+      {
+        icon: 'podium',
+        title: 'Ranking de foco',
+        text: 'Compare seus minutos de foco de hoje e da semana com os amigos que entrarem. Quem fica em 1º na semana ganha Cristais.',
+        summary: 'Compare seus minutos de foco com os amigos, por dia e por semana.',
+        route: '/focus-ranking',
+        flag: 'feature_focus_competition',
+        en: {
+          title: 'Focus ranking',
+          text: 'Compare your focus minutes for today and the week with friends who join. Placing 1st for the week earns Crystals.',
+          summary: 'Compare your focus minutes with friends, daily and weekly.',
+        },
+      },
+      {
+        icon: 'lock-closed',
+        title: 'Foco estrito',
+        text: 'Ative na Batalha de foco: o app trava na sessão e sair do app por mais de 10 s a perde. Com o modo ligado, só sessões estritas contam no ranking.',
+        summary: 'Trave o app durante o foco; sair dele perde a sessão.',
+        route: '/focus',
+        flag: 'feature_focus_strict',
+        en: {
+          title: 'Strict focus',
+          text: 'Turn it on in the Focus battle: the app locks to the session and leaving the app for over 10 s loses it. With it on, only strict sessions count in the ranking.',
+          summary: 'Lock the app while focusing; leaving it loses the session.',
+        },
+      },
+      {
+        icon: 'flash',
+        title: 'Duelo de foco',
+        text: 'Desafie um amigo do ranking: vence quem focar mais minutos até domingo.',
+        summary: 'Desafie um amigo: vence quem focar mais minutos na semana.',
+        route: '/focus-ranking',
+        flag: 'feature_focus_duel',
+        en: {
+          title: 'Focus duel',
+          text: 'Challenge a friend from the ranking: whoever focuses more minutes by Sunday wins.',
+          summary: 'Challenge a friend: most focus minutes in the week wins.',
+        },
+      },
+    ],
+  },
+  {
+    version: 21,
+    date: '2026-11-29',
+    items: [
+      {
+        kind: 'fix',
+        icon: 'timer',
+        title: 'Sessão concluída sem travar',
+        text: 'O botão de concluir funciona mesmo quando o app ficou fechado por horas após o fim da sessão.',
+        en: {
+          title: 'Session completes without getting stuck',
+          text: 'The finish button now works even when the app stayed closed for hours after the session ended.',
+        },
+      },
+    ],
+  },
+  {
+    version: 20,
+    date: '2026-11-29',
+    items: [
+      {
+        kind: 'fix',
+        icon: 'expand',
+        title: 'Cenário sempre centralizado',
+        text: 'A cena da Jornada de Foco agora cobre todo o card sem barras laterais e mantém o caminho sob o herói.',
+        en: {
+          title: 'Scene always centered',
+          text: 'The Focus Journey scene now fills the card without side bars and keeps the path under the hero.',
+        },
+      },
+    ],
+  },
+  {
+    version: 19,
+    date: '2026-11-29',
+    items: [
+      {
+        icon: 'sunny',
+        flag: 'feature_focus',
+        title: 'Deserto das Dunas',
+        text: 'O primeiro trecho da Jornada de Foco ganhou dunas em camadas, ruínas, cactos e poeira animada em pixel art.',
+        summary: 'Primeiro trecho da jornada com ruínas, cactos e poeira animada.',
+        en: {
+          title: 'Dunes Desert',
+          text: 'The first part of the Focus Journey now has layered dunes, ruins, cacti and animated dust in pixel art.',
+          summary: 'The journey begins among ruins, cacti and animated dust.',
+        },
+        route: '/focus',
+      },
+      {
+        icon: 'snow',
+        flag: 'feature_focus_mountains',
+        title: 'Montanhas do Vento',
+        text: 'A Jornada de Foco ganha um capítulo alpino com picos nevados, capim ao vento e uma estrada antiga.',
+        summary: 'Novo capítulo alpino com neve, pinheiros, capim e estrada antiga.',
+        en: {
+          title: 'Windy Mountains',
+          text: 'The Focus Journey gains an alpine chapter with snowy peaks, windblown grass and an old mountain road.',
+          summary: 'A new alpine chapter with snow, pines, grass and an old road.',
+        },
+        route: '/focus',
+      },
+      {
+        icon: 'moon',
+        flag: 'feature_focus_swamp',
+        title: 'Pântano Luminoso',
+        text: 'A Jornada de Foco ganha um pântano com neblina, passarela, cogumelos e vaga-lumes.',
+        summary: 'Pântano animado com neblina, cogumelos e vaga-lumes.',
+        en: {
+          title: 'Luminous Swamp',
+          text: 'The Focus Journey gains a swamp with mist, a boardwalk, mushrooms and fireflies.',
+          summary: 'An animated swamp with mist, mushrooms and fireflies.',
+        },
+        route: '/focus',
+      },
+      {
+        icon: 'diamond',
+        flag: 'feature_focus_crystal_caves',
+        title: 'Cavernas de Cristal',
+        text: 'A jornada entra em uma caverna mineral com cristais facetados, luz distante e brilho suave.',
+        summary: 'Novo capítulo de caverna com cristais facetados e luz mineral.',
+        en: {
+          title: 'Crystal Caves',
+          text: 'The journey enters a mineral cave with faceted crystals, distant light and a soft glow.',
+          summary: 'A new cave chapter with faceted crystals and mineral light.',
+        },
+        route: '/focus',
+      },
+      {
+        icon: 'flame',
+        flag: 'feature_focus_lava_fields',
+        title: 'Campos de Lava',
+        text: 'O capítulo final ganha vulcões, fumaça, rios de lava, basalto e brasas animadas.',
+        summary: 'Capítulo vulcânico com fumaça, lava e brasas animadas.',
+        en: {
+          title: 'Lava Fields',
+          text: 'The final chapter gains volcanoes, smoke, lava rivers, basalt and animated embers.',
+          summary: 'A volcanic chapter with smoke, lava and animated embers.',
+        },
+        route: '/focus',
+      },
+    ],
+  },
+  {
+    version: 18,
+    date: '2026-11-29',
+    items: [
+      {
+        kind: 'fix',
+        icon: 'skull',
+        title: 'Chefe sempre sincronizado',
+        text: 'O chefe derrotado agora aparece como derrotado também na tela Hoje e na barra compacta.',
+        en: {
+          title: 'Boss stays in sync',
+          text: 'A defeated boss now also appears defeated on Today and in the compact bar.',
+        },
+      },
+    ],
+  },
+  {
+    version: 17,
+    date: '2026-11-28',
+    items: [
+      {
+        kind: 'fix',
+        icon: 'timer',
+        title: 'Cena de foco mais suave',
+        text: 'A jornada Pomodoro ficou mais natural, com grama, itens detalhados nos cenários, movimento do herói e relógio brilhante.',
+        en: {
+          title: 'Smoother focus scene',
+          text: 'The Pomodoro journey animation is now more natural, with detailed grass, scenic items, hero movement and a softly glowing clock.',
+        },
+      },
+    ],
+  },
+  {
+    version: 16,
+    date: '2026-11-28',
+    items: [
+      {
+        icon: 'timer',
+        flag: 'feature_focus',
+        title: 'Batalha de foco',
+        text: 'Reserve 15, 25 ou 50 minutos para uma missão. A aventura avança com um herói e pausas Pomodoro; ao fim, a missão é marcada.',
+        summary: 'Aventura de foco com timer editável, cenário animado e pausas Pomodoro.',
+        en: {
+          title: 'Focus battle',
+          text: 'Set aside 15, 25 or 50 minutes for a mission. An animated hero adventure advances through Pomodoro breaks; then the mission is done.',
+          summary: 'Focus adventure with an editable timer, animated world and Pomodoro breaks.',
+        },
+        route: '/focus',
+      },
+    ],
+  },
+  {
     version: 15,
     date: '2026-11-26',
     items: [

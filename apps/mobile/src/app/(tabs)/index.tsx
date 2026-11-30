@@ -1,5 +1,6 @@
 import {
   bossForWeek,
+  weeklyBoss,
   newHeroItems,
   bossTitle,
   BOSS_WEAKNESS,
@@ -57,6 +58,7 @@ import { useProfile } from '@/features/profile/ProfileProvider';
 import { useDay, type DayChoice } from '@/features/today/useDay';
 import { useDemoDay } from '@/features/today/useDemoDay';
 import { useFocusLoad } from '@/lib/useFocusLoad';
+import { activeFocusSession } from '@/features/focus/api';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 import { useT } from '@/i18n';
 import { VacationNotice } from '@/components/vacation/VacationNotice';
@@ -120,6 +122,7 @@ function RealToday() {
   const [newsSeen, setNewsSeen] = useState(seenNewsVersion);
   const news = unseenReleaseItems(newsSeen, RELEASE_NOTES, profile?.features);
   const moodOn = useFeature(FEATURES.moodJournal);
+  const focusOn = useFeature(FEATURES.focus);
   const shopOn = useFeature(FEATURES.shop);
   const challengesOn = useFeature(FEATURES.challenges);
   const vacationOn = useFeature(FEATURES.vacation);
@@ -154,11 +157,10 @@ function RealToday() {
   const heroPath = profile?.heroPath ?? NO_PATH;
   const ringLabel = choice === 'today' ? t('today.ringToday') : t('today.ringYesterday');
   const todayDate = day.days[day.days.length - 1]?.date;
-  // O chefe só depende da semana; o placar fica na tela Desafios.
+  // Hoje e Desafios usam o mesmo estado: vida, fraqueza, dano e patente da semana.
   const bossWeek = startOfWeek(todayDate ?? day.date);
-  const boss = bossForWeek(bossWeek);
   const bossRanks = useBossProgress();
-  const bossRankNow = rankFor(bossRanks.progress, bossWeek, bossRanks.enabled).rank;
+  const bossRankNow = rankFor(bossRanks.progress, bossWeek, bossRanks.enabled);
   const ambushOn = useFeature(FEATURES.ambush);
   const alertsOn = useFeature(FEATURES.friendAlerts);
   const socialOn = useFeature(FEATURES.social);
@@ -171,7 +173,17 @@ function RealToday() {
   );
   // Fraqueza do chefe: só o selo ×2 nas missões da área (o cartão do chefe não a revela).
   const weaknessOn = useFeature(FEATURES.bossWeakness);
-  const weakness = weaknessOn && challengesOn ? (BOSS_WEAKNESS[boss.id] ?? null) : null;
+  const bossId = bossForWeek(bossWeek).id;
+  const weakness =
+    weaknessOn && challengesOn ? (BOSS_WEAKNESS[bossId] ?? null) : null;
+  const boss = weeklyBoss(
+    day.habits,
+    day.logged,
+    today,
+    bossWeek,
+    bossRankNow.rule.hpPct,
+    weakness,
+  );
   const loadAmbush = useCallback(() => fetchAmbush(), []);
   const ambush = useFocusLoad<Ambush | null>(loadAmbush, ambushOn);
   // Missões em equipe: o placar muda a cada missão concluída.
@@ -185,6 +197,9 @@ function RealToday() {
     }, [profile]),
   );
   const freshItems = newHeroItems(day.level.level, wardrobeSeen).length;
+  // Batalha de foco em andamento: o cartão da missão vira "Continuar".
+  const loadFocus = useCallback(() => activeFocusSession(), []);
+  const focusSession = useFocusLoad(loadFocus, focusOn).data?.session ?? null;
   const loadDuos = useCallback(() => fetchDuoQuests(), []);
   const duos = useFocusLoad<DuoQuest[]>(loadDuos, duoOn);
   const refreshDuos = duos.refresh;
@@ -238,8 +253,8 @@ function RealToday() {
                 progress={day.progress}
                 scrollY={scrollY}
                 cheer={day.cheer}
-                bossId={day.hasHabits && challengesOn ? boss.id : null}
-                bossRank={bossRankNow}
+                bossState={day.hasHabits && challengesOn ? boss : null}
+                bossRank={bossRankNow.rank}
               />
               <HeroCheerPop hero={hero} cheer={day.cheer} scrollY={scrollY} />
             </>
@@ -353,9 +368,9 @@ function RealToday() {
                     />
                   )}
                   <BossBanner
-                    id={boss.id}
-                    name={bossTitle(boss, bossRankNow, locale)}
-                    rank={bossRankNow}
+                    state={boss}
+                    name={bossTitle(boss.boss, bossRankNow.rank, locale)}
+                    rank={bossRankNow.rank}
                     hits={day.cheer}
                     onPress={() => router.push('/challenges')}
                   />
@@ -373,6 +388,12 @@ function RealToday() {
               onToggle={day.toggle}
               countOf={day.countOf}
               onCount={day.changeCount}
+              onFocus={
+                focusOn && choice === 'today'
+                  ? (habitId) => router.push({ pathname: '/focus', params: { habit: habitId } })
+                  : undefined
+              }
+              focusRunningFor={focusOn ? (focusSession?.habitId ?? null) : null}
               empty={
                 day.vacation ? (
                   <VacationNotice
@@ -420,6 +441,8 @@ function DayView({
   onToggle,
   countOf,
   onCount,
+  onFocus,
+  focusRunningFor = null,
   empty,
   top,
   beforeMissions,
@@ -436,6 +459,9 @@ function DayView({
   /** Contagem do dia (hábitos contador). */
   countOf?: (habitId: string) => number;
   onCount?: (habitId: string, delta: number) => void;
+  onFocus?: (habitId: string) => void;
+  /** Missão com uma batalha de foco em andamento. */
+  focusRunningFor?: string | null;
   empty?: ReactNode;
   /** Cabeçalho no lugar da barra de XP simples (ex.: o cartão do herói). */
   top?: ReactNode;
@@ -477,6 +503,12 @@ function DayView({
           onToggle={() => onToggle(m.habit.id)}
           count={m.habit.kind === 'count' ? countOf?.(m.habit.id) : undefined}
           onCount={onCount ? (delta) => onCount(m.habit.id, delta) : undefined}
+          onFocus={
+            m.habit.tool === 'focus' && !m.done && onFocus
+              ? () => onFocus(m.habit.id)
+              : undefined
+          }
+          focusRunning={focusRunningFor === m.habit.id}
           bossWeak={weakness !== null && m.habit.category === weakness}
         />
       ))}

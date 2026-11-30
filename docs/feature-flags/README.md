@@ -100,6 +100,218 @@ update public.app_settings set value = 1 where key = 'feature_reminder_repeat';
 update public.app_settings set value = 0 where key = 'feature_reminder_repeat';
 ```
 
+### Batalha de foco: `feature_focus`
+
+Timer Pomodoro de 15, 25 ou 50 minutos, ligado a uma missão ou como jornada livre. A duração pode
+ser trocada antes de iniciar ou durante a sessão, com confirmação de reinício e descarte do
+progresso anterior. Enquanto roda, um cenário RPG com herói e grama animados avança por capítulos.
+Depois do foco, uma pausa curta de 5 minutos inicia o acampamento; a cada 4 jornadas, a pausa longa
+é de 15 minutos. Os descansos ficam neste aparelho, podem ser pulados e não geram registros ou XP.
+Ao concluir o foco, a missão Fazer usa `log_habit`; a missão Contar avança pelo contador existente.
+O servidor valida o tempo de sessão e evita duplicar registros ou XP. O app tenta agendar uma
+notificação local para o fim do timer; isso
+requer permissão de notificações. A tabela privada `focus_sessions` guarda as sessões. Desligada, a
+tela e a associação de ferramenta somem e `start_focus_session`/`finish_focus_session` recusam com
+`PR050`; abandonar uma sessão continua permitido para limpeza. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus';
+```
+
+### Competição de foco: `feature_focus_competition`
+
+Ranking de minutos de foco do dia e da semana entre amigos, aberto pela Batalha de foco (exige
+também `feature_focus`). É opt-in: só aparecem você e os amigos que entraram (`join_focus_ranking`).
+Conta só sessões concluídas, com teto de 12 h por dia; não dá XP nem Cristais. Desligada, o botão
+e a tela somem e `join_focus_ranking`/`focus_leaderboard` recusam com `PR050`; sair do ranking
+continua permitido. Com `feature_push` ligada, quem é ultrapassado no ranking do dia recebe um aviso. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_competition';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_competition';
+```
+
+### Foco estrito: `feature_focus_strict`
+
+Opção "Foco estrito" ao iniciar uma sessão na Batalha de foco (exige `feature_focus`). Durante a
+sessão o app não deixa navegar para outras telas (voltar fica desativado) até concluir ou desistir.
+Ficar mais de 10 s em segundo plano, ou fechar o app, encerra a sessão como abandonada ao voltar.
+Quem aplica o bloqueio é o app; o servidor só guarda `focus_sessions.strict`
+(`start_strict_focus_session`). Com a flag ligada, o ranking de `feature_focus_competition` conta só
+sessões estritas. Desligada, a opção some e `start_strict_focus_session` recusa com `PR050`.
+**Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_strict';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_strict';
+```
+
+### Prêmio do ranking de foco: `feature_focus_rewards`
+
+Complementa `feature_focus_competition`. Quem fica em 1º lugar da semana passada entre os amigos do
+ranking (mínimo 60 min e ao menos um amigo com foco) resgata 50 Cristais, pelo prazo de até 7 dias
+depois do fim da semana; o resgate é idempotente (`claim_focus_weekly_reward`, só `coin_transactions`,
+sem XP). Desligada, o cartão some e `focus_weekly_reward_status` /
+`claim_focus_weekly_reward` recusam com `PR050`. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_rewards';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_rewards';
+```
+
+### Duelo de foco 1×1: `feature_focus_duel`
+
+Dentro do ranking de foco (exige `feature_focus` e `feature_focus_competition`). Um amigo que está
+no ranking desafia outro: vence quem somar mais minutos de foco concluídos na semana de quem
+desafiou (segunda a domingo). Convite, aceite, recusa e cancelamento; um duelo por dupla por semana
+e até 3 por pessoa. Sem prêmio. Só os minutos aparecem para o outro. Com `feature_push` ligada, o
+convite e o aceite geram aviso. Desligada, a seção some e `my_focus_duels`, `create_focus_duel`,
+`respond_focus_duel` e `cancel_focus_duel` recusam com `PR050`. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_duel';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_duel';
+```
+
+### Montanhas do Vento: `feature_focus_mountains`
+
+Adiciona um bioma alpino opcional ao segundo capítulo da Jornada de Foco, com cumes nevados,
+pinheiros, abrigo de pedra, capim e estrada antiga. Com a flag desligada, o capítulo usa a floresta
+existente. A Batalha de foco também precisa estar ligada. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_mountains';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_mountains';
+```
+
+### Pântano Luminoso: `feature_focus_swamp`
+
+Substitui a Ponte no terceiro capítulo da Jornada de Foco por um pântano com neblina, água,
+passarela, cogumelos e vaga-lumes. Com a flag desligada, o capítulo usa a Ponte existente.
+**Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_swamp';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_swamp';
+```
+
+### Cavernas de Cristal: `feature_focus_crystal_caves`
+
+Substitui as Ruínas no quarto capítulo da Jornada de Foco por uma caverna mineral com cristais,
+abertura luminosa, ponte de pedra e partículas lentas. Com a flag desligada, usa as Ruínas.
+**Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_crystal_caves';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_crystal_caves';
+```
+
+### Campos de Lava: `feature_focus_lava_fields`
+
+Substitui a Alvorada no capítulo final da Jornada de Foco por um campo vulcânico com crateras,
+fumaça, lava, basalto e brasas. Com a flag desligada, usa a Alvorada. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_lava_fields';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_lava_fields';
+```
+
+### Reino das Nuvens: `feature_focus_cloud_realm`
+
+Substitui o Deserto no primeiro capítulo da Jornada de Foco por ilhas flutuantes, templo solar,
+mar de nuvens, ponte suspensa e portal luminoso. Com a flag desligada, usa o Deserto. **Começa
+desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_cloud_realm';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_cloud_realm';
+```
+
+### Floresta Bioluminescente: `feature_focus_bioluminescent_forest`
+
+Substitui o segundo capítulo da Jornada de Foco por uma floresta noturna com riacho luminoso,
+fungos, musgo e vaga-lumes. Se a flag das Montanhas também estiver ligada, esta floresta tem
+prioridade no capítulo. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_bioluminescent_forest';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_bioluminescent_forest';
+```
+
+### Praia ao Luar: `feature_focus_moonlit_beach`
+
+Adiciona ao terceiro capítulo uma praia noturna com farol, palmeiras, ondas e trilha central.
+Se o Pântano também estiver ligado, ele mantém prioridade nesse capítulo. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_moonlit_beach';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_moonlit_beach';
+```
+
+### Tundra de Neve: `feature_focus_snow_tundra`
+
+Adiciona ao segundo capítulo uma tundra noturna com lua, estrelas, montanhas nevadas, pinheiros,
+cabana e rio congelado. Tem prioridade sobre as alternativas do segundo capítulo quando ligada.
+**Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_snow_tundra';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_snow_tundra';
+```
+
+### Rodízio diário de cenários: `feature_focus_rotation`
+
+Antes de iniciar uma sessão, a Jornada começa sempre na fogueira. A aventura sorteia cinco cenários
+por usuário e por dia local, sem repetição enquanto houver opções, mantendo a mesma ordem durante
+o dia. Cenários opcionais só entram no sorteio quando suas próprias flags estão ligadas. **Começa
+desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_rotation';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_rotation';
+```
+
+### Cenário em tela cheia: `feature_focus_expand`
+
+Botão de expandir o cenário da Jornada de Foco em tela cheia. Desligada, o botão some e o cenário
+fica só no cartão. Não há RPC envolvida. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_expand';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_expand';
+```
+
 ### Push de verdade: `feature_push`
 
 Avisos com o app fechado (plano completo em `docs/push/README.md`): Fogueira (convites, missões em

@@ -9,6 +9,17 @@ describe('feature flags', () => {
     expect(on.has(FEATURES.moodJournal)).toBe(true);
     expect(on.has('tour_version')).toBe(false);
     expect(enabledFeatures([]).has(FEATURES.moodJournal)).toBe(false);
+    expect(enabledFeatures([]).has(FEATURES.focus)).toBe(false);
+    expect(enabledFeatures([]).has(FEATURES.focusMountains)).toBe(false);
+    expect(enabledFeatures([]).has(FEATURES.focusSwamp)).toBe(false);
+    expect(enabledFeatures([]).has(FEATURES.focusCrystalCaves)).toBe(false);
+    expect(enabledFeatures([]).has(FEATURES.focusLavaFields)).toBe(false);
+    expect(enabledFeatures([]).has(FEATURES.focusCloudRealm)).toBe(false);
+    expect(enabledFeatures([]).has(FEATURES.focusBioluminescentForest)).toBe(false);
+    expect(enabledFeatures([]).has(FEATURES.focusMoonlitBeach)).toBe(false);
+    expect(enabledFeatures([]).has(FEATURES.focusSnowTundra)).toBe(false);
+    expect(enabledFeatures([]).has(FEATURES.focusRotation)).toBe(false);
+    expect(enabledFeatures([{ key: FEATURES.focus, value: 1 }]).has(FEATURES.focus)).toBe(true);
   });
 
   it('recursos antigos ficam ligados sem a linha e só 0 desliga', () => {

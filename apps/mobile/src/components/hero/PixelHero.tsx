@@ -27,13 +27,17 @@ type AtlasMeta = {
   layers: Record<string, [number, number]>;
 };
 
-export type PixelHeroAnim = 'idle' | 'celebrate' | 'levelup';
+export type PixelHeroAnim = 'idle' | 'walk' | 'celebrate' | 'levelup';
 
 /** Um atlas por animação (gerados por tools/sprites/gen_hero.py). */
 const ATLASES: Record<PixelHeroAnim, { image: number; meta: AtlasMeta }> = {
   idle: {
     image: require('../../../assets/sprites/hero/hero_idle.png'),
     meta: require('../../../assets/sprites/hero/hero_idle.json'),
+  },
+  walk: {
+    image: require('../../../assets/sprites/hero/hero_walk.png'),
+    meta: require('../../../assets/sprites/hero/hero_walk.json'),
   },
   celebrate: {
     image: require('../../../assets/sprites/hero/hero_celebrate.png'),

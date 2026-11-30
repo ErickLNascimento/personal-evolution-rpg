@@ -3,6 +3,7 @@ import type {
   Difficulty,
   HabitInput,
   HabitKind,
+  HabitTool,
   LocalDate,
   ObjectiveCategory,
   RetireAction,
@@ -17,6 +18,7 @@ export interface HabitRecord {
   id: string;
   title: string;
   kind: HabitKind;
+  tool: HabitTool | null;
   difficulty: Difficulty;
   scheduleDays: number[];
   objectiveId: string | null;
@@ -55,6 +57,7 @@ interface HabitRow {
   title: string;
   /** Ausente em bancos sem a migration dos tipos. */
   kind?: HabitKind;
+  tool?: HabitTool | null;
   difficulty: Difficulty;
   schedule_days: number[];
   objective_id: string | null;
@@ -71,10 +74,17 @@ interface HabitRow {
 }
 
 const BASE_COLUMNS =
-  'id, title, kind, difficulty, schedule_days, objective_id, target_qty, unit, start_date, archived_on, reminder_time, objectives(category)';
+  'id, title, kind, tool, difficulty, schedule_days, objective_id, target_qty, unit, start_date, archived_on, reminder_time, objectives(category)';
 const HABIT_COLUMNS = `${BASE_COLUMNS}, reminder_every_minutes, reminder_until`;
-/** Para bancos antigos: sem os lembretes repetidos e, depois, sem `kind` (tipos de hábito). */
-const FALLBACK_COLUMNS = [BASE_COLUMNS, BASE_COLUMNS.replace(' kind,', '')];
+/**
+ * Para bancos antigos, na ordem inversa das migrations: sem `tool` (batalha de foco), depois sem
+ * os lembretes repetidos e, por fim, sem `kind` (tipos de hábito).
+ */
+const FALLBACK_COLUMNS = [
+  HABIT_COLUMNS.replace(' tool,', ''),
+  BASE_COLUMNS.replace(' tool,', ''),
+  BASE_COLUMNS.replace(' kind, tool,', ''),
+];
 /** Postgres: coluna inexistente. */
 const UNDEFINED_COLUMN = '42703';
 
@@ -83,6 +93,7 @@ function fromRow(row: HabitRow): HabitRecord {
     id: row.id,
     title: row.title,
     kind: row.kind ?? 'do',
+    tool: row.tool === 'focus' ? 'focus' : null,
     difficulty: row.difficulty,
     scheduleDays: row.schedule_days,
     objectiveId: row.objective_id,
@@ -102,6 +113,7 @@ function toRow(input: HabitInput) {
   return {
     title: input.title,
     kind: input.kind,
+    tool: input.tool,
     difficulty: input.difficulty,
     schedule_days: input.scheduleDays,
     objective_id: input.objectiveId,
