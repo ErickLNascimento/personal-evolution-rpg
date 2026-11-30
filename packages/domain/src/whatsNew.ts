@@ -35,6 +35,25 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: 33,
+    date: '2026-11-30',
+    items: [
+      {
+        icon: 'sparkles',
+        title: 'Sugestões do Oráculo mais alinhadas',
+        text: 'Objetivo, rotina e tempo disponível orientam sugestões mais específicas e coerentes.',
+        summary: 'Veja sugestões alinhadas ao objetivo, à rotina e ao tempo disponível.',
+        flag: 'feature_oracle',
+        en: {
+          title: 'More relevant Oracle suggestions',
+          text: 'Your goal, routine, and available time guide more specific, relevant suggestions.',
+          summary: 'See suggestions shaped around your goal, routine, and available time.',
+        },
+        route: '/ai-plan',
+      },
+    ],
+  },
+  {
     version: 32,
     date: '2026-11-30',
     items: [

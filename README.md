@@ -77,6 +77,8 @@ npx supabase functions deploy ai-plan --use-api           # só se mudar o códi
      se houver o segredo `GROQ_API_KEY`. Uma chave da xAI (`xai-…`) nesse mesmo segredo usa o Grok no lugar do Groq.
 - Modelos trocáveis pelos segredos `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`, `GROQ_MODEL` e `XAI_MODEL`.
 - Limites: 3 planos iniciais por dia e 2 revisões por semana por usuário, e só com a permissão da IA ativa no Perfil.
+- Testes offline dos prompts e das restrições das respostas:
+  `deno test --config supabase/deno.json supabase/functions/ai-plan/prompt_test.ts` (usa dados sintéticos e não chama provedores de IA).
 
 ## Regras do projeto
 
