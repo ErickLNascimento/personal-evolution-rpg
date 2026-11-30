@@ -21,6 +21,7 @@ export function HeroAvatar({
   size = 120,
   animated = false,
   animation = 'idle',
+  playbackRate = 1,
   cheer = 0,
   entrance,
 }: {
@@ -28,6 +29,7 @@ export function HeroAvatar({
   size?: number;
   animated?: boolean;
   animation?: PixelHeroAnim;
+  playbackRate?: number;
   cheer?: number;
   entrance?: Exclude<PixelHeroAnim, 'idle'>;
 }) {
@@ -67,6 +69,7 @@ export function HeroAvatar({
           size={heroWidth}
           anim={displayedAnim}
           playing={animated || oneShot}
+          playbackRate={playbackRate}
           onEnd={() => setAnim('idle')}
         />
       </View>

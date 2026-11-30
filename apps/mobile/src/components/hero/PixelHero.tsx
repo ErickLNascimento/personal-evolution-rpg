@@ -175,13 +175,21 @@ type Props = {
   anim?: PixelHeroAnim;
   /** false = fica parado no primeiro frame (miniaturas). */
   playing?: boolean;
+  playbackRate?: number;
   /** Chamado quando uma animação sem loop chega ao último frame. */
   onEnd?: () => void;
 };
 
 let animSerial = 0;
 
-export function PixelHero({ hero, size, anim = 'idle', playing = true, onEnd }: Props) {
+export function PixelHero({
+  hero,
+  size,
+  anim = 'idle',
+  playing = true,
+  playbackRate = 1,
+  onEnd,
+}: Props) {
   const atlases = useLoadedAtlases();
   // Enquanto a animação pedida não carregou, segue mostrando a que já está pronta
   // (nunca um quadro vazio). O mesmo canvas é reaproveitado: trocar de animação não remonta.
@@ -235,7 +243,7 @@ export function PixelHero({ hero, size, anim = 'idle', playing = true, onEnd }: 
     }
     if (done.get()) return;
     if (start.get() < 0) start.set(info.timestamp);
-    const f = Math.floor(((info.timestamp - start.get()) * fps) / 1000);
+    const f = Math.floor(((info.timestamp - start.get()) * fps * playbackRate) / 1000);
     if (loop) {
       frame.set(f % frameCount);
     } else if (f >= frameCount) {

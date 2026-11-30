@@ -173,7 +173,7 @@ const en: Translations = {
     abandonError: 'Could not abandon the focus session.',
     adventureChapter: 'CHAPTER {chapter} OF {total}',
     adventure0Title: 'The crossing begins',
-    adventure0Text: 'The compass points the way: every step opens a path through the meadow.',
+    adventure0Text: 'The journey begins: every step opens a path through the meadow.',
     adventure1Title: 'Through the ancient forest',
     adventure1Text: 'Every minute is a steady step. Between the trees, the path reveals itself.',
     adventure2Title: 'Guardian at the gate',

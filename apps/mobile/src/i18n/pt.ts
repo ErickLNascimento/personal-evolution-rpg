@@ -173,7 +173,7 @@ const pt = {
     abandonError: 'Não foi possível abandonar a sessão de foco.',
     adventureChapter: 'CAPÍTULO {chapter} DE {total}',
     adventure0Title: 'A travessia começa',
-    adventure0Text: 'A bússola aponta o caminho: cada passo abre uma trilha pelo prado.',
+    adventure0Text: 'A jornada começa: cada passo abre uma trilha pelo prado.',
     adventure1Title: 'Pela floresta antiga',
     adventure1Text: 'Cada minuto é um passo firme. Entre as árvores, a trilha vai se revelando.',
     adventure2Title: 'Guardião do portão',

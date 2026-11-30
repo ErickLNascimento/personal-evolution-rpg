@@ -35,6 +35,22 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: 32,
+    date: '2026-11-30',
+    items: [
+      {
+        kind: 'fix',
+        icon: 'cloud',
+        title: 'Jornada de foco mais tranquila',
+        text: 'Nuvem atravessa o cenário com calma, o capim balança mais devagar e a bússola saiu da jornada.',
+        en: {
+          title: 'A calmer Focus Journey',
+          text: 'A cloud drifts across the scene, the grass sways more slowly, and the compass is gone.',
+        },
+      },
+    ],
+  },
+  {
     version: 31,
     date: '2026-11-30',
     items: [

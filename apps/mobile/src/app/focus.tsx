@@ -40,7 +40,6 @@ import Animated, {
   useFrameCallback,
   useSharedValue,
   withRepeat,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
@@ -78,8 +77,12 @@ const BREAK_NOTICE_KEY = 'pomodoro-break-notification:';
 const MEMORY_KEY = 'pomodoro-memory:';
 const CHANNEL_ID = 'reminders';
 const RELIC_SIZE = 196;
+const FOCUS_CLOUD_WIDTH = 104;
 const CIRCLE_RADIUS = 89;
 const CIRCUMFERENCE = 2 * Math.PI * CIRCLE_RADIUS;
+const FOCUS_GROUND_PLAYBACK_RATE = 0.08;
+const FOCUS_GROUND_START_Y = 150;
+const FOCUS_HERO_PLAYBACK_RATE = 0.75;
 
 type SpriteMeta = {
   frameWidth: number;
@@ -980,11 +983,12 @@ function WorldScene({
   const zoom = expanded ? sceneZoom * 0.7 : 1;
   const walk = useSharedValue(0);
   const entrance = useSharedValue(active ? 0 : 1);
+  const cloudDrift = useSharedValue(0);
   useEffect(() => {
     if (active) {
-      entrance.value = withSpring(1, { damping: 14, stiffness: 110, mass: 0.8 });
+      entrance.value = withTiming(1, { duration: 900, easing: Easing.out(Easing.cubic) });
       walk.value = withRepeat(
-        withTiming(1, { duration: 1600, easing: Easing.inOut(Easing.sin) }),
+        withTiming(1, { duration: 3600, easing: Easing.inOut(Easing.sin) }),
         -1,
         true,
       );
@@ -993,29 +997,69 @@ function WorldScene({
       walk.value = withTiming(0, { duration: 300 });
     }
   }, [active, entrance, walk]);
+  useEffect(() => {
+    cloudDrift.value = withRepeat(
+      withTiming(1, { duration: 90000, easing: Easing.linear }),
+      -1,
+      false,
+    );
+  }, [cloudDrift]);
   const heroMotion = useAnimatedStyle(() => ({
     transform: [
       { translateX: 0 },
-      { translateY: active ? -2 - Math.sin(walk.value * Math.PI * 2) * 2 : 0 },
-      { scale: active ? 1.025 + Math.sin(walk.value * Math.PI * 2) * 0.008 : 1 },
+      { translateY: active ? -1 - Math.sin(walk.value * Math.PI * 2) * 1.25 : 0 },
+      { scale: active ? 1.01 + Math.sin(walk.value * Math.PI * 2) * 0.004 : 1 },
     ],
   }));
   const heroEntrance = useAnimatedStyle(() => ({
     opacity: active ? entrance.value : 1,
     transform: [
-      { translateY: (1 - entrance.value) * 16 },
-      { scale: 0.94 + entrance.value * 0.06 },
+      { translateY: (1 - entrance.value) * 8 },
+      { scale: 0.97 + entrance.value * 0.03 },
     ],
   }));
   const shadowMotion = useAnimatedStyle(() => ({
-    opacity: active ? 0.24 + Math.sin(walk.value * Math.PI) * 0.08 : 0.24,
+    opacity: active ? 0.22 + Math.sin(walk.value * Math.PI) * 0.04 : 0.22,
     transform: [
-      { scaleX: active ? 1 - Math.sin(walk.value * Math.PI) * 0.12 : 1 },
+      { scaleX: active ? 1 - Math.sin(walk.value * Math.PI) * 0.05 : 1 },
     ],
   }));
+  const cloudMotion = useAnimatedStyle(() => ({
+    transform: [
+      {
+        translateX:
+          cloudDrift.value * (windowWidth + FOCUS_CLOUD_WIDTH * 2) -
+          FOCUS_CLOUD_WIDTH,
+      },
+    ],
+  }));
+  const cloudColors =
+    landscape === 'desert'
+      ? { fill: '#E6D8B9', highlight: '#F6E9CE', shadow: '#A99C87' }
+      : landscape === 'dawn'
+        ? { fill: '#E8C6AE', highlight: '#F6DDC5', shadow: '#A98282' }
+        : landscape === 'moonlitBeach' || landscape === 'snowTundra'
+          ? { fill: '#D5E0E9', highlight: '#EDF2F3', shadow: '#8293A3' }
+          : { fill: '#DCE5DD', highlight: '#F0F2E8', shadow: '#7B9198' };
+  const showMovingClouds =
+    !camping &&
+    landscape !== 'cloudRealm' &&
+    landscape !== 'crystalCaves' &&
+    landscape !== 'lavaFields';
   const scene = (
     <View style={[styles.world, expanded && styles.worldFullscreenScene]}>
       <PixelScenicBackdrop camping={camping} landscape={landscape} />
+      {showMovingClouds ? (
+        <View pointerEvents="none" style={styles.skyCloudLayer}>
+          <Animated.View style={[styles.skyCloud, { top: 0 }, cloudMotion]}>
+            <SkyCloud
+              fill={cloudColors.fill}
+              highlight={cloudColors.highlight}
+              shadow={cloudColors.shadow}
+            />
+          </Animated.View>
+        </View>
+      ) : null}
       {canExpand ? (
         <Pressable
           onPress={() => onExpandedChange((current) => !current)}
@@ -1035,7 +1079,7 @@ function WorldScene({
           />
         </Pressable>
       ) : null}
-      {!camping && !traveling && (
+      {chapter > 0 && !camping && !traveling && (
         <Animated.View
           key={chapter}
           entering={FadeIn.duration(420).easing(Easing.out(Easing.cubic))}
@@ -1061,6 +1105,7 @@ function WorldScene({
             size={Math.round(68 * zoom)}
             animated={active || camping}
             animation={active ? 'walk' : 'idle'}
+            playbackRate={FOCUS_HERO_PLAYBACK_RATE}
           />
         </Animated.View>
       </Animated.View>
@@ -1092,27 +1137,6 @@ function WorldScene({
 }
 
 function ChapterEvent({ chapter }: { chapter: FocusAdventureChapter }) {
-  if (chapter === 0) {
-    return (
-      <Svg width={100} height={82} viewBox="0 0 100 82">
-        <Ellipse cx="50" cy="71" rx="34" ry="6" fill="#11151F" opacity=".72" />
-        <Circle cx="50" cy="39" r="31" fill="#6D5537" stroke="#D8B86C" strokeWidth="4" />
-        <Circle cx="50" cy="39" r="24" fill="#F1DEAA" stroke="#3A342A" strokeWidth="3" />
-        <Circle cx="50" cy="39" r="19" fill="#6F7D66" stroke="#A7A07E" strokeWidth="2" />
-        <Path d="M50 12V22M50 56V66M23 39H33M67 39H77" stroke="#D8B86C" strokeWidth="3" strokeLinecap="round" />
-        <Path d="M50 21L57 39L50 57L43 39Z" fill="#B33D4C" stroke="#6D2832" strokeWidth="2" />
-        <Path d="M50 21L57 39L50 39Z" fill="#F1C15A" />
-        <Path d="M50 57L43 39L50 39Z" fill="#DCE4CE" />
-        <Circle cx="50" cy="39" r="4" fill="#F3D58A" stroke="#54472F" strokeWidth="2" />
-        <Path d="M23 68H77" stroke="#A78350" strokeWidth="3" strokeLinecap="round" />
-        <G fill="#F2DDA2" opacity=".8">
-          <Circle cx="14" cy="34" r="2" />
-          <Circle cx="86" cy="24" r="2" />
-          <Circle cx="82" cy="66" r="1.8" />
-        </G>
-      </Svg>
-    );
-  }
   if (chapter === 1) {
     return (
       <Svg width={110} height={88} viewBox="0 0 110 88">
@@ -1191,6 +1215,36 @@ function ChapterEvent({ chapter }: { chapter: FocusAdventureChapter }) {
   );
 }
 
+function SkyCloud({
+  fill,
+  highlight,
+  shadow,
+}: {
+  fill: string;
+  highlight: string;
+  shadow: string;
+}) {
+  return (
+    <Svg width={FOCUS_CLOUD_WIDTH} height={40} viewBox="0 0 104 40">
+      <Path
+        d="M7 34V27H13V21H19V15H28V10H40V13H48V7H63V10H73V14H82V18H90V23H97V29H103V35H7Z"
+        fill={shadow}
+        opacity={0.45}
+      />
+      <Path
+        d="M5 30V24H11V18H17V12H27V7H40V10H48V4H63V7H73V11H82V15H90V20H97V26H103V31H5Z"
+        fill={fill}
+        opacity={0.88}
+      />
+      <Path
+        d="M18 15V12H27V8H39V11H31V15H24V18H15V15ZM53 11V7H63V10H58V14H49V11Z"
+        fill={highlight}
+        opacity={0.78}
+      />
+    </Svg>
+  );
+}
+
 function PixelScenicBackdrop({
   camping,
   landscape,
@@ -1249,10 +1303,11 @@ function PixelScenicBackdrop({
     time.set(info.timeSinceFirstFrame);
   });
 
-  const x = useDerivedValue(
+  // As nuvens embutidas nos sprites oscilavam; o céu fica fixo e só o gramado usa o ciclo lento.
+  const groundX = useDerivedValue(
     () =>
       -(
-        Math.floor((time.get() * meta.fps) / 1000) %
+        Math.floor((time.get() * meta.fps * FOCUS_GROUND_PLAYBACK_RATE) / 1000) %
         meta.frameCount
       ) *
       size.width,
@@ -1276,7 +1331,23 @@ function PixelScenicBackdrop({
           <Rect x={0} y={0} width={size.width} height={size.height}>
             <ImageShader
               image={img}
-              x={x}
+              x={0}
+              y={0}
+              width={size.width * meta.frameCount}
+              height={size.height}
+              fit="fill"
+              sampling={{ filter: FilterMode.Nearest, mipmap: MipmapMode.None }}
+            />
+          </Rect>
+          <Rect
+            x={0}
+            y={FOCUS_GROUND_START_Y * scale}
+            width={size.width}
+            height={size.height - FOCUS_GROUND_START_Y * scale}
+          >
+            <ImageShader
+              image={img}
+              x={groundX}
               y={0}
               width={size.width * meta.frameCount}
               height={size.height}
@@ -1716,6 +1787,18 @@ const styles = StyleSheet.create({
     borderWidth: 0,
     borderRadius: 0,
     overflow: 'hidden',
+  },
+  skyCloudLayer: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    overflow: 'hidden',
+  },
+  skyCloud: {
+    position: 'absolute',
+    left: 0,
   },
   infoBackdrop: {
     flex: 1,
