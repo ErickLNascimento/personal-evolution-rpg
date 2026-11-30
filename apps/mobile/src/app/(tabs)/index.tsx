@@ -71,6 +71,7 @@ import { seenWardrobeLevel } from '@/features/hero/seenItems';
 import { fetchDuoQuests, type DuoQuest } from '@/features/duo/api';
 import { refreshInvites } from '@/features/social/invites';
 import { fetchAmbush } from '@/features/ambush/api';
+import { TodayQuickActions } from '@/components/today/TodayQuickActions';
 
 export default function TodayScreen() {
   const { isDemo } = useAuth();
@@ -303,18 +304,6 @@ function RealToday() {
                 onPress={() => router.push('/promotion')}
               />
             ) : null}
-            {invitesOn && <FriendInviteCard />}
-            {pushOn && profile && <PushPromptCard userId={profile.id} />}
-            {duoOn && duos.data && (
-              <DuoQuestsCard
-                quests={duos.data}
-                today={today}
-                onChanged={() => {
-                  duos.refresh();
-                  day.refresh();
-                }}
-              />
-            )}
             {shieldSaved > 0 && (
               <FormMessage
                 tone="info"
@@ -330,52 +319,30 @@ function RealToday() {
             <FormMessage text={day.error} />
             <DayView
               top={
-                <Animated.View style={heroStyle}>
-                  <HeroCard
-                    hero={hero}
-                    level={day.level}
-                    name={profile?.displayName ?? null}
-                    unset={isHeroUnset(profile?.hero)}
-                    onPress={() => router.push('/hero')}
-                    crystals={day.crystals}
-                    onShop={shopOn ? () => router.push('/shop') : undefined}
-                    heroPath={profile?.heroPath}
-                    titleId={displayedTitle(
-                      profile?.equippedTitle,
-                      day.level.level,
-                      profile?.earnedTitles ?? new Set(),
-                    )}
-                    cheer={day.cheer}
-                    freshItems={freshItems}
-                    aside={<DayRing progress={day.progress} label={ringLabel} />}
-                  />
-                </Animated.View>
-              }
-              beforeMissions={
-                day.hasHabits && challengesOn ? (
-                  <>
-                  {ambushOn && ambush.data && (
-                    <AmbushCard
-                      ambush={ambush.data}
-                      habits={day.habits}
-                      logged={day.logged}
-                      today={today}
-                      hits={day.cheer}
-                      onClaimed={() => {
-                        ambush.refresh();
-                        day.refresh();
-                      }}
+                <>
+                  <Animated.View style={heroStyle}>
+                    <HeroCard
+                      hero={hero}
+                      level={day.level}
+                      name={profile?.displayName ?? null}
+                      unset={isHeroUnset(profile?.hero)}
+                      onPress={() => router.push('/hero')}
+                      crystals={day.crystals}
+                      onShop={shopOn ? () => router.push('/shop') : undefined}
+                      heroPath={profile?.heroPath}
+                      titleId={displayedTitle(
+                        profile?.equippedTitle,
+                        day.level.level,
+                        profile?.earnedTitles ?? new Set(),
+                      )}
+                      cheer={day.cheer}
+                      freshItems={freshItems}
+                      aside={<DayRing progress={day.progress} label={ringLabel} size={48} />}
+                      compact
                     />
-                  )}
-                  <BossBanner
-                    state={boss}
-                    name={bossTitle(boss.boss, bossRankNow.rank, locale)}
-                    rank={bossRankNow.rank}
-                    hits={day.cheer}
-                    onPress={() => router.push('/challenges')}
-                  />
-                  </>
-                ) : null
+                  </Animated.View>
+                  <TodayQuickActions />
+                </>
               }
               missions={day.missions}
               weakness={weakness}
@@ -422,6 +389,42 @@ function RealToday() {
                 )
               }
             />
+            {day.hasHabits && challengesOn && (
+              <>
+                {ambushOn && ambush.data && (
+                  <AmbushCard
+                    ambush={ambush.data}
+                    habits={day.habits}
+                    logged={day.logged}
+                    today={today}
+                    hits={day.cheer}
+                    onClaimed={() => {
+                      ambush.refresh();
+                      day.refresh();
+                    }}
+                  />
+                )}
+                <BossBanner
+                  state={boss}
+                  name={bossTitle(boss.boss, bossRankNow.rank, locale)}
+                  rank={bossRankNow.rank}
+                  hits={day.cheer}
+                  onPress={() => router.push('/challenges')}
+                />
+              </>
+            )}
+            {invitesOn && <FriendInviteCard />}
+            {pushOn && profile && <PushPromptCard userId={profile.id} />}
+            {duoOn && duos.data && (
+              <DuoQuestsCard
+                quests={duos.data}
+                today={today}
+                onChanged={() => {
+                  duos.refresh();
+                  day.refresh();
+                }}
+              />
+            )}
             {moodOn && <MoodCheckIn date={day.date} isToday={choice === 'today'} />}
           </>
         )}
@@ -445,7 +448,6 @@ function DayView({
   focusRunningFor = null,
   empty,
   top,
-  beforeMissions,
   weakness = null,
 }: {
   missions: Mission[];
@@ -465,8 +467,6 @@ function DayView({
   empty?: ReactNode;
   /** Cabeçalho no lugar da barra de XP simples (ex.: o cartão do herói). */
   top?: ReactNode;
-  /** Entre o cabeçalho e a lista de missões (ex.: o chefe da semana). */
-  beforeMissions?: ReactNode;
   /** Fraqueza do chefe da semana: missões dessa área ganham o selo ×2. */
   weakness?: ObjectiveCategory | null;
 }) {
@@ -479,8 +479,6 @@ function DayView({
           <XpBar progress={level} />
         </View>
       )}
-
-      {beforeMissions}
 
       <View style={styles.sectionHeader}>
         <Text style={typography.label}>{t('today.missions')}</Text>

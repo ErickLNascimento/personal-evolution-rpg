@@ -23,6 +23,7 @@ const pt = {
   },
   today: {
     title: 'Hoje',
+    pomodoro: 'Pomodoro',
     demo: 'Modo demonstração: os dados ficam só na memória até o Supabase ser configurado no .env.local.',
     news: 'NOVIDADES',
     gotIt: 'Entendi',
@@ -887,6 +888,8 @@ const pt = {
     tellUsHint: 'Tudo opcional. Quanto mais você contar, mais o plano combina com a sua vida.',
     goalLabel: 'O que você quer conquistar?',
     goalPlaceholder: 'Escreva com as suas palavras',
+    preferencesTitle: 'Preferências opcionais',
+    preferencesSummary: 'Tempo disponível, dias livres e tentativas anteriores',
     timePerDay: 'TEMPO POR DIA',
     freeDays: 'DIAS LIVRES',
     pastLabel: 'Algo que já tentou e não deu certo?',

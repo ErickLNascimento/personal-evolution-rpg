@@ -35,6 +35,59 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: 31,
+    date: '2026-11-30',
+    items: [
+      {
+        icon: 'flash',
+        title: 'Ações principais sempre à mão',
+        text: 'O início do foco e a geração do Oráculo ficam fixos; as seções da Fogueira começam mais organizadas.',
+        summary: 'Acesse as ações do Foco e do Oráculo sem procurar pela tela.',
+        en: {
+          title: 'Key actions within reach',
+          text: 'Focus and Oracle actions stay within reach; Campfire sections start in a cleaner layout.',
+          summary: 'Reach Focus and Oracle actions without searching the screen.',
+        },
+        route: '/focus',
+      },
+    ],
+  },
+  {
+    version: 30,
+    date: '2026-11-30',
+    items: [
+      {
+        icon: 'list',
+        title: 'Missões em primeiro plano',
+        text: 'O resumo do herói ficou mais compacto, e as missões aparecem antes do chefe semanal e dos avisos secundários.',
+        summary: 'Veja seu progresso e chegue às missões com menos rolagem.',
+        en: {
+          title: 'Missions front and center',
+          text: 'The hero summary is more compact, and missions now appear before the weekly boss and secondary notices.',
+          summary: 'See your progress and reach missions with less scrolling.',
+        },
+      },
+    ],
+  },
+  {
+    version: 29,
+    date: '2026-11-30',
+    items: [
+      {
+        icon: 'flash',
+        title: 'Foco e Oráculo na tela Hoje',
+        text: 'Comece uma jornada Pomodoro ou peça um plano de missões ao Oráculo direto da tela Hoje.',
+        summary: 'Acesse o Pomodoro e o Oráculo direto da tela Hoje.',
+        en: {
+          title: 'Focus and Oracle on Today',
+          text: 'Start a Pomodoro journey or ask the Oracle for a mission plan right from Today.',
+          summary: 'Open Pomodoro focus and the Oracle directly from Today.',
+        },
+        route: '/focus',
+      },
+    ],
+  },
+  {
     version: 28,
     date: '2026-11-29',
     items: [

@@ -22,6 +22,7 @@ const en: Translations = {
   },
   today: {
     title: 'Today',
+    pomodoro: 'Pomodoro',
     demo: 'Demo mode: data only lives in memory until Supabase is set up in .env.local.',
     news: "WHAT'S NEW",
     gotIt: 'Got it',
@@ -886,6 +887,8 @@ const en: Translations = {
     tellUsHint: 'Everything is optional. The more you share, the better the plan fits your life.',
     goalLabel: 'What do you want to achieve?',
     goalPlaceholder: 'Write it in your own words',
+    preferencesTitle: 'Optional preferences',
+    preferencesSummary: 'Available time, free days, and past attempts',
     timePerDay: 'TIME PER DAY',
     freeDays: 'FREE DAYS',
     pastLabel: 'Anything you\'ve tried that didn\'t work?',

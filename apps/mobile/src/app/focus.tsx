@@ -616,9 +616,25 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
 
   const remaining = stats?.remainingSeconds ?? duration * 60;
   const inSession = Boolean(session || breakTime);
+  const primaryAction = !inSession ? (
+    <Button title={t('focus.startJourney')} onPress={() => void beginFocus()} loading={busy} />
+  ) : breakTime && breakStats?.complete ? (
+    <Button title={t('focus.startNextJourney')} onPress={() => void endBreak()} loading={busy} />
+  ) : session && focusStats?.complete ? (
+    <Button title={t('focus.finish')} onPress={() => void completeFocus(session)} loading={busy} />
+  ) : null;
 
   return (
-    <StackScreen>
+    <StackScreen
+      footer={
+        primaryAction ? (
+          <>
+            <FormMessage text={error} />
+            {primaryAction}
+          </>
+        ) : undefined
+      }
+    >
       {!inSession ? (
         <View style={styles.heading}>
           <Text style={styles.eyebrow}>{t('focus.eyebrow')}</Text>
@@ -693,16 +709,12 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
         <FormMessage text={t('focus.otherRunning')} tone="info" />
       ) : null}
       <FormMessage text={notice} tone="info" />
-      <FormMessage text={error} />
+      <FormMessage text={primaryAction ? null : error} />
 
       {breakTime && breakStats ? (
-        <>
-          {breakStats.complete ? (
-            <Button title={t('focus.startNextJourney')} onPress={() => void endBreak()} loading={busy} />
-          ) : (
-            <Button title={t('focus.skipBreak')} onPress={() => void endBreak(true)} variant="secondary" disabled={busy} />
-          )}
-        </>
+        !breakStats.complete ? (
+          <Button title={t('focus.skipBreak')} onPress={() => void endBreak(true)} variant="secondary" disabled={busy} />
+        ) : null
       ) : session && focusStats ? (
         <>
           {editingDuration ? (
@@ -722,16 +734,14 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
             </View>
           ) : (
             <View style={styles.actions}>
-              {focusStats.complete ? (
-                <Button title={t('focus.finish')} onPress={() => void completeFocus(session)} loading={busy} />
-              ) : (
+              {!focusStats.complete ? (
                 <Button
                   title={t('focus.editDuration')}
                   onPress={() => editDuration(session)}
                   variant="secondary"
                   disabled={busy}
                 />
-              )}
+              ) : null}
               <Button
                 title={t('focus.abandon')}
                 onPress={() => confirmAbandon(session)}
@@ -757,7 +767,6 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
               />
             </View>
           ) : null}
-          <Button title={t('focus.startJourney')} onPress={() => void beginFocus()} loading={busy} />
           {rankingOn ? (
             <Button
               title={t('focusRank.open')}

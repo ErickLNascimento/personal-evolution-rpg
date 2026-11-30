@@ -41,9 +41,12 @@ export function HeroCard({
   cheer,
   aside,
   freshItems = 0,
+  compact = false,
 }: {
   /** Peças liberadas que a pessoa ainda não viu no vestiário. */
   freshItems?: number;
+  /** Resumo menor para o dashboard; os detalhes completos continuam na tela do herói. */
+  compact?: boolean;
   hero: HeroLook;
   level: LevelProgress;
   name: string | null;
@@ -75,24 +78,31 @@ export function HeroCard({
           ? t('hero.create')
           : t('hero.a11y', { title: titleName(shownTitle, hero.form, locale), level: level.level })
       }
-      style={({ pressed }) => [styles.card, { borderColor: frame }, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.card,
+        compact && styles.compactCard,
+        { borderColor: compact ? colors.border : frame, borderWidth: compact ? 1 : 1.5 },
+        pressed && styles.pressed,
+      ]}
     >
-      <View style={styles.row}>
-        <View style={[styles.portrait, { borderColor: frame }]}>
-          <HeroAvatar hero={hero} size={84} animated cheer={cheer} />
+      <View style={[styles.row, compact && styles.compactRow]}>
+        <View style={[styles.portrait, compact && styles.compactPortrait, { borderColor: frame }]}>
+          <HeroAvatar hero={hero} size={compact ? 54 : 84} animated cheer={cheer} />
         </View>
-        <View style={styles.info}>
+        <View style={[styles.info, compact && styles.compactInfo]}>
           <Text style={[styles.title, { color: titleColor }]}>
             {titleName(shownTitle, hero.form, locale).toUpperCase()}
           </Text>
-          <Text style={typography.heading} numberOfLines={1}>
+          <Text style={[typography.heading, compact && styles.compactName]} numberOfLines={1}>
             {name ?? t('hero.noName')}
           </Text>
-          <Text style={typography.caption}>
-            {heroPath?.path
-              ? stageName(heroPath.path, heroPath.branch, heroPath.stage, hero.form, locale)
-              : t('hero.noPath')}
-          </Text>
+          {!compact && (
+            <Text style={typography.caption}>
+              {heroPath?.path
+                ? stageName(heroPath.path, heroPath.branch, heroPath.stage, hero.form, locale)
+                : t('hero.noPath')}
+            </Text>
+          )}
           {unset && <Text style={styles.cta}>{t('hero.tapToCreate')}</Text>}
           {!unset && freshItems > 0 && (
             <Text style={styles.fresh}>
@@ -119,8 +129,8 @@ export function HeroCard({
         </View>
         {aside}
       </View>
-      <XpBar progress={level} />
-      {next && (
+      <XpBar progress={level} compact={compact} />
+      {!compact && next && (
         <Text style={typography.caption}>
           {t('hero.nextUnlock', { level: next.level, label: next.label })}
         </Text>
@@ -138,8 +148,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1.5,
   },
+  compactCard: { gap: spacing.sm, padding: spacing.sm },
   pressed: { opacity: 0.85 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  compactRow: { gap: spacing.sm },
   portrait: {
     width: 96,
     height: 110,
@@ -150,7 +162,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: colors.background,
   },
+  compactPortrait: { width: 64, height: 64 },
   info: { flex: 1, gap: 2 },
+  compactInfo: { minWidth: 0 },
+  compactName: { fontSize: 17 },
   title: { fontSize: 12, fontWeight: '800', letterSpacing: 1.2 },
   wallet: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs },
   shop: {

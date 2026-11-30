@@ -35,6 +35,7 @@ import { CRYSTAL } from '@/components/crystals/Crystals';
 import { Button, Field, FormMessage } from '@/components/Form';
 import { OracleHeader } from '@/components/oracle/OracleHeader';
 import { FeatureGate } from '@/components/FeatureGate';
+import { Chapter } from '@/components/profile/Chapter';
 import { StackScreen } from '@/components/Screen';
 import {
   decidePlan,
@@ -229,11 +230,48 @@ function AiPlanScreen() {
       ? t('aiPlan.saysPlan')
       : t('aiPlan.saysIdle');
 
+  const primaryAction =
+    pending && !generating && plan ? (
+      <Button
+        title={
+          plan.suggestions.length === 0
+            ? t('aiPlan.ok')
+            : selected.size === 0
+              ? t('aiPlan.selectOne')
+              : t(selected.size === 1 ? 'aiPlan.addOne' : 'aiPlan.addMany', {
+                  count: selected.size,
+                })
+        }
+        onPress={() => void decide(plan, true)}
+        loading={busy === 'decide'}
+        disabled={
+          (plan.suggestions.length > 0 && selected.size === 0) ||
+          (busy !== null && busy !== 'decide')
+        }
+      />
+    ) : !pending && !generating ? (
+      <Button
+        title={t('aiPlan.reveal')}
+        onPress={() => void generate('initial')}
+        disabled={busy !== null}
+      />
+    ) : null;
+
   return (
-    <StackScreen>
+    <StackScreen
+      footer={
+        primaryAction ? (
+          <>
+            <FormMessage text={error} />
+            {!pending ? <Text style={typography.caption}>{t('aiPlan.revealHint')}</Text> : null}
+            {primaryAction}
+          </>
+        ) : undefined
+      }
+    >
       <OracleHeader says={oracleSays} />
       <FormMessage text={notice} tone="info" />
-      <FormMessage text={error} />
+      <FormMessage text={primaryAction ? null : error} />
 
       {generating && (
         <View style={styles.thinking} accessibilityLiveRegion="polite">
@@ -307,23 +345,6 @@ function AiPlanScreen() {
               onSwap={() => void swap(plan, s.index)}
             />
           ))}
-          <Button
-            title={
-              plan.suggestions.length === 0
-                ? t('aiPlan.ok')
-                : selected.size === 0
-                  ? t('aiPlan.selectOne')
-                  : t(selected.size === 1 ? 'aiPlan.addOne' : 'aiPlan.addMany', {
-                      count: selected.size,
-                    })
-            }
-            onPress={() => decide(plan, true)}
-            loading={busy === 'decide'}
-            disabled={
-              (plan.suggestions.length > 0 && selected.size === 0) ||
-              (busy !== null && busy !== 'decide')
-            }
-          />
           {plan.suggestions.length > 0 && (
             <Button
               title={t('aiPlan.reject')}
@@ -347,31 +368,31 @@ function AiPlanScreen() {
             maxLength={PLAN_GOAL_MAX}
             multiline
           />
-          <Text style={typography.label}>{t('aiPlan.timePerDay')}</Text>
-          <Chips options={minuteOptions} selected={[minutes]} onToggle={setMinutes} />
-          <Text style={typography.label}>{t('aiPlan.freeDays')}</Text>
-          <Chips
-            multiple
-            options={dayOptions(locale)}
-            selected={freeDays}
-            onToggle={(d) => setFreeDays((cur) => toggleScheduleDay(cur, d))}
-          />
-          <Field
-            label={t('aiPlan.pastLabel')}
-            value={past}
-            onChangeText={setPast}
-            placeholder={t('aiPlan.pastPlaceholder')}
-            maxLength={PLAN_PAST_MAX}
-            multiline
-          />
-
+          <Chapter
+            icon="options-outline"
+            color={colors.accent}
+            title={t('aiPlan.preferencesTitle')}
+            summary={t('aiPlan.preferencesSummary')}
+          >
+            <Text style={typography.label}>{t('aiPlan.timePerDay')}</Text>
+            <Chips options={minuteOptions} selected={[minutes]} onToggle={setMinutes} />
+            <Text style={typography.label}>{t('aiPlan.freeDays')}</Text>
+            <Chips
+              multiple
+              options={dayOptions(locale)}
+              selected={freeDays}
+              onToggle={(d) => setFreeDays((cur) => toggleScheduleDay(cur, d))}
+            />
+            <Field
+              label={t('aiPlan.pastLabel')}
+              value={past}
+              onChangeText={setPast}
+              placeholder={t('aiPlan.pastPlaceholder')}
+              maxLength={PLAN_PAST_MAX}
+              multiline
+            />
+          </Chapter>
           <Text style={[typography.label, styles.spaced]}>{t('aiPlan.consult')}</Text>
-          <Button
-            title={t('aiPlan.reveal')}
-            onPress={() => generate('initial')}
-            disabled={busy !== null}
-          />
-          <Text style={typography.caption}>{t('aiPlan.revealHint')}</Text>
           <Button
             title={t('aiPlan.review')}
             onPress={() => generate('weekly')}
