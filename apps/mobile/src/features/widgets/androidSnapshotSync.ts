@@ -1,4 +1,5 @@
 import type { HeroLook } from '@per/domain';
+import type { HeroArtVersion } from '../../components/hero/heroAtlasCache';
 import type {
   HeroProgressSnapshot, HeroProgressWidgetProps, WidgetPalette, WidgetFocusState, WidgetScene,
 } from '../../widgets/widgetTypes';
@@ -20,7 +21,9 @@ export interface SavedWidget {
 
 interface SnapshotAdapters {
   saved?: { read(): SavedWidget | null; write(value: SavedWidget | null): void };
-  portrait(hero: HeroLook): Promise<string>;
+  /** Versão da arte do herói, lida a cada sincronização (padrão: v1). */
+  artVersion?(): HeroArtVersion;
+  portrait(hero: HeroLook, version: HeroArtVersion): Promise<string>;
   publish(props: HeroProgressWidgetProps): void;
   scenes?(landscapes: readonly WidgetScene[]):
     Promise<Partial<Record<WidgetScene, string>>>;
@@ -107,9 +110,11 @@ export function createAndroidSnapshotSync(adapters: SnapshotAdapters, palette: W
         return;
       }
       if (!props.dateLabel?.trim()) throw new Error('Snapshot Android sem a data das missões.');
-      const key = JSON.stringify(hero);
+      // A versão entra na chave: ligar a arte nova refaz o retrato do mesmo herói.
+      const version = adapters.artVersion?.() ?? 'v1';
+      const key = `${version}:${JSON.stringify(hero)}`;
       if (portrait?.key !== key) {
-        const uri = await adapters.portrait(hero);
+        const uri = await adapters.portrait(hero, version);
         if (epoch !== requestEpoch) return;
         portrait = { key, uri };
       }

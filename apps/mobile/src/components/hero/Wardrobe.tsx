@@ -3,6 +3,7 @@ import {
   HERO_SLOTS,
   isUnlocked,
   itemLabel,
+  resolveOutfitColor,
   slotLabel,
   type HeroItem,
   type HeroLook,
@@ -231,6 +232,7 @@ const PREVIEW_SLOTS: ReadonlySet<HeroSlot> = new Set(['hair', 'aura', 'accessory
  */
 export function InventoryPicker({
   slot,
+  items = HERO_SLOTS[slot].items,
   look,
   value,
   level,
@@ -243,6 +245,8 @@ export function InventoryPicker({
   /** Peças liberadas desde a última visita: selo "Novo". */
   fresh?: ReadonlySet<string>;
   slot: HeroSlot;
+  /** Peças mostradas (padrão: todas as do espaço). */
+  items?: readonly HeroItem[];
   look: HeroLook;
   value: string;
   level: number;
@@ -254,7 +258,6 @@ export function InventoryPicker({
   onPreview: (item: HeroItem) => void;
 }) {
   const { t, locale } = useT();
-  const { items } = HERO_SLOTS[slot];
   const preview = PREVIEW_SLOTS.has(slot);
   const current = items.find((i) => i.id === value);
   return (
@@ -291,7 +294,18 @@ export function InventoryPicker({
                 {preview ? (
                   <HeroAvatar hero={{ ...look, [slot]: item.id }} size={46} />
                 ) : (
-                  <View style={[styles.gem, { backgroundColor: item.color ?? colors.surfaceRaised }]}>
+                  <View
+                    style={[
+                      styles.gem,
+                      {
+                        // A "Cor da classe" não tem cor fixa: vem do kit do herói.
+                        backgroundColor:
+                          slot === 'outfit'
+                            ? resolveOutfitColor({ ...look, outfit: item.id })
+                            : (item.color ?? colors.surfaceRaised),
+                      },
+                    ]}
+                  >
                     <View style={styles.gemShine} />
                   </View>
                 )}

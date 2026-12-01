@@ -75,6 +75,12 @@ export const FEATURES = {
   widgetPomodoro: 'feature_widget_pomodoro',
   /** Atualização manual do cenário de foco diretamente nos widgets Android. */
   widgetFocusRefresh: 'feature_widget_focus_refresh',
+  /** Arte nova dos chefes e minichefes. */
+  newBossArt: 'feature_new_boss_art',
+  /** Arte nova do herói, inclusive no retrato do widget. */
+  newHeroArt: 'feature_new_hero_art',
+  /** Visual oficial da classe no vestiário (cor de roupa que acompanha o kit). */
+  officialLook: 'feature_official_look',
   // Recursos anteriores à regra das flags (ligados por padrão; ver LEGACY_FEATURES).
   shop: 'feature_shop',
   challenges: 'feature_challenges',

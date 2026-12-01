@@ -193,6 +193,7 @@ export const ITEM_EN: Record<string, Record<string, string>> = {
     dourado: 'Golden',
   },
   outfit: {
+    oficial: 'Class color',
     carmesim: 'Crimson',
     anil: 'Indigo',
     floresta: 'Forest',

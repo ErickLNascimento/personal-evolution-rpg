@@ -489,3 +489,19 @@ test('ao reabrir com Pomodoro desligado, tira só o foco do widget salvo', async
   assert.equal(state.published[0].focus, undefined);
   assert.equal(state.published[0].focusTimeline, undefined);
 });
+
+test('refaz o retrato quando só a versão da arte muda', async () => {
+  let version = 'v1';
+  const drawn = [];
+  const sync = createAndroidSnapshotSync({
+    artVersion: () => version,
+    portrait: async (_hero, v) => { drawn.push(v); return `file://${v}.png`; },
+    publish: () => {},
+  }, palette);
+  sync.setContext({ userId: 'account-a', enabled: true });
+  await sync.sync(snapshot, hero, 'account-a');
+  await sync.sync(snapshot, hero, 'account-a');
+  version = 'v2';
+  await sync.sync(snapshot, hero, 'account-a');
+  assert.deepEqual(drawn, ['v1', 'v2']);
+});

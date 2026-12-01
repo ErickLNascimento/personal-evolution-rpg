@@ -641,6 +641,46 @@ update public.app_settings set value = 1 where key = 'feature_english';
 update public.app_settings set value = 0 where key = 'feature_english';
 ```
 
+### Arte nova dos monstros: `feature_new_boss_art`
+
+Mostra a arte nova dos 12 chefes e dos 5 minichefes. O app leva as duas versões: desligada, volta a
+arte antiga na próxima leitura do perfil. Só muda o desenho, sem escrita no banco. Publique o
+anúncio das Novidades logo antes de ligar. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_new_boss_art';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_new_boss_art';
+```
+
+### Arte nova do herói: `feature_new_hero_art`
+
+Mostra a arte nova do herói em todo o app e no retrato do widget, que muda quando a tela Hoje
+sincroniza. As escolhas de cada pessoa continuam iguais. Desligada, a arte antiga volta na próxima
+leitura do perfil. Publique o anúncio das Novidades logo antes de ligar. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_new_hero_art';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_new_hero_art';
+```
+
+### Visual oficial da classe: `feature_official_look`
+
+Botão "Usar visual da classe" e opção "Cor da classe" no vestiário. Desligada, ninguém pode mudar
+para a cor da classe (`PR050`), mas quem já a usa continua com ela e pode editar o resto do herói.
+Versões antigas do app mostram essa cor como carmesim: **ligue só quando todos os testers estiverem
+na versão nova**. Publique o anúncio das Novidades logo antes de ligar. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_official_look';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_official_look';
+```
+
 ### Loja: `feature_shop`
 
 Botão e tela da Loja; compra de cosméticos e resgate de recompensas. Cosméticos já comprados

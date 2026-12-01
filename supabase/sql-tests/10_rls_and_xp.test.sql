@@ -2844,6 +2844,124 @@ end $$;
 reset role;
 update public.app_settings set value = 0 where key = 'feature_widget_focus_refresh';
 
+-- Arte nova e visual oficial: todos leem as flags; só a equipe as liga.
+set local role authenticated;
+do $$ begin
+  perform pg_temp.check(
+    (select value from public.app_settings where key = 'feature_new_boss_art') = 0,
+    'arte nova dos monstros: começa desligada e a flag é legível');
+  begin
+    update public.app_settings set value = 1 where key = 'feature_new_boss_art';
+    raise exception 'FALHOU: usuário ligou feature_new_boss_art para todos';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+update public.app_settings set value = 1 where key = 'feature_new_boss_art';
+set local role authenticated;
+do $$ begin
+  perform pg_temp.check(
+    (select value from public.app_settings where key = 'feature_new_boss_art') = 1,
+    'arte nova dos monstros: o app lê a flag ligada pela equipe');
+end $$;
+reset role;
+update public.app_settings set value = 0 where key = 'feature_new_boss_art';
+
+set local role authenticated;
+do $$ begin
+  perform pg_temp.check(
+    (select value from public.app_settings where key = 'feature_new_hero_art') = 0,
+    'arte nova do herói: começa desligada e a flag é legível');
+  begin
+    update public.app_settings set value = 1 where key = 'feature_new_hero_art';
+    raise exception 'FALHOU: usuário ligou feature_new_hero_art para todos';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+update public.app_settings set value = 1 where key = 'feature_new_hero_art';
+set local role authenticated;
+do $$ begin
+  perform pg_temp.check(
+    (select value from public.app_settings where key = 'feature_new_hero_art') = 1,
+    'arte nova do herói: o app lê a flag ligada pela equipe');
+end $$;
+reset role;
+update public.app_settings set value = 0 where key = 'feature_new_hero_art';
+
+set local role authenticated;
+do $$ begin
+  perform pg_temp.check(
+    (select value from public.app_settings where key = 'feature_official_look') = 0,
+    'visual oficial: começa desligada e a flag é legível');
+  begin
+    update public.app_settings set value = 1 where key = 'feature_official_look';
+    raise exception 'FALHOU: usuário ligou feature_official_look para todos';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+update public.app_settings set value = 1 where key = 'feature_official_look';
+set local role authenticated;
+do $$ begin
+  perform pg_temp.check(
+    (select value from public.app_settings where key = 'feature_official_look') = 1,
+    'visual oficial: o app lê a flag ligada pela equipe');
+end $$;
+reset role;
+update public.app_settings set value = 0 where key = 'feature_official_look';
+
+-- Visual oficial: com a flag desligada, ninguém muda para a cor da classe, mas quem já a usa edita o resto.
+reset role;
+update public.app_settings set value = 0 where key = 'feature_official_look';
+update public.profiles set hero = '{"outfit":"carmesim"}'
+  where id = '11111111-1111-1111-1111-111111111111';
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', true);
+do $$ begin
+  begin
+    update public.profiles set hero = '{"outfit":"oficial"}'
+      where id = '11111111-1111-1111-1111-111111111111';
+    raise exception 'FALHOU: mudou para o visual oficial com a flag desligada';
+  exception when sqlstate 'PR050' then null;
+  end;
+  perform pg_temp.check(
+    (select hero->>'outfit' from public.profiles where id = '11111111-1111-1111-1111-111111111111') = 'carmesim',
+    'visual oficial desligado: a roupa anterior continua');
+end $$;
+reset role;
+update public.app_settings set value = 1 where key = 'feature_official_look';
+set local role authenticated;
+do $$ begin
+  update public.profiles set hero = '{"outfit":"oficial"}'
+    where id = '11111111-1111-1111-1111-111111111111';
+  perform pg_temp.check(
+    (select hero->>'outfit' from public.profiles where id = '11111111-1111-1111-1111-111111111111') = 'oficial',
+    'visual oficial ligado: a mudança é aceita');
+end $$;
+reset role;
+update public.app_settings set value = 0 where key = 'feature_official_look';
+set local role authenticated;
+do $$ begin
+  update public.profiles set hero = '{"outfit":"oficial","hair":"longo"}'
+    where id = '11111111-1111-1111-1111-111111111111';
+  perform pg_temp.check(
+    (select hero->>'hair' from public.profiles where id = '11111111-1111-1111-1111-111111111111') = 'longo',
+    'visual oficial desligado de novo: quem já usa edita o resto');
+  update public.profiles set hero = '{"outfit":"anil"}'
+    where id = '11111111-1111-1111-1111-111111111111';
+  perform pg_temp.check(
+    (select hero->>'outfit' from public.profiles where id = '11111111-1111-1111-1111-111111111111') = 'anil',
+    'visual oficial desligado de novo: dá para sair dele');
+  begin
+    update public.profiles set hero = '{"outfit":"oficial"}'
+      where id = '11111111-1111-1111-1111-111111111111';
+    raise exception 'FALHOU: voltou ao visual oficial com a flag desligada';
+  exception when sqlstate 'PR050' then null;
+  end;
+end $$;
+reset role;
+
 -- Excluir a conta apaga tudo em cascata, mesmo hábitos com registros
 reset role;
 delete from auth.users where id = '11111111-1111-1111-1111-111111111111';

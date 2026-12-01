@@ -19,6 +19,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { setFeatureSnapshot } from '@/lib/featureSnapshot';
 import { supabase } from '@/lib/supabase';
 import { t } from '@/i18n/translate';
+import { profileErrorKey } from './profileErrors';
 
 export interface Profile {
   id: string;
@@ -246,11 +247,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         .select(COLUMNS)
         .single<ProfileRow>();
       if (error) {
-        if (error.code === '22023') return t('apiErrors.timeZone');
-        if (error.code === '23514') return t('apiErrors.invalidValue');
-        if (error.code === 'PR010') return t('apiErrors.pathLocked');
-        if (error.code === 'PR007') return t('apiErrors.titleLocked');
-        return t('apiErrors.save');
+        return t(profileErrorKey(error.code));
       }
       setLoaded((prev) => ({
         userId,

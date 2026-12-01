@@ -11,6 +11,7 @@ export * from './onboarding';
 export * from './reminders';
 export * from './hero';
 export * from './titles';
+export * from './officialLook';
 export * from './paths';
 export * from './feedback';
 export * from './tour';

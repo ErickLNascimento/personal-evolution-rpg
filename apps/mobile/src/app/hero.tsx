@@ -1,7 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import {
+  applyOfficialLook,
+  FEATURES,
   formLabel,
   HERO_FORMS,
+  isOfficialLook,
   pathLabel,
   pathMotto,
   itemLabel,
@@ -25,6 +28,7 @@ import {
   TITLE_IDS,
   titleInfo,
   titleName,
+  visibleOutfits,
   type TitleId,
 } from '@per/domain';
 import * as Haptics from 'expo-haptics';
@@ -46,6 +50,7 @@ import { Button, FormMessage } from '@/components/Form';
 import { HeroAvatar } from '@/components/hero/HeroAvatar';
 import { PathTree } from '@/components/hero/PathTree';
 import { tierColor } from '@/components/hero/HeroCard';
+import { useHeroArtVersion } from '@/components/hero/useHeroArtVersion';
 import {
   GOLD,
   InventoryPicker,
@@ -60,8 +65,12 @@ import { useCelebration } from '@/features/celebration/CelebrationProvider';
 import { markWardrobeSeen, seenWardrobeLevel } from '@/features/hero/seenItems';
 import { useHero } from '@/features/hero/useHero';
 import { useProfile } from '@/features/profile/ProfileProvider';
+import { useFeature } from '@/features/profile/useFeature';
 import { useT } from '@/i18n';
 import { colors, MIN_TOUCH, radius, spacing, typography } from '@/theme/tokens';
+
+/** Na arte nova, o capuz destes kits cobre parte do cabelo. */
+const HOODED_KITS: ReadonlySet<string> = new Set(['ladino', 'necromante']);
 
 const SLOT_KEY: Record<HeroSlot, keyof Omit<HeroLook, 'heroClass' | 'form' | 'kit' | 'tier' | 'race'>> = {
   skin: 'skin',
@@ -195,10 +204,15 @@ function HeroEditor({ initial, level }: { initial: HeroLook; level: number }) {
   }
 
   const owned = profile?.cosmetics ?? new Set<string>();
+  const officialLookOn = useFeature(FEATURES.officialLook);
+  const officialInUse = isOfficialLook(look);
+  const artVersion = useHeroArtVersion();
+  const hooded = artVersion === 'v2' && HOODED_KITS.has(look.kit ?? look.heroClass);
   const slotPicker = (slot: HeroSlot) => (
     <InventoryPicker
       key={slot}
       slot={slot}
+      items={slot === 'outfit' ? visibleOutfits(officialLookOn, initial.outfit) : undefined}
       look={{ ...look, race }}
       value={look[SLOT_KEY[slot]]}
       level={level}
@@ -251,9 +265,26 @@ function HeroEditor({ initial, level }: { initial: HeroLook; level: number }) {
       </Text>
     </Fragment>,
     // Visual: pele, olhos e cabelo
-    <Fragment key="look">{(['skin', 'eyes', 'hair', 'hairColor'] as HeroSlot[]).map(slotPicker)}</Fragment>,
+    <Fragment key="look">
+      {(['skin', 'eyes', 'hair'] as HeroSlot[]).map(slotPicker)}
+      {hooded && (
+        <Text style={[typography.caption, styles.center]}>{t('heroScreen.hoodCoversHair')}</Text>
+      )}
+      {slotPicker('hairColor')}
+    </Fragment>,
     // Equipamento: roupa, acessório e aura
     <Fragment key="gear">
+      {officialLookOn && (
+        <>
+          <Button
+            title={t(officialInUse ? 'heroScreen.officialLookInUse' : 'heroScreen.useOfficialLook')}
+            onPress={() => choose(applyOfficialLook(look))}
+            variant="secondary"
+            disabled={officialInUse}
+          />
+          <Text style={[typography.caption, styles.center]}>{t('heroScreen.officialLookHint')}</Text>
+        </>
+      )}
       {(['outfit', 'accessory', 'aura'] as HeroSlot[]).map(slotPicker)}
       <Button
         title={t('heroScreen.preview', { level: level + 1 })}

@@ -1,4 +1,5 @@
-import { dayProgress, levelFromXp, missionsForDay, type HeroLook, type LocalDate } from '@per/domain';
+import { dayProgress, FEATURES, levelFromXp, missionsForDay, type HeroLook, type LocalDate } from '@per/domain';
+import { isFeatureOn } from '../../lib/featureSnapshot';
 import { colors } from '../../theme/tokens';
 import type { HeroProgressSnapshot, HeroProgressWidgetProps, WidgetFocusState } from '../../widgets/widgetTypes';
 import { t } from '../../i18n';
@@ -35,13 +36,14 @@ export function createWidgetSync(
       controller = createAndroidSnapshotSync({
         publish,
         saved,
-        async portrait(hero) {
+        artVersion: () => (isFeatureOn(FEATURES.newHeroArt) ? 'v2' : 'v1'),
+        async portrait(hero, version) {
           const [{ renderHeroPortrait }, { File }, { widgetsDirectory }] = await Promise.all([
             import('../../components/hero/PixelHero'), import('expo-file-system'), import('expo-widgets'),
           ]);
           if (!widgetsDirectory) throw new Error('Diretório dos widgets indisponível.');
           const file = new File(widgetsDirectory, 'hero-portrait.png');
-          await file.write(await renderHeroPortrait(hero));
+          await file.write(await renderHeroPortrait(hero, version));
           return file.uri;
         },
         async scenes(landscapes) {

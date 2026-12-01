@@ -129,6 +129,7 @@ function RealToday() {
   const focusOn = useFeature(FEATURES.focus);
   const iosWidgetsOn = useFeature(FEATURES.iosWidgets);
   const androidWidgetsOn = useFeature(FEATURES.androidWidgets);
+  const newHeroArtOn = useFeature(FEATURES.newHeroArt);
   const widgetsOn = Platform.OS === 'android' ? androidWidgetsOn : iosWidgetsOn;
   const shopOn = useFeature(FEATURES.shop);
   const challengesOn = useFeature(FEATURES.challenges);
@@ -191,6 +192,8 @@ function RealToday() {
     day.confirmedForToday,
     widgetsOn,
     hero,
+    // Só para sincronizar de novo quando a arte muda (o retrato lê a flag por conta própria).
+    newHeroArtOn,
     locale,
     profile?.id,
     t,

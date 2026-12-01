@@ -35,4 +35,15 @@ describe('feature flags', () => {
     expect(on.has(FEATURES.shop)).toBe(false);
     expect(on.has(FEATURES.social)).toBe(true);
   });
+
+  it.each([
+    [FEATURES.newBossArt, 'feature_new_boss_art'],
+    [FEATURES.newHeroArt, 'feature_new_hero_art'],
+    [FEATURES.officialLook, 'feature_official_look'],
+  ])('%s só liga com valor 1', (key, name) => {
+    expect(key).toBe(name);
+    expect(enabledFeatures([]).has(key)).toBe(false);
+    expect(enabledFeatures([{ key, value: 0 }]).has(key)).toBe(false);
+    expect(enabledFeatures([{ key, value: 1 }]).has(key)).toBe(true);
+  });
 });
