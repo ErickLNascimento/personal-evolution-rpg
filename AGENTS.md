@@ -2,9 +2,11 @@ This is an Expo/React Native mobile application (monorepo: `apps/mobile`, `packa
 
 ## Project rules (Personal Evolution RPG)
 
-- Para melhorar cenários, fundos, paisagens, acampamentos, ruínas, florestas, tiles ou sprites de qualquer tela, use obrigatoriamente a skill [rpg-spritesheet](/.github/skills/rpg-spritesheet/SKILL.md). Siga o pipeline pixel art: planeje os frames-chave, use a paleta existente, gere/atualize PNG + JSON em `apps/mobile/assets/sprites/` e previews em `tools/sprites/out/_preview/`, revise claro e escuro e refaça até a silhueta, a textura e a animação ficarem consistentes. Não substitua cenários existentes por formas geométricas feitas diretamente em SVG sem esse fluxo.
-- Para animação e arte 2D, priorize [rpg-opentoonz](/.github/skills/rpg-opentoonz/SKILL.md) sobre Blender; mostre previews do processo e o resultado final e explique as alterações feitas. Para sprites pixel art destinados ao app, siga também `rpg-spritesheet`.
+- Para melhorar cenários, fundos, paisagens, acampamentos, ruínas, florestas, tiles ou sprites de qualquer tela, use obrigatoriamente a skill [rpg-spritesheet](/.github/skills/rpg-spritesheet/SKILL.md). Siga o pipeline pixel art: planeje os frames-chave, use a paleta existente (em arte pronta, mantenha as cores e avise sobre diferenças), gere/atualize PNG + JSON em `apps/mobile/assets/sprites/` e previews em uma pasta `_preview` dentro de `tools/sprites/out/`, revise como a skill pede e, em arte nova, refaça até a silhueta, a textura e a animação ficarem consistentes. Não substitua cenários existentes por formas geométricas feitas diretamente em SVG sem esse fluxo.
+- Para pixel art nova do app, o padrão é o gerador Python de `rpg-spritesheet`. Para animação 2D desenhada à mão, use [rpg-opentoonz](/.github/skills/rpg-opentoonz/SKILL.md), não Blender; se for pixel art do app, siga também `rpg-spritesheet`. Mostre previews do processo e o resultado final e explique as alterações feitas.
 - Use [rpg-blender](/.github/skills/rpg-blender/SKILL.md) para trabalhos que precisem de modelagem, cenas, câmera/iluminação ou renders 3D; não o prefira ao OpenToonz para animação 2D.
+- Use [rpg-animation-tools](/.github/skills/rpg-animation-tools/SKILL.md) para escolher um editor externo ou importar arte pronta (Pixelorama, LDtk, Tiled, LibreSprite, Aseprite). Só envie arte a sites ou serviços externos com autorização do usuário.
+- As skills de arte em `.github/skills/` têm prioridade sobre cópias com o mesmo nome em outros lugares (por exemplo, a `rpg-spritesheet` sincronizada na conta). Leia a versão do repositório.
 
 - UI text is in Brazilian Portuguese.
 - Business rules (XP, levels, streak, schedule) live in `packages/domain` as pure TypeScript with Jest tests. Never duplicate them in screens.

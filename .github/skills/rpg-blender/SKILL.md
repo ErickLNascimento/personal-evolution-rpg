@@ -1,14 +1,14 @@
 ---
 name: rpg-blender
-description: Usar Blender para criar ou ajustar arte, cenas e animações deste RPG, com previews visíveis, mudanças de scripts explicadas e resultado final revisado.
+description: Use quando o pedido exigir modelagem 3D, câmera/iluminação ou render tridimensional, ou citar Blender ou arquivos .blend.
 argument-hint: alvo visual e resultado esperado (ex.: render de promoção do herói)
 ---
 
 # Blender no Personal Evolution RPG
 
 Use esta skill quando Blender for usado para produzir ou modificar modelos 3D, cenas,
-câmera/iluminação ou renders tridimensionais para o projeto. Para animação e arte 2D, prefira
-OpenToonz e siga `rpg-opentoonz`; não escolha Blender como padrão para esse trabalho. O Blender é
+câmera/iluminação ou renders tridimensionais para o projeto. Para pixel art do app, siga
+`rpg-spritesheet`; para 2D desenhado à mão, siga `rpg-opentoonz`. Não escolha Blender como padrão para esse trabalho. O Blender é
 uma ferramenta local de autoria; não o adicione como dependência do app. O objetivo é que o usuário
 consiga inspecionar tanto o processo quanto o resultado, não apenas receber arquivos finais.
 

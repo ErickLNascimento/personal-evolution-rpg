@@ -1,13 +1,14 @@
 ---
 name: rpg-opentoonz
-description: Criar e revisar animações 2D do projeto no OpenToonz, mostrando etapas, alterações de scripts e o resultado final.
+description: Use quando uma animação ou cena 2D precisar ser desenhada à mão, quadro a quadro, ou quando o pedido citar OpenToonz ou arquivos de cena dele.
 argument-hint: alvo e movimento desejado (ex.: animação de promoção do herói)
 ---
 
 # OpenToonz no Personal Evolution RPG
 
 Use esta skill para criar ou editar animação 2D, desenhos quadro a quadro, cenas e composição no
-OpenToonz. Para trabalhos de animação 2D, prefira OpenToonz a Blender. Blender fica para tarefas
+OpenToonz. Para pixel art nova do app, o padrão é o gerador Python de `rpg-spritesheet`; use OpenToonz se
+o pedido exigir desenho à mão. Para animação 2D, prefira OpenToonz a Blender. Blender fica para tarefas
 que realmente dependam de modelagem 3D, câmera/iluminação 3D ou renders tridimensionais. Para
 sprites pixel art do app, siga também `rpg-spritesheet`: OpenToonz complementa, mas não substitui,
 o pipeline de spritesheets do projeto.
@@ -32,7 +33,7 @@ compatibilidade visual em tamanho nativo.
 
 Confira `git status` antes de editar e preserve mudanças preexistentes. Prefira salvar arquivos de
 trabalho em `tools/opentoonz/out/<nome>/` e fontes reutilizáveis/versionáveis em
-`tools/opentoonz/`. Não sobrescreva fontes ou assets existentes sem explicar a mudança e manter
+`tools/opentoonz/`. O Git ignora `tools/opentoonz/out/`; não guarde fontes lá. Não sobrescreva fontes ou assets existentes sem explicar a mudança e manter
 uma comparação visual do antes e depois.
 
 ## 2. Tornar mudanças e automação transparentes

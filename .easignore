@@ -28,6 +28,8 @@ Thumbs.db
 coverage/
 __pycache__/
 tools/sprites/out/
+tools/opentoonz/out/
+tools/blender/out/
 apps/mobile/public/canvaskit.wasm
 google-services.json
 
