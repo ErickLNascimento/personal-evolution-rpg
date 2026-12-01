@@ -13,6 +13,7 @@
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
+    "postinstall": "patch-package --error-on-fail",
     "check": "npm run typecheck && npm run lint && npm run test",
     "test:db": "bash scripts/db-test.sh"
   },
@@ -25,5 +26,8 @@
   },
   "dependencies": {
     "expo-updates": "~58.0.23"
+  },
+  "devDependencies": {
+    "patch-package": "8.0.1"
   }
 }

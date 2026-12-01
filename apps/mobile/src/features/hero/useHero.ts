@@ -1,5 +1,5 @@
 import { DEFAULT_HERO, heroLook, isHeroUnset, levelFromXp, type HeroLook, type LevelProgress } from '@per/domain';
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import type { Result } from '@/features/habits/api';
 import { useProfile } from '@/features/profile/ProfileProvider';
 import { supabase } from '@/lib/supabase';
@@ -19,7 +19,10 @@ export function useHero() {
   const load = useCallback(() => fetchTotalXp(), []);
   const xp = useFocusLoad<number>(load, Boolean(profile));
   const level: LevelProgress = levelFromXp(xp.data ?? 0);
-  const hero: HeroLook = profile ? heroLook(profile.hero, level.level, profile.heroPath, profile.race, profile.cosmetics) : DEFAULT_HERO;
+  const hero: HeroLook = useMemo(
+    () => profile ? heroLook(profile.hero, level.level, profile.heroPath, profile.race, profile.cosmetics) : DEFAULT_HERO,
+    [profile, level.level],
+  );
 
   return {
     hero,

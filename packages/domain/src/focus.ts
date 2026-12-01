@@ -1,4 +1,7 @@
+import { FEATURES } from './features';
+
 export const FOCUS_DURATIONS = [15, 25, 50] as const;
+const CHAPTER_STARTS = [0, 0.2, 0.45, 0.7, 0.95] as const;
 export type FocusDuration = (typeof FOCUS_DURATIONS)[number];
 export type FocusDurationSeconds = 900 | 1500 | 3000;
 export const POMODORO_SHORT_BREAK_SECONDS = 5 * 60;
@@ -97,11 +100,58 @@ export function focusDailyRotation(
 
 export function focusAdventureChapter(ratio: number): FocusAdventureChapter {
   if (!Number.isFinite(ratio) || ratio <= 0) return 0;
-  if (ratio < 0.2) return 0;
-  if (ratio < 0.45) return 1;
-  if (ratio < 0.7) return 2;
-  if (ratio < 0.95) return 3;
+  if (ratio < CHAPTER_STARTS[1]) return 0;
+  if (ratio < CHAPTER_STARTS[2]) return 1;
+  if (ratio < CHAPTER_STARTS[3]) return 2;
+  if (ratio < CHAPTER_STARTS[4]) return 3;
   return 4;
+}
+
+/** A tela e os widgets compartilham o mesmo rodízio e a mesma precedência das flags. */
+export function focusJourneyLandscapes(
+  userId: string,
+  localDate: string,
+  features: ReadonlySet<string>,
+): readonly FocusJourneyLandscape[] {
+  const optional: readonly (readonly [string, FocusJourneyLandscape])[] = [
+    [FEATURES.focusMountains, 'mountains'], [FEATURES.focusSwamp, 'swamp'],
+    [FEATURES.focusCrystalCaves, 'crystalCaves'], [FEATURES.focusLavaFields, 'lavaFields'],
+    [FEATURES.focusCloudRealm, 'cloudRealm'],
+    [FEATURES.focusBioluminescentForest, 'bioluminescentForest'],
+    [FEATURES.focusMoonlitBeach, 'moonlitBeach'], [FEATURES.focusSnowTundra, 'snowTundra'],
+  ];
+  if (features.has(FEATURES.focusRotation)) {
+    return focusDailyRotation(userId, localDate, [
+      'desert', 'meadow', 'forest', 'bridge', 'ruins', 'dawn',
+      ...optional.filter(([flag]) => features.has(flag)).map(([, scene]) => scene),
+    ]);
+  }
+  return [
+    features.has(FEATURES.focusCloudRealm) ? 'cloudRealm' : 'desert',
+    features.has(FEATURES.focusSnowTundra) ? 'snowTundra'
+      : features.has(FEATURES.focusBioluminescentForest) ? 'bioluminescentForest'
+        : features.has(FEATURES.focusMountains) ? 'mountains' : 'forest',
+    features.has(FEATURES.focusSwamp) ? 'swamp'
+      : features.has(FEATURES.focusMoonlitBeach) ? 'moonlitBeach' : 'bridge',
+    features.has(FEATURES.focusCrystalCaves) ? 'crystalCaves' : 'ruins',
+    features.has(FEATURES.focusLavaFields) ? 'lavaFields' : 'dawn',
+  ];
+}
+
+/** Marcos absolutos: o widget não precisa de um relógio JavaScript em segundo plano. */
+export function focusJourneyTimeline(
+  startedAt: string,
+  plannedSeconds: number,
+  landscapes: readonly FocusJourneyLandscape[],
+): readonly { timestamp: number; landscape: FocusJourneyLandscape }[] {
+  const start = Date.parse(startedAt);
+  if (!Number.isFinite(start) || !isFocusDurationSeconds(plannedSeconds) || landscapes.length !== 5) {
+    throw new Error('Jornada do widget inválida.');
+  }
+  return CHAPTER_STARTS.map((ratio) => ({
+    timestamp: start + ratio * plannedSeconds * 1000,
+    landscape: focusJourneyMoment(ratio, landscapes).landscape,
+  }));
 }
 
 export function focusJourneyMoment(
@@ -110,8 +160,7 @@ export function focusJourneyMoment(
 ): FocusJourneyMoment {
   const safe = Number.isFinite(ratio) ? Math.max(0, Math.min(1, ratio)) : 0;
   const chapter = focusAdventureChapter(safe);
-  const milestones = [0, 0.2, 0.45, 0.7, 0.95];
-  const localProgress = safe - (milestones[chapter] ?? 0);
+  const localProgress = safe - CHAPTER_STARTS[chapter];
   const traveling = safe > 0.04 && safe < 0.95 && localProgress > 0.055;
   return { chapter, traveling, landscape: landscapes[chapter] ?? 'desert' };
 }
@@ -193,7 +242,28 @@ export function focusProgress(
 /** Foco estrito: segundos fora do app tolerados antes de a sessão ser perdida. */
 export const FOCUS_STRICT_GRACE_SECONDS = 10;
 
-/** Saiu do app em `leftAt` e voltou em `returnedAt`: passou da tolerância? */
-export function strictLeaveForfeits(leftAt: Date, returnedAt: Date): boolean {
+/**
+ * Saiu do app em `leftAt` e voltou em `returnedAt`: passou da tolerância?
+ * Sair depois do fim da sessão (`endsAt`) não perde nada: o tempo já foi cumprido.
+ */
+export function strictLeaveForfeits(leftAt: Date, returnedAt: Date, endsAt?: Date): boolean {
+  if (endsAt && leftAt.getTime() >= endsAt.getTime()) return false;
   return (returnedAt.getTime() - leftAt.getTime()) / 1000 > FOCUS_STRICT_GRACE_SECONDS;
+}
+
+const FINISH_RETRY_LIMIT = 3;
+const FINISH_RETRY_DEFAULT_MS = 5000;
+const FINISH_RETRY_MAX_SECONDS = 50 * 60;
+
+/**
+ * O servidor disse que a sessão ainda não terminou (relógio do aparelho adiantado): quanto esperar
+ * antes da tentativa `attempt` (1, 2, …), ou `null` para parar. `remaining` são os segundos que
+ * faltam, informados pelo servidor.
+ */
+export function focusFinishRetryMs(remaining: string | null, attempt: number): number | null {
+  if (attempt > FINISH_RETRY_LIMIT) return null;
+  const seconds = remaining === null ? NaN : Number(remaining);
+  return Number.isInteger(seconds) && seconds >= 0 && seconds <= FINISH_RETRY_MAX_SECONDS
+    ? (seconds + 1) * 1000
+    : FINISH_RETRY_DEFAULT_MS;
 }

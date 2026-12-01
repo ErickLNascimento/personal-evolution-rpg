@@ -67,6 +67,14 @@ export const FEATURES = {
   focusExpand: 'feature_focus_expand',
   /** Rodízio diário de cenários, com a fogueira como ponto inicial. */
   focusRotation: 'feature_focus_rotation',
+  /** Widget iOS de progresso e Live Activity do timer de foco. */
+  iosWidgets: 'feature_ios_widgets',
+  /** Widgets Android de herói e progresso das missões, somente leitura. */
+  androidWidgets: 'feature_android_widgets',
+  /** Jornada de foco e acampamento nos widgets Android e iOS. */
+  widgetPomodoro: 'feature_widget_pomodoro',
+  /** Atualização manual do cenário de foco diretamente nos widgets Android. */
+  widgetFocusRefresh: 'feature_widget_focus_refresh',
   // Recursos anteriores à regra das flags (ligados por padrão; ver LEGACY_FEATURES).
   shop: 'feature_shop',
   challenges: 'feature_challenges',

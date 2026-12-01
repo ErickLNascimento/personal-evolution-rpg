@@ -10,6 +10,7 @@ import type { Result } from '@/features/habits/api';
 import { toCard, type CardRow, type SocialCard } from '@/features/social/api';
 import { supabase } from '@/lib/supabase';
 import { t, type TKey } from '@/i18n';
+import type { ForfeitOutcome } from './strictForfeit';
 
 export interface FocusSession {
   id: string;
@@ -83,9 +84,22 @@ export async function startFocusSession(
   return session ? { data: session, error: null } : { data: null, error: t('focus.startError') };
 }
 
-export async function finishFocusSession(sessionId: string): Promise<Result<true>> {
+/** `early`: pelo relógio do servidor ainda faltam `remaining` segundos (PR076). */
+export type FocusFinish = { early: false } | { early: true; remaining: string | null };
+
+export async function finishFocusSession(sessionId: string): Promise<Result<FocusFinish>> {
   const { error } = await client().rpc('finish_focus_session', { p_session_id: sessionId });
-  return error ? failure(error, t('focus.finishError')) : { data: true, error: null };
+  if (error?.code === 'PR076') {
+    return { data: { early: true, remaining: error.details || null }, error: null };
+  }
+  return error ? failure(error, t('focus.finishError')) : { data: { early: false }, error: null };
+}
+
+/** Encerra a sessão estrita perdida; só é definitivo quando o servidor responde. */
+export async function forfeitFocusSession(sessionId: string): Promise<ForfeitOutcome> {
+  const { error } = await client().rpc('abandon_focus_session', { p_session_id: sessionId });
+  if (!error) return 'abandoned';
+  return error.code === 'P0002' ? 'gone' : 'retry';
 }
 
 export async function abandonFocusSession(sessionId: string): Promise<Result<true>> {

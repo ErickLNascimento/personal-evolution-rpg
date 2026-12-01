@@ -23,8 +23,8 @@ import {
   type XpTable,
 } from '@per/domain';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Extrapolation,
   interpolate,
@@ -59,6 +59,7 @@ import { useDay, type DayChoice } from '@/features/today/useDay';
 import { useDemoDay } from '@/features/today/useDemoDay';
 import { useFocusLoad } from '@/lib/useFocusLoad';
 import { activeFocusSession } from '@/features/focus/api';
+import { useFocusWidgetSync } from '@/features/widgets/useFocusWidgetSync';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 import { useT } from '@/i18n';
 import { VacationNotice } from '@/components/vacation/VacationNotice';
@@ -72,6 +73,8 @@ import { fetchDuoQuests, type DuoQuest } from '@/features/duo/api';
 import { refreshInvites } from '@/features/social/invites';
 import { fetchAmbush } from '@/features/ambush/api';
 import { TodayQuickActions } from '@/components/today/TodayQuickActions';
+import * as Sentry from '@sentry/react-native';
+import { syncHeroProgressWidget } from '@/features/widgets/widgetSync';
 
 export default function TodayScreen() {
   const { isDemo } = useAuth();
@@ -124,21 +127,74 @@ function RealToday() {
   const news = unseenReleaseItems(newsSeen, RELEASE_NOTES, profile?.features);
   const moodOn = useFeature(FEATURES.moodJournal);
   const focusOn = useFeature(FEATURES.focus);
+  const iosWidgetsOn = useFeature(FEATURES.iosWidgets);
+  const androidWidgetsOn = useFeature(FEATURES.androidWidgets);
+  const widgetsOn = Platform.OS === 'android' ? androidWidgetsOn : iosWidgetsOn;
   const shopOn = useFeature(FEATURES.shop);
   const challengesOn = useFeature(FEATURES.challenges);
   const vacationOn = useFeature(FEATURES.vacation);
   const showNews =
     Boolean(profile) && !showTour && news.length > 0 && (profile?.tourSeenVersion ?? 0) > 0;
-  const hero = heroLook(
-    profile?.hero,
-    day.level.level,
-    profile?.heroPath ?? NO_PATH,
-    profile?.race,
-    profile?.cosmetics,
+  const hero = useMemo(
+    () => heroLook(
+      profile?.hero,
+      day.level.level,
+      profile?.heroPath ?? NO_PATH,
+      profile?.race,
+      profile?.cosmetics,
+    ),
+    [profile?.hero, day.level.level, profile?.heroPath, profile?.race, profile?.cosmetics],
   );
   const scrollY = useSharedValue(0);
   // Escudos de streak: usados sozinhos ao abrir o app, se algum dia fechado quebraria a sequência.
   const { today, ready: todayReady } = useToday();
+  const refreshWidgetDay = useRef(day.refresh);
+  useEffect(() => {
+    refreshWidgetDay.current = day.refresh;
+  }, [day.refresh]);
+  useEffect(() => {
+    if (Platform.OS !== 'android' || !androidWidgetsOn) return;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refreshWidgetDay.current();
+    });
+    return () => subscription.remove();
+  }, [androidWidgetsOn]);
+  useEffect(() => {
+    // Preserva o último dia confirmado enquanto consulta ou registra uma missão.
+    if (choice !== 'today' || !day.confirmedForToday) return;
+    void syncHeroProgressWidget(
+      {
+        enabled: widgetsOn && choice === 'today' && !day.loading && !day.failed,
+        levelText: t('widgets.level', { level: day.level.level }),
+        missionsLabel: t('widgets.todayMissions'),
+        dateLabel: t('widgets.datedMissions', {
+          date: new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'pt-BR', {
+            day: '2-digit', month: '2-digit', timeZone: 'UTC',
+          }).format(new Date(`${day.date}T12:00:00Z`)),
+        }),
+        completed: day.progress.done,
+        total: day.progress.total,
+      },
+      hero,
+      profile?.id,
+    ).catch((error: unknown) => {
+      Sentry.captureException(error, { tags: { feature: `${Platform.OS}-hero-widget` } });
+    });
+  }, [
+    choice,
+    day.failed,
+    day.date,
+    day.level.level,
+    day.loading,
+    day.progress.done,
+    day.progress.total,
+    day.confirmedForToday,
+    widgetsOn,
+    hero,
+    locale,
+    profile?.id,
+    t,
+  ]);
   const [shieldSaved, setShieldSaved] = useState(0);
   useFocusEffect(
     useCallback(() => {
@@ -200,7 +256,12 @@ function RealToday() {
   const freshItems = newHeroItems(day.level.level, wardrobeSeen).length;
   // Batalha de foco em andamento: o cartão da missão vira "Continuar".
   const loadFocus = useCallback(() => activeFocusSession(), []);
-  const focusSession = useFocusLoad(loadFocus, focusOn).data?.session ?? null;
+  const focusState = useFocusLoad(loadFocus, focusOn);
+  const focusSession = focusState.data?.session ?? null;
+  useFocusWidgetSync(
+    focusSession, !focusState.loading && focusState.error === null && !focusState.refreshing,
+    hero, focusState.data,
+  );
   const loadDuos = useCallback(() => fetchDuoQuests(), []);
   const duos = useFocusLoad<DuoQuest[]>(loadDuos, duoOn);
   const refreshDuos = duos.refresh;

@@ -1,6 +1,9 @@
 import {
   focusAdventureChapter,
   focusDailyRotation,
+  focusFinishRetryMs,
+  focusJourneyLandscapes,
+  focusJourneyTimeline,
   focusJourneyMoment,
   focusOracleWisdomIndex,
   focusProgress,
@@ -12,8 +15,38 @@ import {
   POMODORO_SHORT_BREAK_SECONDS,
   strictLeaveForfeits,
 } from './focus';
+import { FEATURES } from './features';
 
 describe('sessão de foco', () => {
+  it('compartilha rodízio e precedência de biomas entre a tela e os widgets', () => {
+    const features = new Set<string>([
+      FEATURES.focusMountains, FEATURES.focusSnowTundra, FEATURES.focusSwamp,
+      FEATURES.focusMoonlitBeach, FEATURES.focusCloudRealm, FEATURES.focusCrystalCaves,
+    ]);
+    expect(focusJourneyLandscapes('a', '2026-11-30', features)).toEqual([
+      'cloudRealm', 'snowTundra', 'swamp', 'crystalCaves', 'dawn',
+    ]);
+    features.add(FEATURES.focusRotation);
+    expect(focusJourneyLandscapes('a', '2026-11-30', features)).toEqual(focusDailyRotation(
+      'a', '2026-11-30',
+      ['desert', 'meadow', 'forest', 'bridge', 'ruins', 'dawn',
+        'mountains', 'swamp', 'crystalCaves', 'cloudRealm', 'moonlitBeach', 'snowTundra'],
+    ));
+  });
+
+  it('agenda o mesmo cenário da Jornada em cada marco, sem depender de ticks do app', () => {
+    const start = '2026-11-30T12:00:00.000Z';
+    const landscapes = focusJourneyLandscapes('a', '2026-11-30', new Set());
+    const frames = focusJourneyTimeline(start, 1500, landscapes);
+    expect(frames.map((frame) => (frame.timestamp - Date.parse(start)) / 1000))
+      .toEqual([0, 300, 675, 1050, 1425]);
+    for (const frame of frames) {
+      const progress = focusProgress(start, 1500, new Date(frame.timestamp));
+      expect(frame.landscape).toBe(focusJourneyMoment(progress.ratio, landscapes).landscape);
+    }
+    expect(() => focusJourneyTimeline('inválido', 1500, landscapes)).toThrow();
+    expect(() => focusJourneyTimeline(start, 901, landscapes)).toThrow();
+  });
   it('aceita apenas as durações previstas', () => {
     expect(isFocusDuration(15)).toBe(true);
     expect(isFocusDuration(25)).toBe(true);
@@ -138,5 +171,36 @@ describe('foco estrito', () => {
     const left = new Date('2026-11-29T12:00:00Z');
     expect(strictLeaveForfeits(left, new Date('2026-11-29T12:00:10Z'))).toBe(false);
     expect(strictLeaveForfeits(left, new Date('2026-11-29T12:00:11Z'))).toBe(true);
+  });
+});
+
+describe('foco estrito e fim da sessão', () => {
+  const endsAt = new Date('2026-12-01T12:25:00Z');
+  const at = (time: string) => new Date(`2026-12-01T${time}Z`);
+
+  it('sair antes do fim perde a sessão, mesmo voltando depois dele', () => {
+    expect(strictLeaveForfeits(at('12:10:00'), at('12:30:00'), endsAt)).toBe(true);
+  });
+
+  it('sair depois do fim não perde a sessão', () => {
+    expect(strictLeaveForfeits(at('12:25:00'), at('12:30:00'), endsAt)).toBe(false);
+  });
+});
+
+describe('focusFinishRetryMs', () => {
+  it('espera os segundos que faltam no servidor, com 1 s de folga', () => {
+    expect(focusFinishRetryMs('5', 1)).toBe(6000);
+  });
+
+  it('usa 5 s quando o servidor não informa um tempo válido', () => {
+    expect(focusFinishRetryMs(null, 1)).toBe(5000);
+    expect(focusFinishRetryMs('abc', 1)).toBe(5000);
+    expect(focusFinishRetryMs('-1', 1)).toBe(5000);
+    expect(focusFinishRetryMs('999999', 1)).toBe(5000);
+  });
+
+  it('para depois de três esperas', () => {
+    expect(focusFinishRetryMs('5', 3)).toBe(6000);
+    expect(focusFinishRetryMs('5', 4)).toBeNull();
   });
 });

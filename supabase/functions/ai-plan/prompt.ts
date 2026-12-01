@@ -112,7 +112,8 @@ export function validatePlanResponse(
   },
 ): string[] {
   const issues: string[] = [];
-  if (!response.summary.trim()) issues.push("summary_empty");
+  // A troca guarda só o hábito; o summary do plano não muda.
+  if (!input.swap && !response.summary.trim()) issues.push("summary_empty");
   if (input.swap) {
     if (response.habits.length !== 1) issues.push("swap_count");
   } else if (input.kind === "initial") {

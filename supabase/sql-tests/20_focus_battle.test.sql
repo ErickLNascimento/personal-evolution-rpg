@@ -594,6 +594,117 @@ begin
   perform pg_temp.check(jsonb_array_length(r->'focus_sessions') = 1, 'exportação traz as sessões de foco');
 end $$;
 
+-- Sair do ranking ou desfazer a amizade encerra o duelo; entrar de novo não o reabre.
+reset role;
+select set_config('request.jwt.claim.sub', 'e1000000-0000-0000-0000-000000000002', true);
+set local role authenticated;
+do $$ begin perform public.leave_focus_ranking(); end $$;
+select set_config('request.jwt.claim.sub', 'e1000000-0000-0000-0000-000000000001', true);
+do $$ begin
+  perform pg_temp.check(public.my_focus_duels() = '[]'::jsonb, 'sair do ranking esconde os minutos do duelo');
+end $$;
+select set_config('request.jwt.claim.sub', 'e1000000-0000-0000-0000-000000000002', true);
+do $$ begin perform public.join_focus_ranking(); end $$;
+select set_config('request.jwt.claim.sub', 'e1000000-0000-0000-0000-000000000001', true);
+do $$
+declare v_id uuid;
+begin
+  perform pg_temp.check(public.my_focus_duels() = '[]'::jsonb, 'voltar ao ranking não reabre o duelo');
+  v_id := (public.create_focus_duel('e1000000-0000-0000-0000-000000000002')->>'id')::uuid;
+  perform set_config('test.duel', v_id::text, true);
+end $$;
+
+-- Aceitar confere de novo a amizade e o ranking dos dois (sem depender dos gatilhos).
+reset role;
+set local session_replication_role = replica;
+delete from public.focus_ranking_members where user_id = 'e1000000-0000-0000-0000-000000000001';
+set local session_replication_role = origin;
+select set_config('request.jwt.claim.sub', 'e1000000-0000-0000-0000-000000000002', true);
+set local role authenticated;
+do $$ begin
+  perform pg_temp.check(public.my_focus_duels() = '[]'::jsonb, 'leitura exige os dois no ranking');
+  begin
+    perform public.respond_focus_duel(current_setting('test.duel')::uuid, true);
+    raise exception 'FALHOU: aceitou duelo de quem saiu do ranking';
+  exception when sqlstate 'PR075' then null;
+  end;
+end $$;
+reset role;
+insert into public.focus_ranking_members (user_id) values ('e1000000-0000-0000-0000-000000000001');
+set local role authenticated;
+do $$ begin
+  perform public.respond_focus_duel(current_setting('test.duel')::uuid, true);
+  perform pg_temp.check(jsonb_array_length(public.my_focus_duels()) = 1, 'duelo aceito aparece');
+  perform public.remove_friend('e1000000-0000-0000-0000-000000000001');
+  perform pg_temp.check(public.my_focus_duels() = '[]'::jsonb, 'desfazer a amizade esconde os minutos');
+end $$;
+reset role;
+do $$ begin
+  perform pg_temp.check(not exists (select 1 from public.focus_duels where status <> 'declined'),
+    'desfazer a amizade encerra o duelo');
+end $$;
+
+-- Concluir antes da hora: código próprio e segundos restantes, para o app tentar de novo.
+select set_config('request.jwt.claim.sub', 'e1000000-0000-0000-0000-000000000001', true);
+set local role authenticated;
+do $$
+declare v_id uuid; v_detail text;
+begin
+  v_id := (public.start_focus_session(900, null)->>'id')::uuid;
+  begin
+    perform public.finish_focus_session(v_id);
+    raise exception 'FALHOU: concluiu antes da hora';
+  exception when sqlstate 'PR076' then
+    get stacked diagnostics v_detail = pg_exception_detail;
+    perform pg_temp.check(v_detail::int between 895 and 900, 'informa os segundos restantes');
+  end;
+  perform public.abandon_focus_session(v_id);
+  begin
+    perform public.finish_focus_session(v_id);
+    raise exception 'FALHOU: concluiu sessão abandonada';
+  exception when sqlstate '22023' then null;
+  end;
+end $$;
+
+-- Tentativas inválidas da IA: só o servidor registra e consulta; 6 em 24 h bloqueiam.
+do $$ begin
+  begin
+    perform 1 from public.ai_failed_attempts;
+    raise exception 'FALHOU: usuário leu tentativas da IA';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.record_ai_failure('e1000000-0000-0000-0000-000000000001', 10);
+    raise exception 'FALHOU: usuário registrou tentativa da IA';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.ai_failures_exceeded('e1000000-0000-0000-0000-000000000001');
+    raise exception 'FALHOU: usuário consultou o limite da IA';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+insert into public.ai_failed_attempts (user_id, tokens_used, created_at)
+values ('e1000000-0000-0000-0000-000000000001', 1, now() - interval '8 days');
+set local role service_role;
+do $$ begin
+  for i in 1..5 loop
+    perform public.record_ai_failure('e1000000-0000-0000-0000-000000000001', 10);
+  end loop;
+  perform pg_temp.check(not public.ai_failures_exceeded('e1000000-0000-0000-0000-000000000001'),
+    'cinco falhas ainda não bloqueiam');
+  perform public.record_ai_failure('e1000000-0000-0000-0000-000000000001', 10);
+  perform pg_temp.check(public.ai_failures_exceeded('e1000000-0000-0000-0000-000000000001'),
+    'seis falhas em 24 h bloqueiam');
+  perform pg_temp.check(not public.ai_failures_exceeded('e1000000-0000-0000-0000-000000000002'),
+    'o limite é por pessoa');
+end $$;
+reset role;
+do $$ begin
+  perform pg_temp.check((select count(*) = 6 from public.ai_failed_attempts), 'registros com mais de 7 dias são apagados');
+end $$;
+
 reset role;
 rollback;
 

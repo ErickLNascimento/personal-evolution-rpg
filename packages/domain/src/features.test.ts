@@ -10,6 +10,11 @@ describe('feature flags', () => {
     expect(on.has('tour_version')).toBe(false);
     expect(enabledFeatures([]).has(FEATURES.moodJournal)).toBe(false);
     expect(enabledFeatures([]).has(FEATURES.focus)).toBe(false);
+    expect(enabledFeatures([]).has(FEATURES.iosWidgets)).toBe(false);
+    expect(enabledFeatures([]).has(FEATURES.androidWidgets)).toBe(false);
+    expect(enabledFeatures([]).has(FEATURES.widgetPomodoro)).toBe(false);
+    expect(enabledFeatures([{ key: FEATURES.widgetPomodoro, value: 0 }]).has(FEATURES.widgetPomodoro)).toBe(false);
+    expect(enabledFeatures([{ key: FEATURES.widgetPomodoro, value: 1 }]).has(FEATURES.widgetPomodoro)).toBe(true);
     expect(enabledFeatures([]).has(FEATURES.focusMountains)).toBe(false);
     expect(enabledFeatures([]).has(FEATURES.focusSwamp)).toBe(false);
     expect(enabledFeatures([]).has(FEATURES.focusCrystalCaves)).toBe(false);
@@ -20,6 +25,8 @@ describe('feature flags', () => {
     expect(enabledFeatures([]).has(FEATURES.focusSnowTundra)).toBe(false);
     expect(enabledFeatures([]).has(FEATURES.focusRotation)).toBe(false);
     expect(enabledFeatures([{ key: FEATURES.focus, value: 1 }]).has(FEATURES.focus)).toBe(true);
+    expect(enabledFeatures([{ key: FEATURES.iosWidgets, value: 1 }]).has(FEATURES.iosWidgets)).toBe(true);
+    expect(enabledFeatures([{ key: FEATURES.androidWidgets, value: 1 }]).has(FEATURES.androidWidgets)).toBe(true);
   });
 
   it('recursos antigos ficam ligados sem a linha e só 0 desliga', () => {

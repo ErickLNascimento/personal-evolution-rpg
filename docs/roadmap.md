@@ -31,7 +31,8 @@ Objetivo: enxergar os problemas dos testadores e proteger a retenção nos prime
 | # | Item | Observação |
 |---|---|---|
 | 3.1 | **Social**: amigos, grupo, streak compartilhado | +22% de conclusão diária no Duolingo; a parte mais cara de construir. Feito: amigos (código e busca), grupos de até 6 com chefe em conjunto; amigos veem só o resumo. |
-| 3.2 | **Widget na tela inicial** | Herói e missões do dia sem abrir o app (Finch, Streaks). Exige código nativo. |
+| 3.2 | **Widget e Live Activity no iOS** | Nível e missões de hoje na tela inicial; timer de foco na Dynamic Island e tela bloqueada. |
+| 3.3 | **Widgets no Android** | Modelos compacto e horizontal com herói, nível e missões; snapshots datados e flag própria. Notificação de foco em etapa separada. |
 | 3.3 | **Integração com saúde** (Health Connect, Apple Health) | Missões de passos e sono concluídas sozinhas. |
 | 3.4 | **Diário ou check-in de humor** | Combina com a revisão semanal do Oráculo (Finch). Feito: check-in na tela Hoje (humor, sentimentos, nota; +3 Cristais no dia) e histórico com a relação humor × missões em Progresso. |
 | 3.6 | **Modo férias** | Pausar até 14 dias (30 por ano) sem perder o streak; escolhido em vez de saúde (3.3) por chegar via EAS Update, sem APK novo. Feito: flag `feature_vacation` (desligada até a migration ir para produção). |

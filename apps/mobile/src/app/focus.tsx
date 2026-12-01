@@ -1,7 +1,8 @@
 import {
   FOCUS_DURATIONS,
-  focusDailyRotation,
+  focusJourneyLandscapes,
   focusAdventureChapter,
+  focusFinishRetryMs,
   focusJourneyMoment,
   focusProgress,
   FEATURES,
@@ -15,6 +16,7 @@ import {
   type PomodoroBreak,
 } from '@per/domain';
 import { Ionicons } from '@expo/vector-icons';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import * as Notifications from 'expo-notifications';
 import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -61,7 +63,18 @@ import {
   startFocusSession,
   type FocusSession,
 } from '@/features/focus/api';
-import { setStrictLock, useStrictForfeits } from '@/features/focus/strictLock';
+import { focusNotices } from '@/features/focus/notifications';
+import { reportFocusSession } from '@/features/focus/useLiveActivity';
+import { FOCUS_SHEETS } from '@/features/focus/scenes';
+import { readMemory, saveMemory, type PomodoroMemory } from '@/features/focus/pomodoroMemory';
+import { useFocusWidgetSync } from '@/features/widgets/useFocusWidgetSync';
+import {
+  markStrictStarted,
+  lostSession,
+  setStrictLock,
+  useLostSession,
+  useStrictForfeits,
+} from '@/features/focus/strictLock';
 import { useHero } from '@/features/hero/useHero';
 import { useProfile } from '@/features/profile/useProfile';
 import { useToday } from '@/features/profile/useToday';
@@ -72,9 +85,7 @@ import { useT } from '@/i18n';
 import { useSkiaImage } from '@/components/sprites/useSkiaImage';
 import { colors, MIN_TOUCH, radius, spacing, typography } from '@/theme/tokens';
 
-const FOCUS_NOTICE_KEY = 'focus-notification:';
-const BREAK_NOTICE_KEY = 'pomodoro-break-notification:';
-const MEMORY_KEY = 'pomodoro-memory:';
+const KEEP_AWAKE_TAG = 'strict-focus';
 const CHANNEL_ID = 'reminders';
 const RELIC_SIZE = 196;
 const FOCUS_CLOUD_WIDTH = 104;
@@ -84,84 +95,7 @@ const FOCUS_GROUND_PLAYBACK_RATE = 0.08;
 const FOCUS_GROUND_START_Y = 150;
 const FOCUS_HERO_PLAYBACK_RATE = 0.75;
 
-type SpriteMeta = {
-  frameWidth: number;
-  frameHeight: number;
-  frameCount: number;
-  fps: number;
-  loop: boolean;
-};
-
-const FOCUS_SHEETS: Record<
-  'desert' | 'mountains' | 'swamp' | 'crystalCaves' | 'lavaFields' | 'cloudRealm' | 'bioluminescentForest' | 'moonlitBeach' | 'snowTundra' | 'meadow' | 'forest' | 'bridge' | 'ruins' | 'dawn' | 'camp',
-  readonly [number, SpriteMeta]
-> = {
-  desert: [
-    require('../../assets/sprites/focus/focus_desert_idle.png'),
-    require('../../assets/sprites/focus/focus_desert_idle.json'),
-  ],
-  mountains: [
-    require('../../assets/sprites/focus/focus_mountains_idle.png'),
-    require('../../assets/sprites/focus/focus_mountains_idle.json'),
-  ],
-  swamp: [
-    require('../../assets/sprites/focus/focus_swamp_idle.png'),
-    require('../../assets/sprites/focus/focus_swamp_idle.json'),
-  ],
-  crystalCaves: [
-    require('../../assets/sprites/focus/focus_crystal_caves_idle.png'),
-    require('../../assets/sprites/focus/focus_crystal_caves_idle.json'),
-  ],
-  lavaFields: [
-    require('../../assets/sprites/focus/focus_lava_fields_idle.png'),
-    require('../../assets/sprites/focus/focus_lava_fields_idle.json'),
-  ],
-  cloudRealm: [
-    require('../../assets/sprites/focus/focus_cloud_realm_idle.png'),
-    require('../../assets/sprites/focus/focus_cloud_realm_idle.json'),
-  ],
-  bioluminescentForest: [
-    require('../../assets/sprites/focus/focus_bioluminescent_forest_idle.png'),
-    require('../../assets/sprites/focus/focus_bioluminescent_forest_idle.json'),
-  ],
-  moonlitBeach: [
-    require('../../assets/sprites/focus/focus_moonlit_beach_idle.png'),
-    require('../../assets/sprites/focus/focus_moonlit_beach_idle.json'),
-  ],
-  snowTundra: [
-    require('../../assets/sprites/focus/focus_snow_tundra_idle.png'),
-    require('../../assets/sprites/focus/focus_snow_tundra_idle.json'),
-  ],
-  meadow: [
-    require('../../assets/sprites/focus/focus_meadow_idle.png'),
-    require('../../assets/sprites/focus/focus_meadow_idle.json'),
-  ],
-  forest: [
-    require('../../assets/sprites/focus/focus_forest_idle.png'),
-    require('../../assets/sprites/focus/focus_forest_idle.json'),
-  ],
-  bridge: [
-    require('../../assets/sprites/focus/focus_bridge_idle.png'),
-    require('../../assets/sprites/focus/focus_bridge_idle.json'),
-  ],
-  ruins: [
-    require('../../assets/sprites/focus/focus_ruins_idle.png'),
-    require('../../assets/sprites/focus/focus_ruins_idle.json'),
-  ],
-  dawn: [
-    require('../../assets/sprites/focus/focus_dawn_idle.png'),
-    require('../../assets/sprites/focus/focus_dawn_idle.json'),
-  ],
-  camp: [
-    require('../../assets/sprites/focus/focus_camp_idle.png'),
-    require('../../assets/sprites/focus/focus_camp_idle.json'),
-  ],
-};
-
 type ActiveState = { session: FocusSession | null };
-type PomodoroMemory = { breakTime: PomodoroBreak | null; completedInCycle: number };
-
-const EMPTY_MEMORY: PomodoroMemory = { breakTime: null, completedInCycle: 0 };
 
 
 function leave() {
@@ -171,36 +105,6 @@ function leave() {
 
 function focusRoute(current: FocusSession) {
   return current.habitId ? `/focus?habit=${current.habitId}` : '/focus';
-}
-
-function readMemory(userId: string): PomodoroMemory {
-  try {
-    const raw = globalThis.localStorage?.getItem(`${MEMORY_KEY}${userId}`);
-    if (!raw) return EMPTY_MEMORY;
-    const value = JSON.parse(raw) as Partial<PomodoroMemory>;
-    const count =
-      typeof value.completedInCycle === 'number'
-        ? Math.max(0, Math.min(POMODORO_LONG_BREAK_EVERY, Math.floor(value.completedInCycle)))
-        : 0;
-    const b = value.breakTime;
-    if (
-      b &&
-      (b.kind === 'short' || b.kind === 'long') &&
-      typeof b.startsAt === 'string' &&
-      typeof b.endsAt === 'string' &&
-      Number.isFinite(Date.parse(b.startsAt)) &&
-      Number.isFinite(Date.parse(b.endsAt))
-    ) {
-      return { completedInCycle: count, breakTime: b };
-    }
-    return { completedInCycle: count, breakTime: null };
-  } catch {
-    return EMPTY_MEMORY;
-  }
-}
-
-function saveMemory(userId: string, value: PomodoroMemory) {
-  globalThis.localStorage?.setItem(`${MEMORY_KEY}${userId}`, JSON.stringify(value));
 }
 
 function FocusBattle({ enabled }: { enabled: boolean }) {
@@ -213,15 +117,8 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
   const strictOn = useFeature(FEATURES.focusStrict);
   const navigation = useNavigation();
   const forfeits = useStrictForfeits();
+  const lostId = useLostSession();
   const [strict, setStrict] = useState(false);
-  const mountainsOn = useFeature(FEATURES.focusMountains);
-  const swampOn = useFeature(FEATURES.focusSwamp);
-  const crystalCavesOn = useFeature(FEATURES.focusCrystalCaves);
-  const lavaFieldsOn = useFeature(FEATURES.focusLavaFields);
-  const cloudRealmOn = useFeature(FEATURES.focusCloudRealm);
-  const bioluminescentForestOn = useFeature(FEATURES.focusBioluminescentForest);
-  const moonlitBeachOn = useFeature(FEATURES.focusMoonlitBeach);
-  const snowTundraOn = useFeature(FEATURES.focusSnowTundra);
   const rotationOn = useFeature(FEATURES.focusRotation);
   const expandOn = useFeature(FEATURES.focusExpand);
   const userId = profile?.id ?? 'unknown';
@@ -235,7 +132,8 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
   const [sceneExpanded, setSceneExpanded] = useState(false);
   const [memory, setMemory] = useState<PomodoroMemory>(() => readMemory(userId));
   const automaticFinish = useRef<string | null>(null);
-  const notificationSetup = useRef<Promise<void> | null>(null);
+  const finishAttempts = useRef({ id: '', count: 0 });
+  const [finishRetry, setFinishRetry] = useState<{ id: string; delay: number } | null>(null);
   const loadActive = useCallback(async () => {
     const result = await activeFocusSession();
     return result.error !== null
@@ -246,6 +144,10 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
   const setActiveData = active.setData;
   const session = active.data?.session ?? null;
   const breakTime = memory.breakTime;
+  useFocusWidgetSync(
+    session, !active.loading && active.error === null && !active.refreshing,
+    hero, active.data, breakTime,
+  );
   const focusStats = session
     ? focusProgress(session.startedAt, session.plannedSeconds, new Date(now))
     : null;
@@ -253,73 +155,43 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
   const stats = focusStats ?? breakStats;
   const phase = breakTime ? 'break' : 'focus';
   const adventureChapter = focusStats ? focusAdventureChapter(focusStats.ratio) : 0;
-  const availableLandscapes = useMemo(
-    () => [
-      'desert',
-      'meadow',
-      'forest',
-      'bridge',
-      'ruins',
-      'dawn',
-      ...(mountainsOn ? ['mountains'] as const : []),
-      ...(swampOn ? ['swamp'] as const : []),
-      ...(crystalCavesOn ? ['crystalCaves'] as const : []),
-      ...(lavaFieldsOn ? ['lavaFields'] as const : []),
-      ...(cloudRealmOn ? ['cloudRealm'] as const : []),
-      ...(bioluminescentForestOn ? ['bioluminescentForest'] as const : []),
-      ...(moonlitBeachOn ? ['moonlitBeach'] as const : []),
-      ...(snowTundraOn ? ['snowTundra'] as const : []),
-    ] as FocusJourneyLandscape[],
-    [
-      bioluminescentForestOn,
-      cloudRealmOn,
-      crystalCavesOn,
-      lavaFieldsOn,
-      moonlitBeachOn,
-      mountainsOn,
-      snowTundraOn,
-      swampOn,
-    ],
-  );
   const dailyLandscapes = useMemo(
-    () => focusDailyRotation(userId, today, availableLandscapes),
-    [availableLandscapes, today, userId],
+    () => focusJourneyLandscapes(userId, today, profile?.features ?? new Set()),
+    [profile?.features, today, userId],
   );
   const baseJourney = focusStats
-    ? focusJourneyMoment(focusStats.ratio, rotationOn ? dailyLandscapes : undefined)
+    ? focusJourneyMoment(focusStats.ratio, dailyLandscapes)
     : {
         chapter: adventureChapter,
         traveling: false,
-        landscape: rotationOn ? dailyLandscapes[0]! : 'desert',
+        landscape: dailyLandscapes[0]!,
       };
-  const journey = rotationOn
-    ? baseJourney
-    : cloudRealmOn && baseJourney.chapter === 0
-      ? { ...baseJourney, landscape: 'cloudRealm' as const }
-      : snowTundraOn && baseJourney.chapter === 1
-        ? { ...baseJourney, landscape: 'snowTundra' as const }
-        : bioluminescentForestOn && baseJourney.chapter === 1
-          ? { ...baseJourney, landscape: 'bioluminescentForest' as const }
-          : mountainsOn && baseJourney.chapter === 1
-            ? { ...baseJourney, landscape: 'mountains' as const }
-            : swampOn && baseJourney.chapter === 2
-              ? { ...baseJourney, landscape: 'swamp' as const }
-              : moonlitBeachOn && baseJourney.chapter === 2
-                ? { ...baseJourney, landscape: 'moonlitBeach' as const }
-                : crystalCavesOn && baseJourney.chapter === 3
-                  ? { ...baseJourney, landscape: 'crystalCaves' as const }
-                  : lavaFieldsOn && baseJourney.chapter === 4
-                    ? { ...baseJourney, landscape: 'lavaFields' as const }
-                    : baseJourney;
+  const journey = baseJourney;
 
 
-  const lockedByStrict = Boolean(session?.strict);
   const sessionId = session?.id ?? null;
+  // Perdida, até a tela recarregar sem ela: não trava a tela nem pode ser concluída.
+  const forfeiting = sessionId !== null && lostId === sessionId;
+  const lockedByStrict = Boolean(session?.strict) && !forfeiting;
+  const endsAtMs = session ? Date.parse(session.startedAt) + session.plannedSeconds * 1000 : 0;
+
+  const { loading: activeLoading, failed: activeFailed } = active;
+  useEffect(() => {
+    if (!activeLoading && !activeFailed) reportFocusSession(userId, session);
+  }, [activeLoading, activeFailed, userId, session]);
 
   // Trava a navegação enquanto a sessão estrita roda (o navegador raiz cuida do resto).
   useEffect(() => {
-    setStrictLock(lockedByStrict && sessionId ? sessionId : null);
-  }, [lockedByStrict, sessionId]);
+    if (lockedByStrict && sessionId) setStrictLock(sessionId, new Date(endsAtMs));
+    else setStrictLock(null);
+  }, [lockedByStrict, sessionId, endsAtMs]);
+  // O bloqueio automático da tela contaria como sair do app; mantém acesa até o tempo acabar.
+  const keepAwake = lockedByStrict && !focusStats?.complete;
+  useEffect(() => {
+    if (!keepAwake) return;
+    void activateKeepAwakeAsync(KEEP_AWAKE_TAG).catch(() => undefined);
+    return () => void deactivateKeepAwake(KEEP_AWAKE_TAG).catch(() => undefined);
+  }, [keepAwake]);
   useEffect(() => {
     navigation.setOptions({ headerBackVisible: !lockedByStrict, gestureEnabled: !lockedByStrict });
     if (!lockedByStrict) return;
@@ -358,20 +230,6 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
     [userId],
   );
 
-  const clearNotification = useCallback(async (kind: 'focus' | 'break', id: string) => {
-    if (notificationSetup.current) await notificationSetup.current;
-    const key = `${kind === 'focus' ? FOCUS_NOTICE_KEY : BREAK_NOTICE_KEY}${id}`;
-    const notificationId = globalThis.localStorage?.getItem(key);
-    if (!notificationId) return true;
-    try {
-      await Notifications.cancelScheduledNotificationAsync(notificationId);
-      globalThis.localStorage?.removeItem(key);
-      return true;
-    } catch {
-      return false;
-    }
-  }, []);
-
   const scheduleNotification = useCallback(
     async (input: {
       id: string;
@@ -399,8 +257,7 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
             channelId: CHANNEL_ID,
           },
         });
-        const prefix = input.kind === 'focus' ? FOCUS_NOTICE_KEY : BREAK_NOTICE_KEY;
-        globalThis.localStorage?.setItem(`${prefix}${input.id}`, notificationId);
+        focusNotices.remember(input.kind, input.id, notificationId);
       } catch {
         setNotice(t('focus.notificationError'));
       }
@@ -444,25 +301,35 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
     const result = await startFocusSession(duration, habitId, strictOn && strict);
     setBusy(false);
     if (result.error !== null) return setError(result.error);
+    if (result.data.strict) markStrictStarted(result.data.id);
     setActiveData({ session: result.data });
     setNow(Date.parse(result.data.startedAt));
     const setup = scheduleFocusNotification(result.data);
-    notificationSetup.current = setup;
-    void setup.then(() => {
-      if (notificationSetup.current === setup) notificationSetup.current = null;
-    });
+    focusNotices.track(setup);
   }
 
   const completeFocus = useCallback(
     async (current: FocusSession) => {
-      if (!enabled || busy) return;
+      if (!enabled || busy || lostSession() === current.id) return;
       setBusy(true);
       setError(null);
+      setFinishRetry(null);
+      setNotice(null);
       const result = await finishFocusSession(current.id);
       setBusy(false);
       if (result.error !== null) return setError(result.error);
+      if (result.data.early) {
+        // Relógio do aparelho adiantado: espera o tempo que falta no servidor e tenta de novo.
+        const attempts = finishAttempts.current;
+        const count = attempts.id === current.id ? attempts.count + 1 : 1;
+        finishAttempts.current = { id: current.id, count };
+        const delay = focusFinishRetryMs(result.data.remaining, count);
+        if (delay === null) return setError(t('focus.finishEarly'));
+        setNotice(t('focus.finishWaiting'));
+        return setFinishRetry({ id: current.id, delay });
+      }
 
-      const notificationCleared = await clearNotification('focus', current.id);
+      const notificationCleared = await focusNotices.clear('focus', current.id);
       setActiveData({ session: null });
       if (!notificationCleared) setNotice(t('focus.notificationCancelError'));
 
@@ -473,14 +340,10 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
         nextBreak.kind === 'long' ? t('focus.longBreakStarted') : t('focus.shortBreakStarted'),
       );
       const setup = scheduleBreakNotification(nextBreak);
-      notificationSetup.current = setup;
-      void setup.then(() => {
-        if (notificationSetup.current === setup) notificationSetup.current = null;
-      });
+      focusNotices.track(setup);
     },
     [
       busy,
-      clearNotification,
       enabled,
       memory.completedInCycle,
       scheduleBreakNotification,
@@ -491,11 +354,22 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
   );
 
   useEffect(() => {
-    if (!enabled || !session || !focusStats?.complete || automaticFinish.current === session.id)
-      return;
+    if (!enabled || forfeiting || !session || !focusStats?.complete) return;
+    if (automaticFinish.current === session.id) return;
     automaticFinish.current = session.id;
     void completeFocus(session);
-  }, [session, focusStats?.complete, completeFocus, enabled]);
+  }, [session, focusStats?.complete, completeFocus, enabled, forfeiting]);
+
+  // Guarda a função atual para o temporizador não recomeçar a cada renderização.
+  const finishNow = useRef(completeFocus);
+  useEffect(() => {
+    finishNow.current = completeFocus;
+  }, [completeFocus]);
+  useEffect(() => {
+    if (!finishRetry || session?.id !== finishRetry.id) return;
+    const timer = setTimeout(() => void finishNow.current(session), finishRetry.delay);
+    return () => clearTimeout(timer);
+  }, [finishRetry, session]);
 
   function editDuration(current: FocusSession) {
     const minutes = current.plannedSeconds / 60;
@@ -519,7 +393,7 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
     setError(null);
     const abandoned = await abandonFocusSession(current.id);
     if (abandoned.error !== null) return finishWithError(abandoned.error);
-    const notificationCleared = await clearNotification('focus', current.id);
+    const notificationCleared = await focusNotices.clear('focus', current.id);
     if (!notificationCleared) {
       setActiveData({ session: null });
       return finishWithError(t('focus.restartNotificationError'));
@@ -532,13 +406,11 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
       setActiveData({ session: null });
       return setError(result.error);
     }
+    if (result.data.strict) markStrictStarted(result.data.id);
     setActiveData({ session: result.data });
     setNow(Date.parse(result.data.startedAt));
     const setup = scheduleFocusNotification(result.data);
-    notificationSetup.current = setup;
-    void setup.then(() => {
-      if (notificationSetup.current === setup) notificationSetup.current = null;
-    });
+    focusNotices.track(setup);
   }
 
   function finishWithError(message: string) {
@@ -563,7 +435,7 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
     const result = await abandonFocusSession(current.id);
     setBusy(false);
     if (result.error !== null) return setError(result.error);
-    const notificationCleared = await clearNotification('focus', current.id);
+    const notificationCleared = await focusNotices.clear('focus', current.id);
     setStrictLock(null);
     setActiveData({ session: null });
     if (!notificationCleared) setNotice(t('focus.notificationCancelError'));
@@ -573,7 +445,7 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
   async function endBreak(skip = false) {
     if (!breakTime) return;
     setBusy(true);
-    const notificationCleared = await clearNotification('break', breakTime.endsAt);
+    const notificationCleared = await focusNotices.clear('break', breakTime.endsAt);
     storeMemory({
       breakTime: null,
       completedInCycle:
@@ -623,7 +495,7 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
     <Button title={t('focus.startJourney')} onPress={() => void beginFocus()} loading={busy} />
   ) : breakTime && breakStats?.complete ? (
     <Button title={t('focus.startNextJourney')} onPress={() => void endBreak()} loading={busy} />
-  ) : session && focusStats?.complete ? (
+  ) : session && focusStats?.complete && !forfeiting ? (
     <Button title={t('focus.finish')} onPress={() => void completeFocus(session)} loading={busy} />
   ) : null;
 
@@ -704,7 +576,11 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
         </View>
       ) : null}
 
-      {session?.strict ? <FormMessage text={t('focus.strictLocked')} tone="info" /> : null}
+      {forfeiting ? (
+        <FormMessage text={t('focus.strictPending')} tone="info" />
+      ) : session?.strict ? (
+        <FormMessage text={t('focus.strictLocked')} tone="info" />
+      ) : null}
       {!inSession && session?.habitTitle ? (
         <Text style={styles.mission}>{t('focus.mission', { title: session.habitTitle })}</Text>
       ) : null}

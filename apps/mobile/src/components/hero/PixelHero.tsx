@@ -6,8 +6,10 @@ import {
   ImageShader,
   loadData,
   MipmapMode,
+  processUniforms,
   Shader,
   Skia,
+  TileMode,
   type SkImage,
 } from '@shopify/react-native-skia';
 import { useEffect, useMemo, useState } from 'react';
@@ -105,6 +107,19 @@ function useLoadedAtlases(): ReadonlyMap<PixelHeroAnim, SkImage> {
 
 const MAX_LAYERS = 12;
 
+function layerPositions(hero: HeroLook, meta: AtlasMeta) {
+  const found = heroLayers(hero)
+    .map((name) => meta.layers[name])
+    .filter((v): v is [number, number] => v !== undefined)
+    .slice(0, MAX_LAYERS);
+  const pad = (xs: number[]) => [...xs, ...Array<number>(MAX_LAYERS - xs.length).fill(0)];
+  return {
+    count: found.length,
+    cols: pad(found.map(([c]) => c)),
+    rows: pad(found.map(([, r]) => r)),
+  };
+}
+
 /** Recorte do frame 48x48 que contém o herói (sem a margem vazia dos lados). */
 const CROP = { x: 7, y: 1, w: 34, h: 47 };
 export const PIXEL_HERO_ASPECT = CROP.h / CROP.w;
@@ -168,6 +183,58 @@ half4 main(float2 xy) {
 }
 `)!;
 
+/** Retrato estático com o mesmo atlas, camadas e shader usados no app. */
+export async function renderHeroPortrait(hero: HeroLook): Promise<Uint8Array> {
+  const image = await loadAtlas('idle');
+  if (!image) throw new Error('Não foi possível carregar o atlas do herói para o widget.');
+  const meta = ATLASES.idle.meta;
+  const layers = layerPositions(hero, meta);
+  const scale = 6;
+  const surface = Skia.Surface.MakeOffscreen(CROP.w * scale, CROP.h * scale);
+  if (!surface) throw new Error('Não foi possível criar o retrato do herói para o widget.');
+  const sheet = image.makeShaderOptions(
+    TileMode.Clamp,
+    TileMode.Clamp,
+    FilterMode.Nearest,
+    MipmapMode.None,
+  );
+  const shader = LAYERED_PALETTE.makeShaderWithChildren(
+    processUniforms(LAYERED_PALETTE, {
+      frame: 0,
+      frameW: meta.frameWidth,
+      frameH: meta.frameHeight,
+      scale,
+      cropX: CROP.x,
+      cropY: CROP.y,
+      indexStep: meta.indexStep,
+      frameCount: meta.frameCount,
+      layerCount: layers.count,
+      cols: layers.cols,
+      rows: layers.rows,
+      palette: spritePalette(hero),
+    }),
+    [sheet],
+  );
+  const paint = Skia.Paint();
+  paint.setShader(shader);
+  try {
+    surface.getCanvas().clear(Skia.Color('transparent'));
+    surface.getCanvas().drawPaint(paint);
+    surface.flush();
+    const snapshot = surface.makeImageSnapshot();
+    try {
+      return snapshot.encodeToBytes();
+    } finally {
+      snapshot.dispose();
+    }
+  } finally {
+    paint.dispose();
+    shader.dispose();
+    sheet.dispose();
+    surface.dispose();
+  }
+}
+
 type Props = {
   hero: HeroLook;
   /** Largura em dp; a altura segue PIXEL_HERO_ASPECT. */
@@ -210,18 +277,7 @@ export function PixelHero({
   const runId = run.id;
 
   const palette = useMemo(() => spritePalette(hero), [hero]);
-  const rows = useMemo(() => {
-    const found = heroLayers(hero)
-      .map((name) => meta.layers[name])
-      .filter((v): v is [number, number] => v !== undefined)
-      .slice(0, MAX_LAYERS);
-    const pad = (xs: number[]) => [...xs, ...Array<number>(MAX_LAYERS - xs.length).fill(0)];
-    return {
-      count: found.length,
-      cols: pad(found.map(([c]) => c)),
-      rows: pad(found.map(([, r]) => r)),
-    };
-  }, [hero, meta]);
+  const rows = useMemo(() => layerPositions(hero, meta), [hero, meta]);
 
   const frame = useSharedValue(0);
   const start = useSharedValue(-1);

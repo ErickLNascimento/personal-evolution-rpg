@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
+import * as Sentry from '@sentry/react-native';
 import { router, Stack, useNavigationContainerRef } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/Form';
 import { UpdateBanner } from '@/components/UpdateBanner';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
@@ -11,7 +12,10 @@ import { ProfileProvider, useProfile } from '@/features/profile/ProfileProvider'
 import { LocaleProvider, useT } from '@/i18n';
 import { useReminderSync, useReminderTapOpensToday } from '@/features/reminders/useReminderSync';
 import { useStrictFocusGuard } from '@/features/focus/strictLock';
+import { useFocusLiveActivity } from '@/features/focus/useLiveActivity';
 import { usePushRegistration } from '@/features/push/push';
+import { useFeature } from '@/features/profile/useFeature';
+import { setHeroProgressWidgetContext } from '@/features/widgets/widgetSync';
 import { FEATURES } from '@per/domain';
 import { navigationIntegration, sentryEnabled, setSentryUser, withSentry } from '@/lib/sentry';
 import { supabase } from '@/lib/supabase';
@@ -62,11 +66,36 @@ function RootNavigator() {
   useReminderTapOpensToday();
   // Erros no Sentry ligados à conta (só o id), para cruzar com o feedback.
   const userId = isDemo ? null : (session?.user.id ?? null);
+  const androidWidgetsOn = useFeature(FEATURES.androidWidgets);
+  const iosWidgetsOn = useFeature(FEATURES.iosWidgets);
+  const widgetPomodoroOn = useFeature(FEATURES.widgetPomodoro);
+  const widgetFocusRefreshOn = useFeature(FEATURES.widgetFocusRefresh);
+  const focusOn = useFeature(FEATURES.focus);
+  const widgetsOn = Platform.OS === 'android' ? androidWidgetsOn : iosWidgetsOn;
+  const widgetAccountReady = Boolean(profile?.onboardingDone && profile.id === userId);
+  // Sem o perfil desta conta (carregando ou com erro), as flags ainda não dizem nada.
+  const profilePending = userId !== null && profile?.id !== userId;
+  useFocusLiveActivity(userId, isLoading, profilePending);
+  useLayoutEffect(() => {
+    if (isLoading) return;
+    void setHeroProgressWidgetContext({
+      userId,
+      enabled: widgetsOn && widgetAccountReady,
+      pending: profilePending,
+      focusEnabled: widgetPomodoroOn && focusOn,
+      focusRefreshLabel: Platform.OS === 'android' && widgetFocusRefreshOn
+        ? t('widgets.refreshScene') : undefined,
+    }).catch((error: unknown) => {
+      Sentry.captureException(error, { tags: { feature: `${Platform.OS}-hero-widget-context` } });
+    });
+  }, [widgetsOn, widgetPomodoroOn, widgetFocusRefreshOn, focusOn, isLoading, userId, widgetAccountReady,
+    profilePending, t]);
   // Push de verdade: reafirma o registro deste aparelho (só com permissão já dada).
   usePushRegistration(userId, Boolean(profile?.onboardingDone && profile.features.has(FEATURES.push)));
   useEffect(() => setSentryUser(userId), [userId]);
   useStrictFocusGuard(
     !isDemo && Boolean(profile?.onboardingDone && profile.features.has(FEATURES.focusStrict)),
+    userId,
   );
 
   // Espera ler a sessão salva para não piscar a tela de login.

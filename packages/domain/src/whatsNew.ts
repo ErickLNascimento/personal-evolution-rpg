@@ -35,6 +35,235 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: 43,
+    date: '2026-12-01',
+    items: [{
+      kind: 'fix',
+      icon: 'lock-closed-outline',
+      title: 'Foco estrito mais confiável',
+      text: 'A tela fica acesa no foco estrito, e uma sessão perdida sem internet é encerrada quando a conexão volta.',
+      flag: 'feature_focus_strict',
+      en: {
+        title: 'More reliable strict focus',
+        text: 'The screen stays on in strict focus, and a session lost offline ends once you reconnect.',
+      },
+    }, {
+      kind: 'fix',
+      icon: 'timer-outline',
+      title: 'Fim do foco automático',
+      text: 'O foco é concluído sozinho mesmo se o relógio do aparelho estiver adiantado.',
+      flag: 'feature_focus',
+      en: {
+        title: 'Automatic focus finish',
+        text: 'Focus finishes on its own even if your device clock is ahead.',
+      },
+    }, {
+      kind: 'fix',
+      icon: 'shield-checkmark-outline',
+      title: 'Privacidade nos duelos',
+      text: 'Sair do ranking ou desfazer a amizade encerra o duelo e esconde seus minutos.',
+      flag: 'feature_focus_duel',
+      en: {
+        title: 'Duel privacy',
+        text: 'Leaving the ranking or removing a friend ends the duel and hides your minutes.',
+      },
+    }, {
+      kind: 'fix',
+      icon: 'phone-portrait-outline',
+      title: 'Widget Android ao abrir o app',
+      text: 'O widget Android não fica mais vazio quando você abre o app sem internet.',
+      flag: 'feature_android_widgets',
+      en: {
+        title: 'Android widget on app launch',
+        text: 'The Android widget no longer goes blank when you open the app offline.',
+      },
+    }, {
+      kind: 'fix',
+      icon: 'phone-portrait-outline',
+      title: 'Widget e foco no iPhone',
+      text: 'O widget não some sem internet, e o timer na tela bloqueada para quando a sessão acaba.',
+      flag: 'feature_ios_widgets',
+      en: {
+        title: 'iPhone widget and focus',
+        text: 'The widget stays put offline, and the Lock Screen timer stops when the session ends.',
+      },
+    }, {
+      kind: 'fix',
+      icon: 'checkmark-done-outline',
+      title: 'Missões na tela Hoje',
+      text: 'Marcar uma missão enquanto a tela atualiza não desfaz mais a mudança.',
+      en: {
+        title: 'Missions on Today',
+        text: 'Updating a mission while the screen refreshes no longer undoes the change.',
+      },
+    }, {
+      kind: 'fix',
+      icon: 'sparkles-outline',
+      title: 'Oráculo',
+      text: 'O Oráculo aproveita as sugestões boas em vez de recusar o plano inteiro por uma só.',
+      flag: 'feature_oracle',
+      en: {
+        title: 'Oracle',
+        text: 'The Oracle keeps good suggestions instead of rejecting the whole plan over one.',
+      },
+    }],
+  },
+  {
+    version: 42,
+    date: '2026-12-01',
+    items: [{
+      icon: 'refresh-outline',
+      title: 'Atualize o cenário pelo widget',
+      text: 'Durante o foco, toque em Atualizar no widget Android para rever a etapa atual sem abrir o app.',
+      summary: 'Atualize o cenário do foco no widget Android sem abrir o app.',
+      flag: 'feature_widget_focus_refresh',
+      en: {
+        title: 'Refresh the scene from your widget',
+        text: 'During focus, tap Refresh in your Android widget to show the current stage without opening the app.',
+        summary: 'Refresh the focus scene in your Android widget without opening the app.',
+      },
+    }],
+  },
+  {
+    version: 41,
+    date: '2026-11-30',
+    items: [{
+      kind: 'fix',
+      icon: 'hourglass-outline',
+      title: 'Jornada no widget Android',
+      text: 'Os widgets Android acompanham as etapas do foco com o app fechado e abrem o Pomodoro ao tocar.',
+      flag: 'feature_widget_pomodoro',
+      en: {
+        title: 'Journey in Android widgets',
+        text: 'Android widgets follow focus stages with the app closed and open Pomodoro when tapped.',
+      },
+    }],
+  },
+  {
+    version: 40,
+    date: '2026-11-30',
+    items: [{
+      icon: 'hourglass-outline',
+      title: 'Sua Jornada nos widgets',
+      text: 'Acompanhe o cenário do foco e o acampamento das pausas no widget. Toque para voltar ao Pomodoro.',
+      summary: 'Cenários da Jornada e pausas do Pomodoro nos widgets Android e iOS.',
+      flag: 'feature_widget_pomodoro',
+      route: '/focus',
+      en: {
+        title: 'Your journey in widgets',
+        text: 'Follow focus landscapes and break-time camp in your widget. Tap to return to Pomodoro.',
+        summary: 'Journey landscapes and Pomodoro breaks in Android and iOS widgets.',
+      },
+    }],
+  },
+  {
+    version: 39,
+    date: '2026-11-30',
+    items: [
+      {
+        icon: 'open-outline',
+        title: 'Suas missões a um toque',
+        text: 'Toque no widget Android para abrir a tela Hoje, mesmo com o app fechado.',
+        summary: 'Abra suas missões tocando no widget Android.',
+        flag: 'feature_android_widgets',
+        en: {
+          title: 'Your missions, one tap away',
+          text: 'Tap the Android widget to open Today, even when the app is closed.',
+          summary: 'Open your missions by tapping the Android widget.',
+        },
+      },
+    ],
+  },
+  {
+    version: 38,
+    date: '2026-11-30',
+    items: [
+      {
+        kind: 'fix',
+        icon: 'grid',
+        title: 'Widgets Android melhor distribuídos',
+        text: 'Os widgets Android aproveitam melhor o espaço, com herói adaptável e progresso no rodapé.',
+        flag: 'feature_android_widgets',
+        en: {
+          title: 'Better Android widget layouts',
+          text: 'Android widgets make better use of space, with an adaptive hero portrait and progress at the bottom.',
+        },
+      },
+    ],
+  },
+  {
+    version: 37,
+    date: '2026-11-30',
+    items: [
+      {
+        icon: 'phone-portrait',
+        title: 'Seu herói também no Android',
+        text: 'Adicione o widget compacto ou horizontal para acompanhar seu herói, nível e progresso das missões.',
+        summary: 'Seu herói e as missões em widgets compacto e horizontal no Android.',
+        flag: 'feature_android_widgets',
+        en: {
+          title: 'Your hero on Android too',
+          text: 'Add the compact or wide widget to follow your hero, level, and mission progress.',
+          summary: 'Your hero and missions in compact and wide Android widgets.',
+        },
+      },
+    ],
+  },
+  {
+    version: 36,
+    date: '2026-11-30',
+    items: [
+      {
+        icon: 'color-palette',
+        title: 'Widgets com a cara do Ascend!',
+        text: 'Seu herói em pixel art e as cores da sua jornada chegam aos widgets e ao timer de foco do iOS.',
+        summary: 'Herói em pixel art, roxo e dourado nos widgets e no timer de foco do iOS.',
+        flag: 'feature_ios_widgets',
+        en: {
+          title: 'Widgets with the Ascend! look',
+          text: 'Your pixel-art hero and the colors of your journey come to iOS widgets and the focus timer.',
+          summary: 'A pixel-art hero, purple and gold in iOS widgets and the focus timer.',
+        },
+      },
+    ],
+  },
+  {
+    version: 35,
+    date: '2026-11-30',
+    items: [
+      {
+        kind: 'fix',
+        icon: 'timer',
+        title: 'Dynamic Island mais compacta',
+        text: 'O timer de foco ocupa apenas o espaço necessário na Dynamic Island, com dígitos de largura estável.',
+        flag: 'feature_ios_widgets',
+        en: {
+          title: 'A more compact Dynamic Island',
+          text: 'The focus timer uses only the space it needs in the Dynamic Island, with stable-width digits.',
+        },
+      },
+    ],
+  },
+  {
+    version: 34,
+    date: '2026-11-30',
+    items: [
+      {
+        icon: 'phone-portrait',
+        title: 'Seu herói e o foco sempre por perto',
+        text: 'Veja seu nível e as missões de hoje no widget; acompanhe o timer de foco na Dynamic Island.',
+        summary: 'Acompanhe seu progresso no widget e o timer de foco na Dynamic Island.',
+        flag: 'feature_ios_widgets',
+        en: {
+          title: 'Your hero and focus, always close',
+          text: 'See your level and today’s missions in the widget; follow the focus timer in the Dynamic Island.',
+          summary: 'See your progress in a widget and the focus timer in the Dynamic Island.',
+        },
+        route: '/focus',
+      },
+    ],
+  },
+  {
     version: 33,
     date: '2026-11-30',
     items: [

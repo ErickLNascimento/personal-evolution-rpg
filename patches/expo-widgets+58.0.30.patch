@@ -1,0 +1,170 @@
+diff --git a/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/ExpoWidgetsPeekWidget.kt b/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/ExpoWidgetsPeekWidget.kt
+index edabde8..a99bbeb 100644
+--- a/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/ExpoWidgetsPeekWidget.kt
++++ b/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/ExpoWidgetsPeekWidget.kt
+@@ -3,11 +3,17 @@ package expo.modules.widgets
+ 
+ import android.annotation.SuppressLint
+ import android.content.Context
++import android.content.Intent
++import android.net.Uri
+ import android.os.Bundle
+ import androidx.compose.ui.unit.DpSize
+ import androidx.glance.Emittable
++import androidx.glance.action.clickable
+ import androidx.glance.appwidget.AppWidgetId
+ import androidx.glance.appwidget.SizeMode
++import androidx.glance.appwidget.action.actionStartActivity
++import androidx.glance.layout.fillMaxSize
++import androidx.work.ExistingWorkPolicy
+ import io.github.expo.peek.emittables.PeekEmittableAppWidget
+ 
+ internal class ExpoWidgetsPeekWidget(
+@@ -24,10 +30,22 @@ internal class ExpoWidgetsPeekWidget(
+     val appContext = context.applicationContext
+     val layout = WidgetsLayoutRegistry.layout(appContext, widgetName)
+       ?: return createErrorRoot("No layout found for $widgetName")
+-    val props = WidgetsLayoutRegistry.props(appContext, widgetName)
+-    val environment = getWidgetEnvironment(appContext)
++    val props = WidgetFocusTimeline.current(WidgetsLayoutRegistry.props(appContext, widgetName))
++    WidgetFocusTimeline.schedule(appContext, widgetName, ExistingWorkPolicy.KEEP)
++    val environment = getWidgetEnvironment(appContext) + mapOf("widgetWidth" to size.width.value)
+     val node = evaluateLayout(appContext, layout, props, environment)
+ 
+-    return node.toPeekRoot(appContext, InteractionSource.Widget(widgetName), size)
++    val root = node.toPeekRoot(appContext, InteractionSource.Widget(widgetName), size)
++    val widgetURL = props?.get("widgetURL") as? String
++    if (!widgetURL.isNullOrBlank()) {
++      val activity = checkNotNull(
++        appContext.packageManager.getLaunchIntentForPackage(appContext.packageName)?.component
++      ) { "No launcher activity found for widget $widgetName" }
++      val intent = Intent(Intent.ACTION_VIEW, Uri.parse(widgetURL))
++        .setComponent(activity)
++        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
++      root.modifier = root.modifier.fillMaxSize().clickable(actionStartActivity(intent))
++    }
++    return root
+   }
+ }
+diff --git a/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/WidgetFocusTimeline.kt b/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/WidgetFocusTimeline.kt
+new file mode 100644
+index 0000000..9b07ec2
+--- /dev/null
++++ b/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/WidgetFocusTimeline.kt
+@@ -0,0 +1,75 @@
++package expo.modules.widgets
++
++import android.appwidget.AppWidgetManager
++import android.content.Context
++import android.util.Log
++import androidx.work.CoroutineWorker
++import androidx.work.ExistingWorkPolicy
++import androidx.work.OneTimeWorkRequestBuilder
++import androidx.work.WorkManager
++import androidx.work.WorkerParameters
++import androidx.work.workDataOf
++import java.util.concurrent.TimeUnit
++import kotlinx.coroutines.CancellationException
++
++internal object WidgetFocusTimeline {
++  private fun entries(props: Map<String, Any?>?): List<Map<*, *>> {
++    val value = props?.get("focusTimeline") ?: return emptyList()
++    require(value is List<*>) { "Invalid widget focus timeline" }
++    return value.map { entry ->
++      require(entry is Map<*, *>) { "Invalid widget focus frame" }
++      val timestamp = entry["timestamp"]
++      require(timestamp is Number && timestamp.toDouble().isFinite()) {
++        "Invalid widget focus timestamp"
++      }
++      entry
++    }.sortedBy { (it["timestamp"] as Number).toLong() }
++  }
++
++  fun current(props: Map<String, Any?>?): Map<String, Any?>? {
++    val frames = entries(props)
++    if (frames.isEmpty() || props == null) return props
++    val frame = frames.lastOrNull {
++      (it["timestamp"] as Number).toLong() <= System.currentTimeMillis()
++    } ?: return props
++    return props + mapOf("focus" to frame["focus"], "widgetURL" to frame["widgetURL"])
++  }
++
++  fun schedule(context: Context, name: String, policy: ExistingWorkPolicy) {
++    val work = WorkManager.getInstance(context)
++    val uniqueName = "expo.widgets.focus.$name"
++    val props = WidgetsLayoutRegistry.props(context, name)
++    val next = entries(props).firstOrNull {
++      (it["timestamp"] as Number).toLong() > System.currentTimeMillis()
++    }
++    val ids = AppWidgetManager.getInstance(context)
++      .getAppWidgetIds(widgetProviderComponentName(context, name))
++    if (next == null || ids.isEmpty()) {
++      if (policy == ExistingWorkPolicy.REPLACE) work.cancelUniqueWork(uniqueName)
++      return
++    }
++    val delay = ((next["timestamp"] as Number).toLong() - System.currentTimeMillis()).coerceAtLeast(0)
++    val request = OneTimeWorkRequestBuilder<WidgetFocusTimelineWorker>()
++      .setInitialDelay(delay, TimeUnit.MILLISECONDS)
++      .setInputData(workDataOf("widgetName" to name))
++      .build()
++    work.enqueueUniqueWork(uniqueName, policy, request)
++  }
++}
++
++class WidgetFocusTimelineWorker(context: Context, parameters: WorkerParameters) :
++  CoroutineWorker(context, parameters) {
++  override suspend fun doWork(): Result {
++    val name = requireNotNull(inputData.getString("widgetName")) { "Missing widget name" }
++    return try {
++      WidgetsUpdater.refresh(applicationContext, name)
++      WidgetFocusTimeline.schedule(applicationContext, name, ExistingWorkPolicy.APPEND_OR_REPLACE)
++      Result.success()
++    } catch (error: CancellationException) {
++      throw error
++    } catch (error: Exception) {
++      Log.e("ExpoWidgets", "Failed to refresh focus timeline for $name", error)
++      Result.retry()
++    }
++  }
++}
+diff --git a/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/WidgetObject.kt b/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/WidgetObject.kt
+index 881ad3b..e06b7ae 100644
+--- a/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/WidgetObject.kt
++++ b/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/WidgetObject.kt
+@@ -2,6 +2,7 @@ package expo.modules.widgets
+ 
+ import android.content.Context
+ import expo.modules.kotlin.sharedobjects.SharedObject
++import androidx.work.ExistingWorkPolicy
+ 
+ internal class WidgetObject(
+   private val context: Context,
+@@ -24,6 +25,7 @@ internal class WidgetObject(
+ 
+   fun updateSnapshot(props: Map<String, Any?>) {
+     WidgetsStorage.set(context, "__expo_widgets_${name}_props", props)
++    WidgetFocusTimeline.schedule(context, name, ExistingWorkPolicy.REPLACE)
+     reload()
+   }
+ }
+diff --git a/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/WidgetsUpdater.kt b/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/WidgetsUpdater.kt
+index e1caef7..94018ca 100644
+--- a/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/WidgetsUpdater.kt
++++ b/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/WidgetsUpdater.kt
+@@ -21,9 +21,13 @@ internal object WidgetsUpdater {
+     val appContext = context.applicationContext
+ 
+     updateScope.launch {
+-      updateMutex.withLock {
+-        updateWidget(appContext, name)
+-      }
++      refresh(appContext, name)
++    }
++  }
++
++  suspend fun refresh(context: Context, name: String) {
++    updateMutex.withLock {
++      updateWidget(context, name)
+     }
+   }
+ 

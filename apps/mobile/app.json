@@ -29,6 +29,52 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "HeroProgressWidget",
+              "displayName": "Herói e missões",
+              "description": "Acompanhe seu nível e as missões de hoje",
+              "android": null,
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium"],
+                "initialLayout": "src/widgets/HeroProgressWidget.ios.tsx"
+              }
+            },
+            {
+              "name": "HeroProgressCompactWidget",
+              "displayName": "Herói e missões · compacto",
+              "description": "Seu herói, nível e progresso das missões em um widget compacto",
+              "ios": null,
+              "android": {
+                "targetCellWidth": 2,
+                "targetCellHeight": 2,
+                "minWidth": 140,
+                "minHeight": 160,
+                "resizeMode": "horizontal",
+                "initialLayout": "src/widgets/HeroProgressWidget.android.tsx"
+              }
+            },
+            {
+              "name": "HeroProgressWideWidget",
+              "displayName": "Herói e missões · horizontal",
+              "description": "Seu herói, nível e progresso das missões em um widget horizontal",
+              "ios": null,
+              "android": {
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "minWidth": 280,
+                "minHeight": 170,
+                "resizeMode": "horizontal",
+                "initialLayout": "src/widgets/HeroProgressWidget.android.tsx"
+              }
+            }
+          ]
+        }
+      ],
       "expo-sqlite",
       "expo-font",
       "expo-localization",

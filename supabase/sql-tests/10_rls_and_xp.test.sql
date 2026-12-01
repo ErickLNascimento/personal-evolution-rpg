@@ -2775,6 +2775,75 @@ do $$ begin
 end $$;
 reset role;
 
+-- Widgets Android: leitura pública da flag, mas somente a equipe pode alterá-la.
+set local role authenticated;
+do $$ begin
+  perform pg_temp.check(
+    (select value from public.app_settings where key = 'feature_android_widgets') = 0,
+    'widgets Android começam desligados e o app consegue consultar a flag');
+  begin
+    update public.app_settings set value = 1 where key = 'feature_android_widgets';
+    raise exception 'FALHOU: usuário ativou os widgets Android para todos';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+update public.app_settings set value = 1 where key = 'feature_android_widgets';
+set local role authenticated;
+do $$ begin
+  perform pg_temp.check(
+    (select value from public.app_settings where key = 'feature_android_widgets') = 1,
+    'o app consegue consultar widgets Android habilitados pela equipe');
+end $$;
+reset role;
+update public.app_settings set value = 0 where key = 'feature_android_widgets';
+
+-- Pomodoro nos widgets: sem escrita própria; sessões continuam usando os RPCs de foco.
+set local role authenticated;
+do $$ begin
+  perform pg_temp.check(
+    (select value from public.app_settings where key = 'feature_widget_pomodoro') = 0,
+    'Pomodoro nos widgets começa desligado e a flag é legível');
+  begin
+    update public.app_settings set value = 1 where key = 'feature_widget_pomodoro';
+    raise exception 'FALHOU: usuário ativou Pomodoro nos widgets para todos';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+update public.app_settings set value = 1 where key = 'feature_widget_pomodoro';
+set local role authenticated;
+do $$ begin
+  perform pg_temp.check(
+    (select value from public.app_settings where key = 'feature_widget_pomodoro') = 1,
+    'o app lê Pomodoro nos widgets habilitado pela equipe');
+end $$;
+reset role;
+update public.app_settings set value = 0 where key = 'feature_widget_pomodoro';
+
+-- Refresh do widget: somente leitura local; a equipe controla a disponibilidade.
+set local role authenticated;
+do $$ begin
+  perform pg_temp.check(
+    (select value from public.app_settings where key = 'feature_widget_focus_refresh') = 0,
+    'refresh do widget começa desligado e a flag é legível');
+  begin
+    update public.app_settings set value = 1 where key = 'feature_widget_focus_refresh';
+    raise exception 'FALHOU: usuário ativou refresh do widget para todos';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+update public.app_settings set value = 1 where key = 'feature_widget_focus_refresh';
+set local role authenticated;
+do $$ begin
+  perform pg_temp.check(
+    (select value from public.app_settings where key = 'feature_widget_focus_refresh') = 1,
+    'o app lê refresh do widget habilitado pela equipe');
+end $$;
+reset role;
+update public.app_settings set value = 0 where key = 'feature_widget_focus_refresh';
+
 -- Excluir a conta apaga tudo em cascata, mesmo hábitos com registros
 reset role;
 delete from auth.users where id = '11111111-1111-1111-1111-111111111111';

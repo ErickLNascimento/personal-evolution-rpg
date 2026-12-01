@@ -11,18 +11,16 @@ import {
   MAX_HABITS,
   PROMPT_VERSION,
   SYSTEM_PROMPT,
-  validatePlanResponse,
   type Kind,
   type PlanRequest,
   type PlanResponse,
 } from "./prompt.ts";
+import { requestValidPlan, type ModelResult } from "./plan.ts";
+import { CATEGORIES, DIFFICULTIES, PLAN_SCHEMA } from "./schema.ts";
 
 const MODEL = "claude-opus-5-5";
-
-const CATEGORIES = [
-  "health", "career", "finance", "knowledge", "productivity", "relationships", "wellbeing", "personal_growth",
-] as const;
-const DIFFICULTIES = ["easy", "medium", "hard"] as const;
+// Uma tentativa leva até ~100 s e a função para em 150 s: só repete se a primeira foi rápida.
+const RETRY_WINDOW_MS = 40_000;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -59,6 +57,8 @@ const ERRORS_EN: Record<string, string> = {
   "A IA não trouxe uma alternativa. Tente de novo.": "The AI didn't come up with an alternative. Try again.",
   "O plano mudou enquanto a IA pensava. Atualize a tela.": "The plan changed while the AI was thinking. Refresh the screen.",
   "Não foi possível salvar o plano.": "Couldn't save the plan.",
+  "A IA falhou várias vezes hoje. Tente de novo mais tarde.": "The AI failed several times today. Try again later.",
+  "A IA não conseguiu montar um plano que respeite suas preferências. Tente de novo.": "The AI couldn't build a plan that fits your preferences. Try again.",
   // Motivos de ai_plan_block_reason (banco)
   "Perfil não encontrado.": "Profile not found.",
   "Você já pediu 3 planos hoje. Tente de novo amanhã.": "You've already asked for 3 plans today. Try again tomorrow.",
@@ -72,32 +72,6 @@ function replyIn(english: boolean, status: number, body: { error: string } | { p
   return reply(status, body);
 }
 
-// Schema da resposta. Limites de tamanho não são aceitos no schema; são aplicados em sanitize().
-const PLAN_SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  required: ["summary", "habits"],
-  properties: {
-    summary: { type: "string", description: "Mensagem curta e coerente com a tarefa, no idioma do app." },
-    habits: {
-      type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["title", "difficulty", "estimated_minutes", "schedule_days", "objective_title", "objective_category", "rationale"],
-        properties: {
-          title: { type: "string" },
-          difficulty: { type: "string", enum: [...DIFFICULTIES] },
-          estimated_minutes: { type: "integer", minimum: 1, maximum: 60, description: "Estimativa de minutos para concluir este hábito uma vez." },
-          schedule_days: { type: "array", items: { type: "integer", enum: [0, 1, 2, 3, 4, 5, 6] } },
-          objective_title: { type: "string", description: "Título exato de objetivo ativo ou um novo objetivo curto. Nunca vazio." },
-          objective_category: { type: "string", enum: [...CATEGORIES] },
-          rationale: { type: "string" },
-        },
-      },
-    },
-  },
-} as const;
 
 // Pedido do plano validado em sanitizeRequest.
 /** Valida o formulário do plano vindo do app (tudo opcional; textos limitados). */
@@ -165,8 +139,6 @@ function sanitize(raw: unknown, kind: Kind): PlanResponse {
     .slice(0, MAX_HABITS[kind]);
   return { summary: clean(obj.summary, 800), habits };
 }
-
-type ModelResult = { ok: true; text: string; tokens: number } | { ok: false; status: number; error: string };
 
 // Gemini (API Interactions): JSON validado por schema. "nullable" é escrito como tipo em lista.
 const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.8-flash";
@@ -403,7 +375,7 @@ async function callClaude(apiKey: string, userText: string): Promise<ModelResult
       output_config: { effort: "medium", format: { type: "json_schema", schema: PLAN_SCHEMA } },
       system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: userText }],
-    });
+    }, { timeout: 100_000, maxRetries: 0 });
     if (message.stop_reason === "refusal") return { ok: false, status: 422, error: "A IA não conseguiu montar um plano com esses dados." };
     if (message.stop_reason === "max_tokens") return { ok: false, status: 502, error: "A resposta da IA veio incompleta. Tente de novo." };
     const block = message.content.find((b) => b.type === "text");
@@ -511,6 +483,11 @@ Deno.serve(async (req) => {
     if (blockReason) return send(429, { error: blockReason });
   }
 
+  // Respostas descartadas também custam; vale para planos e trocas.
+  const { data: tooManyFailures, error: failuresError } = await admin.rpc("ai_failures_exceeded", { p_user_id: userId });
+  if (failuresError) return send(500, { error: "Não foi possível verificar o limite de uso." });
+  if (tooManyFailures) return send(429, { error: "A IA falhou várias vezes hoje. Tente de novo mais tarde." });
+
   const since = new Date(Date.now() - 15 * 86_400_000).toISOString().slice(0, 10);
   const [profile, objectives, habits, logs] = await Promise.all([
     asUser.from("profiles").select("timezone, difficulty, focus_areas").eq("id", userId).single(),
@@ -557,28 +534,27 @@ Deno.serve(async (req) => {
       }
     : undefined;
   const userText = buildPlanUserText({ kind, request, context, english, swap: swapPrompt });
-  const result = await callAI(userText, { geminiKey, anthropicKey, groqKey });
-  if (!result.ok) return send(result.status, { error: result.error });
-
-  let payload;
-  try {
+  const startedAt = Date.now();
+  const result = await requestValidPlan({
+    userText,
+    input: {
+      kind,
+      request,
+      activeHabitTitles: context.habitos_ativos.map((habit) => habit.titulo),
+      swap: swapPrompt,
+    },
+    ask: (text) => callAI(text, { geminiKey, anthropicKey, groqKey }),
     // Alguns modelos embrulham o JSON em ```json … ```; tira isso antes de ler.
-    const clean = result.text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
-    payload = sanitize(JSON.parse(clean), kind);
-  } catch {
-    return send(502, { error: "A IA respondeu num formato inesperado. Tente de novo." });
-  }
-
-  const validationIssues = validatePlanResponse(payload, {
-    kind,
-    request,
-    activeHabitTitles: context.habitos_ativos.map((habit) => habit.titulo),
-    swap: swapPrompt,
+    parse: (text) => sanitize(JSON.parse(text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "")), kind),
+    canRetry: () => Date.now() - startedAt < RETRY_WINDOW_MS,
+    recordFailure: async (tokens) => {
+      const { error } = await admin.rpc("record_ai_failure", { p_user_id: userId, p_tokens: tokens });
+      if (error) console.error("record_ai_failure", error.message);
+      return !error;
+    },
   });
-  if (validationIssues.length > 0) {
-    console.warn("ai-plan quality check failed", validationIssues);
-    return send(502, { error: "A IA não conseguiu montar um plano que respeite suas preferências. Tente de novo." });
-  }
+  if (!result.ok) return send(result.status, { error: result.error });
+  const payload = result.plan;
 
   if (swapPlan && swap) {
     const fresh = payload.habits[0];

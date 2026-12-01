@@ -63,5 +63,5 @@ jobs:
       - name: Checar tipos
         # Config própria: o tsconfig da raiz é do Expo e o package.json é do npm.
         run: deno check --config supabase/deno.json supabase/functions/*/index.ts
-      - name: Testar prompts do Oráculo
-        run: deno test --config supabase/deno.json supabase/functions/ai-plan/prompt_test.ts
+      - name: Testar o Oráculo
+        run: deno test --config supabase/deno.json supabase/functions/ai-plan/
