@@ -8,6 +8,7 @@ import {
 } from '@per/domain';
 import type { Result } from '@/features/habits/api';
 import { toCard, type CardRow, type SocialCard } from '@/features/social/api';
+import { serverClock } from '@/lib/serverClock';
 import { supabase } from '@/lib/supabase';
 import { t, type TKey } from '@/i18n';
 import type { ForfeitOutcome } from './strictForfeit';
@@ -18,6 +19,7 @@ export interface FocusSession {
   /** Nome da missão vinculada (só na sessão ativa lida do servidor). */
   habitTitle: string | null;
   plannedSeconds: FocusDurationSeconds;
+  /** Início no relógio do aparelho, que pode estar fora do horário do servidor. */
   startedAt: string;
   /** Foco estrito: navegação travada e sair do app perde a sessão. */
   strict: boolean;
@@ -55,7 +57,7 @@ function fromRow(value: unknown): FocusSession | null {
     habitId: row.habit_id,
     habitTitle: typeof row.habit_title === 'string' ? row.habit_title : null,
     plannedSeconds: row.planned_seconds,
-    startedAt: row.started_at,
+    startedAt: serverClock.toDevice(row.started_at),
     strict: row.strict === true,
   };
 }

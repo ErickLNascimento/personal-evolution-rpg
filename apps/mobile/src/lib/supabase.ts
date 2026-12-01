@@ -2,12 +2,21 @@ import 'expo-sqlite/localStorage/install';
 import 'react-native-url-polyfill/auto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AppState } from 'react-native';
+import { serverClock } from './serverClock';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
 /** `true` quando o `.env.local` foi preenchido com o projeto Supabase de desenvolvimento. */
 export const isSupabaseConfigured = Boolean(url && anonKey);
+
+/** Cada resposta também serve para medir a diferença entre o relógio do aparelho e o do servidor. */
+const fetchWithClock: typeof fetch = async (input, init) => {
+  const sentAt = Date.now();
+  const response = await fetch(input, init);
+  serverClock.observe(response.headers.get('date'), sentAt, Date.now());
+  return response;
+};
 
 /**
  * Cliente Supabase do app. Só a URL e a anon key ficam no app;
@@ -21,6 +30,7 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
         persistSession: true,
         detectSessionInUrl: false,
       },
+      global: { fetch: fetchWithClock },
     })
   : null;
 

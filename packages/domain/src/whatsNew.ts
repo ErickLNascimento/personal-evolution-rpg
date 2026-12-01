@@ -50,12 +50,12 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     }, {
       kind: 'fix',
       icon: 'timer-outline',
-      title: 'Fim do foco automático',
-      text: 'O foco é concluído sozinho mesmo se o relógio do aparelho estiver adiantado.',
+      title: 'Cronômetro do foco',
+      text: 'O cronômetro começa e termina na hora certa mesmo se o relógio do aparelho estiver errado.',
       flag: 'feature_focus',
       en: {
-        title: 'Automatic focus finish',
-        text: 'Focus finishes on its own even if your device clock is ahead.',
+        title: 'Focus timer',
+        text: 'The timer starts and ends on time even if your device clock is wrong.',
       },
     }, {
       kind: 'fix',
