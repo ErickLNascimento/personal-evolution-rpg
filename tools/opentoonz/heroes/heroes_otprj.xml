@@ -1,0 +1,19 @@
+<project>
+  <version>
+    70 1 
+  </version>
+  <folders>
+    <folder name="inputs" path="../out/heroes/inputs"/>
+    <folder name="drawings" path="../out/heroes/drawings"/>
+    <folder name="scenes" path="scenes"/>
+    <folder name="extras" path="../out/heroes/extras"/>
+    <folder name="outputs" path="../out/heroes/renders"/>
+    <folder name="palettes" path="palettes"/>
+    <folder name="scripts" path="scripts"/>
+  </folders>
+  <sceneProperties>
+    <bgColor>
+      255 255 255 0 
+    </bgColor>
+  </sceneProperties>
+</project>
