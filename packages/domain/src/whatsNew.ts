@@ -35,6 +35,20 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: 45,
+    date: '2026-12-01',
+    items: [{
+      kind: 'fix',
+      icon: 'color-palette-outline',
+      title: 'Cores do herói no iPhone',
+      text: 'No iPhone, o herói agora aparece com as cores que você escolheu.',
+      en: {
+        title: 'Hero colors on iPhone',
+        text: 'On iPhone, your hero now shows the colors you picked.',
+      },
+    }],
+  },
+  {
     version: 44,
     date: '2026-12-01',
     items: [{

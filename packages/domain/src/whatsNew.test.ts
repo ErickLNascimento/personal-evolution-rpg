@@ -87,4 +87,13 @@ describe('resumo das novidades', () => {
         expect((i.en?.summary ?? '').length).toBeGreaterThan(0);
       }
   });
+
+  it('a correção das cores no iOS vale para todos e cabe na lista de correções', () => {
+    const fix = RELEASE_NOTES.find((n) => n.version === 45)?.items[0];
+    expect(fix?.kind).toBe('fix');
+    // Sem flag: a correção também muda a arte antiga.
+    expect(fix?.flag).toBeUndefined();
+    expect(fix?.text.length).toBeLessThanOrEqual(120);
+    expect(fix?.en?.text.length).toBeLessThanOrEqual(120);
+  });
 });
