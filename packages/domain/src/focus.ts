@@ -189,6 +189,31 @@ export function pomodoroBreakAfter(
   };
 }
 
+/** Pausa e ciclo do Pomodoro salvos no aparelho. */
+export interface PomodoroMemory {
+  breakTime: PomodoroBreak | null;
+  completedInCycle: number;
+}
+
+/** Encerra a pausa: depois da longa, o ciclo recomeça. */
+export function endPomodoroBreak(memory: PomodoroMemory): PomodoroMemory {
+  return {
+    breakTime: null,
+    completedInCycle:
+      memory.breakTime?.kind === 'long'
+        ? 0
+        : Math.min(memory.completedInCycle, POMODORO_LONG_BREAK_EVERY - 1),
+  };
+}
+
+/**
+ * O foco em andamento vale mais que uma pausa salva (ex.: o foco começou em outro aparelho):
+ * a pausa conta como encerrada.
+ */
+export function pomodoroDuringFocus(focusing: boolean, memory: PomodoroMemory): PomodoroMemory {
+  return focusing && memory.breakTime ? endPomodoroBreak(memory) : memory;
+}
+
 export function pomodoroBreakProgress(breakTime: PomodoroBreak, now: Date): FocusProgress {
   const start = Date.parse(breakTime.startsAt);
   const end = Date.parse(breakTime.endsAt);

@@ -11,6 +11,8 @@ import {
   isFocusDurationSeconds,
   pomodoroBreakAfter,
   pomodoroBreakProgress,
+  endPomodoroBreak,
+  pomodoroDuringFocus,
   POMODORO_LONG_BREAK_SECONDS,
   POMODORO_SHORT_BREAK_SECONDS,
   strictLeaveForfeits,
@@ -202,5 +204,40 @@ describe('focusFinishRetryMs', () => {
   it('para depois de três esperas', () => {
     expect(focusFinishRetryMs('5', 3)).toBe(6000);
     expect(focusFinishRetryMs('5', 4)).toBeNull();
+  });
+});
+
+describe('foco em andamento com uma pausa salva', () => {
+  const pause = (kind: 'short' | 'long', completedInCycle: number) => ({
+    completedInCycle,
+    breakTime: {
+      kind, completedInCycle,
+      startsAt: '2026-12-01T12:00:00.000Z', endsAt: '2026-12-01T12:05:00.000Z',
+    },
+  });
+
+  it('o foco tem prioridade sobre a pausa e mantém o ciclo', () => {
+    expect(pomodoroDuringFocus(true, pause('short', 2))).toEqual({ breakTime: null, completedInCycle: 2 });
+  });
+
+  it('depois de uma pausa longa, o ciclo recomeça e a próxima pausa é curta', () => {
+    const memory = pomodoroDuringFocus(true, pause('long', 4));
+    expect(memory).toEqual({ breakTime: null, completedInCycle: 0 });
+    expect(pomodoroBreakAfter(memory.completedInCycle, new Date()).kind).toBe('short');
+  });
+
+  it('sem foco, a pausa salva continua', () => {
+    const memory = pause('short', 1);
+    expect(pomodoroDuringFocus(false, memory)).toBe(memory);
+  });
+
+  it('sem pausa salva, o foco não muda o ciclo', () => {
+    const memory = { breakTime: null, completedInCycle: 3 };
+    expect(pomodoroDuringFocus(true, memory)).toBe(memory);
+  });
+
+  it('encerrar a pausa curta mantém o ciclo, e a longa o reinicia', () => {
+    expect(endPomodoroBreak(pause('short', 3))).toEqual({ breakTime: null, completedInCycle: 3 });
+    expect(endPomodoroBreak(pause('long', 4))).toEqual({ breakTime: null, completedInCycle: 0 });
   });
 });

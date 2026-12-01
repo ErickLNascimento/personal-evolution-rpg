@@ -1,7 +1,6 @@
-import { POMODORO_LONG_BREAK_EVERY, type PomodoroBreak } from '@per/domain';
+import { POMODORO_LONG_BREAK_EVERY, type PomodoroMemory } from '@per/domain';
 import * as Sentry from '@sentry/react-native';
 
-export type PomodoroMemory = { breakTime: PomodoroBreak | null; completedInCycle: number };
 const MEMORY_KEY = 'pomodoro-memory:';
 
 export function readMemory(userId: string): PomodoroMemory {

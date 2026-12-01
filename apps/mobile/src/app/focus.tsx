@@ -1,4 +1,5 @@
 import {
+  endPomodoroBreak,
   FOCUS_DURATIONS,
   focusJourneyLandscapes,
   focusAdventureChapter,
@@ -9,11 +10,13 @@ import {
   isFocusDuration,
   pomodoroBreakAfter,
   pomodoroBreakProgress,
+  pomodoroDuringFocus,
   POMODORO_LONG_BREAK_EVERY,
   type FocusAdventureChapter,
   type FocusDuration,
   type FocusJourneyLandscape,
   type PomodoroBreak,
+  type PomodoroMemory,
 } from '@per/domain';
 import { Ionicons } from '@expo/vector-icons';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
@@ -66,7 +69,7 @@ import {
 import { focusNotices } from '@/features/focus/notifications';
 import { reportFocusSession } from '@/features/focus/useLiveActivity';
 import { FOCUS_SHEETS } from '@/features/focus/scenes';
-import { readMemory, saveMemory, type PomodoroMemory } from '@/features/focus/pomodoroMemory';
+import { readMemory, saveMemory } from '@/features/focus/pomodoroMemory';
 import { useFocusWidgetSync } from '@/features/widgets/useFocusWidgetSync';
 import {
   markStrictStarted,
@@ -130,7 +133,7 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [editingDuration, setEditingDuration] = useState(false);
   const [sceneExpanded, setSceneExpanded] = useState(false);
-  const [memory, setMemory] = useState<PomodoroMemory>(() => readMemory(userId));
+  const [savedMemory, setMemory] = useState<PomodoroMemory>(() => readMemory(userId));
   const automaticFinish = useRef<string | null>(null);
   const finishAttempts = useRef({ id: '', count: 0 });
   const [finishRetry, setFinishRetry] = useState<{ id: string; delay: number } | null>(null);
@@ -143,6 +146,7 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
   const active = useFocusLoad<ActiveState>(loadActive);
   const setActiveData = active.setData;
   const session = active.data?.session ?? null;
+  const memory = pomodoroDuringFocus(session !== null, savedMemory);
   const breakTime = memory.breakTime;
   useFocusWidgetSync(
     session, !active.loading && active.error === null && !active.refreshing,
@@ -446,11 +450,7 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
     if (!breakTime) return;
     setBusy(true);
     const notificationCleared = await focusNotices.clear('break', breakTime.endsAt);
-    storeMemory({
-      breakTime: null,
-      completedInCycle:
-        breakTime.kind === 'long' ? 0 : Math.min(memory.completedInCycle, 3),
-    });
+    storeMemory(endPomodoroBreak(memory));
     setBusy(false);
     if (!notificationCleared) setNotice(t('focus.notificationCancelError'));
     setNotice(skip ? t('focus.breakSkipped') : t('focus.breakComplete'));

@@ -35,6 +35,21 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: 44,
+    date: '2026-12-01',
+    items: [{
+      kind: 'fix',
+      icon: 'walk-outline',
+      title: 'Foco e descanso',
+      text: 'A tela de descanso não aparece mais durante um foco em andamento.',
+      flag: 'feature_focus',
+      en: {
+        title: 'Focus and breaks',
+        text: 'The break screen no longer shows up while a focus session is running.',
+      },
+    }],
+  },
+  {
     version: 43,
     date: '2026-12-01',
     items: [{
