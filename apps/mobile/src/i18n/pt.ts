@@ -866,8 +866,15 @@ const pt = {
   pathTree: {
     current: 'estágio atual',
     reached: 'alcançado',
+    ready: 'pronto para promover',
     requires: 'requer nível {level} e {missions} missões',
     short: 'Nv {level} · {missions} missões',
+    nextTitle: 'PRÓXIMA PROMOÇÃO · {stage}',
+    nextReady: 'PROMOÇÃO PRONTA · {stage}',
+    levelProgress: 'Nível {current}/{min}',
+    missionProgress: 'Missões em {area}: {current}/{min}',
+    objectiveRule: 'Contam as missões ligadas a um objetivo da área {area} (ao criar ou editar o hábito).',
+    openPromotion: 'Abrir cerimônia de promoção',
   },
   levelUp: {
     newPieces: '{count} PEÇAS NOVAS NO VESTIÁRIO',

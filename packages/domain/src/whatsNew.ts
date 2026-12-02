@@ -57,13 +57,13 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     items: [{
       icon: 'sparkles-outline',
       title: 'Relicário do Herói',
-      text: 'O lugar onde o herói muda de aparência virou o Relicário do Herói, com altar rúnico, poses de inspeção, vitrines de relíquias e placas de insígnia.',
-      summary: 'Novo Relicário do Herói com altar rúnico, poses no pedestal e vitrines de relíquias.',
+      text: 'O lugar onde o herói muda de aparência virou o Relicário do Herói, com altar rúnico, poses no pedestal, vitrines de relíquias e progresso detalhado da próxima promoção na árvore do caminho.',
+      summary: 'Novo Relicário do Herói com altar rúnico, vitrines e progresso da próxima promoção.',
       route: '/hero',
       en: {
         title: "Hero's Reliquary",
-        text: "Your hero's customization hall is now the Hero's Reliquary, featuring a runic altar, stance controls, relic showcases and insignia plaques.",
-        summary: "New Hero's Reliquary with a runic altar, stance controls and relic showcases.",
+        text: "Your hero's customization hall is now the Hero's Reliquary, featuring a runic altar, stance controls, relic showcases and detailed next-promotion progress on the path tree.",
+        summary: "New Hero's Reliquary with a runic altar, showcases and next-promotion progress.",
       },
     }],
   },

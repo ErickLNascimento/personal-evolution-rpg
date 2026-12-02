@@ -865,8 +865,15 @@ const en: Translations = {
   pathTree: {
     current: 'current stage',
     reached: 'reached',
+    ready: 'ready to promote',
     requires: 'requires level {level} and {missions} missions',
     short: 'Lv {level} · {missions} missions',
+    nextTitle: 'NEXT PROMOTION · {stage}',
+    nextReady: 'PROMOTION READY · {stage}',
+    levelProgress: 'Level {current}/{min}',
+    missionProgress: '{area} missions: {current}/{min}',
+    objectiveRule: 'Counts missions linked to a {area} goal (set when creating or editing a habit).',
+    openPromotion: 'Open promotion ceremony',
   },
   levelUp: {
     newPieces: '{count} NEW PIECES IN THE WARDROBE',

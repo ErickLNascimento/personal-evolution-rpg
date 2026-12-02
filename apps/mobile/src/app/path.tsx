@@ -11,25 +11,30 @@ import {
 } from '@per/domain';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Chips } from '@/components/Chips';
 import { Button, FormMessage } from '@/components/Form';
 import { PathPicker } from '@/components/hero/PathPicker';
 import { PathTree } from '@/components/hero/PathTree';
 import { StackScreen } from '@/components/Screen';
+import { useAuth } from '@/features/auth/AuthProvider';
 import { useHero } from '@/features/hero/useHero';
-import { choosePath } from '@/features/hero/pathApi';
+import { choosePath, fetchHeroPath, type HeroPathInfo } from '@/features/hero/pathApi';
 import { useProfile } from '@/features/profile/ProfileProvider';
 import { useT } from '@/i18n';
+import { useFocusLoad } from '@/lib/useFocusLoad';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 
 /** Escolher o caminho pela primeira vez, ou trocar de caminho ou de ramo (com espera de 14 dias). */
 export default function PathScreen() {
+  const { isDemo } = useAuth();
   const { profile, refresh } = useProfile();
   const { t, locale } = useT();
   const { level } = useHero();
   const current = profile?.heroPath;
+  const loadPathInfo = useCallback(() => fetchHeroPath(), []);
+  const pathInfo = useFocusLoad<HeroPathInfo>(loadPathInfo, !isDemo && Boolean(current?.path));
   const [path, setPath] = useState<PathId | null>(current?.path ?? null);
   const [branch, setBranch] = useState<Branch | null>(current?.branch ?? null);
   const [saving, setSaving] = useState(false);
@@ -62,6 +67,7 @@ export default function PathScreen() {
       return;
     }
     await refresh();
+    pathInfo.refresh();
     setSaving(false);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     router.back();
@@ -76,7 +82,12 @@ export default function PathScreen() {
             {pathLabel(current.path, locale)} ·{' '}
             {stageName(current.path, current.branch, current.stage, look.form, locale)}
           </Text>
-          <PathTree state={{ ...current, path: current.path }} form={look.form} />
+          <PathTree
+            state={{ ...current, path: current.path }}
+            form={look.form}
+            progress={pathInfo.data}
+            onPromote={() => router.push('/promotion')}
+          />
         </View>
       ) : (
         <Text style={typography.body}>{t('pathScreen.intro')}</Text>

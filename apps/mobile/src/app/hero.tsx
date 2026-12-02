@@ -33,7 +33,7 @@ import {
 } from '@per/domain';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -60,12 +60,15 @@ import {
   type WardrobeTab,
 } from '@/components/hero/Wardrobe';
 import { StackScreen } from '@/components/Screen';
+import { useAuth } from '@/features/auth/AuthProvider';
 import { useCelebration } from '@/features/celebration/CelebrationProvider';
+import { fetchHeroPath, type HeroPathInfo } from '@/features/hero/pathApi';
 import { markWardrobeSeen, seenWardrobeLevel } from '@/features/hero/seenItems';
 import { useHero } from '@/features/hero/useHero';
 import { useProfile } from '@/features/profile/ProfileProvider';
 import { useFeature } from '@/features/profile/useFeature';
 import { useT } from '@/i18n';
+import { useFocusLoad } from '@/lib/useFocusLoad';
 import { colors, MIN_TOUCH, radius, spacing, typography } from '@/theme/tokens';
 
 /** Na arte nova, o capuz destes kits cobre parte do cabelo. */
@@ -101,8 +104,11 @@ export default function HeroScreen() {
 function HeroEditor({ initial, level }: { initial: HeroLook; level: number }) {
   const { save } = useHero();
   const { t, locale } = useT();
+  const { isDemo } = useAuth();
   const { profile, update } = useProfile();
   const heroPath = profile?.heroPath;
+  const loadPathInfo = useCallback(() => fetchHeroPath(), []);
+  const pathInfo = useFocusLoad<HeroPathInfo>(loadPathInfo, !isDemo && Boolean(heroPath?.path));
   const initialRace: Race = profile?.race ?? 'humano';
   const [race, setRace] = useState<Race>(initialRace);
   const earned = profile?.earnedTitles ?? new Set<string>();
@@ -388,7 +394,12 @@ function HeroEditor({ initial, level }: { initial: HeroLook; level: number }) {
         {heroPath?.path ? (
           <>
             <Text style={[typography.heading, styles.center]}>{pathLabel(heroPath.path, locale)}</Text>
-            <PathTree state={{ ...heroPath, path: heroPath.path }} form={look.form} />
+            <PathTree
+              state={{ ...heroPath, path: heroPath.path }}
+              form={look.form}
+              progress={pathInfo.data}
+              onPromote={() => router.push('/promotion')}
+            />
           </>
         ) : (
           <Text style={typography.body}>{t('heroScreen.noPathYet')}</Text>
