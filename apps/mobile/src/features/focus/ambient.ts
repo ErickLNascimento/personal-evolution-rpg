@@ -74,11 +74,12 @@ export const FOCUS_AMBIENT: Record<AmbientScene, readonly AmbientSpec[]> = {
     { kind: 'fireflyGold', motion: 'hover', count: 4, zones: [GROUND_BAND], sway: 4, fps: 2 },
   ],
   bridge: [
-    { kind: 'sparkle', motion: 'twinkle', count: 6, zones: [{ x: 0, y: 132, w: 66, h: 30 }, { x: 152, y: 132, w: 40, h: 30 }], fps: 6 },
+    { kind: 'sparkle', motion: 'twinkle', count: 10, zones: [{ x: 0, y: 132, w: 66, h: 30 }, { x: 152, y: 132, w: 40, h: 30 }], fps: 6 },
     { kind: 'leaf', motion: 'fall', count: 2, zones: [{ x: 0, y: 60, w: 192, h: 105 }], speed: 8, sway: 3, wind: 2, fps: 3 },
   ],
   desert: [
-    { kind: 'dust', motion: 'drift', count: 9, zones: [{ x: 0, y: 60, w: 192, h: 100 }], speed: 7, sway: 2, fps: 2 },
+    // Poeira cor de areia some sobre as dunas: fica na faixa do horizonte.
+    { kind: 'dust', motion: 'drift', count: 9, zones: [{ x: 0, y: 55, w: 192, h: 65 }], speed: 7, sway: 2, fps: 2 },
   ],
   mountains: [
     { kind: 'wisp', motion: 'drift', count: 3, zones: [{ x: 0, y: 40, w: 192, h: 60 }], speed: 12, sway: 1, fps: 2 },
@@ -89,41 +90,42 @@ export const FOCUS_AMBIENT: Record<AmbientScene, readonly AmbientSpec[]> = {
     { kind: 'bubble', motion: 'rise', count: 3, zones: [{ x: 0, y: 148, w: 70, h: 14 }, { x: 130, y: 148, w: 62, h: 14 }], speed: 3, sway: 0, lifeFrames: true },
   ],
   crystalCaves: [
-    { kind: 'glint', motion: 'twinkle', count: 5, zones: [{ x: 0, y: 118, w: 64, h: 34 }, { x: 128, y: 118, w: 64, h: 34 }], fps: 6 },
+    { kind: 'glint', motion: 'twinkle', count: 7, zones: [{ x: 0, y: 118, w: 64, h: 34 }, { x: 128, y: 118, w: 64, h: 34 }], fps: 6 },
     { kind: 'moteCool', motion: 'drift', count: 5, zones: [{ x: 0, y: 20, w: 192, h: 120 }], speed: 3, sway: 3, fps: 2 },
   ],
   lavaFields: [
     { kind: 'ember', motion: 'rise', count: 9, zones: [{ x: 0, y: 60, w: 192, h: 96 }], speed: 10, sway: 3, wind: 1, lifeFrames: true },
   ],
   cloudRealm: [
-    { kind: 'glint', motion: 'twinkle', count: 4, zones: [{ x: 0, y: 0, w: 192, h: 70 }], fps: 5 },
-    { kind: 'moteCool', motion: 'rise', count: 5, zones: [{ x: 0, y: 40, w: 192, h: 120 }], speed: 3, sway: 3, fps: 2 },
+    { kind: 'glint', motion: 'twinkle', count: 5, zones: [{ x: 0, y: 0, w: 192, h: 70 }], fps: 5 },
+    // Só no céu azul: sobre as nuvens brancas o ponto claro some.
+    { kind: 'moteCool', motion: 'rise', count: 5, zones: [{ x: 0, y: 30, w: 192, h: 80 }], speed: 3, sway: 3, fps: 2 },
   ],
   bioluminescentForest: [
     { kind: 'spore', motion: 'rise', count: 7, zones: [{ x: 0, y: 50, w: 192, h: 110 }], speed: 3.5, sway: 3, fps: 2 },
     { kind: 'fireflyCyan', motion: 'hover', count: 3, zones: [GROUND_BAND], sway: 4, fps: 2 },
   ],
   moonlitBeach: [
-    { kind: 'sparkle', motion: 'twinkle', count: 7, zones: [{ x: 20, y: 122, w: 150, h: 18 }], fps: 6 },
+    { kind: 'sparkle', motion: 'twinkle', count: 9, zones: [{ x: 20, y: 122, w: 150, h: 18 }], fps: 6 },
     { kind: 'glint', motion: 'twinkle', count: 3, zones: [{ x: 0, y: 0, w: 192, h: 60 }], fps: 4 },
   ],
   snowTundra: [
     { kind: 'snow', motion: 'fall', count: 12, zones: [SKY_TO_GROUND], speed: 8, sway: 3, wind: -2, fps: 2 },
   ],
   meadow: [
-    { kind: 'pollen', motion: 'drift', count: 7, zones: [{ x: 0, y: 70, w: 192, h: 90 }], speed: 4, sway: 4, fps: 2 },
+    { kind: 'pollen', motion: 'drift', count: 9, zones: [{ x: 0, y: 70, w: 192, h: 90 }], speed: 4, sway: 4, fps: 2 },
   ],
   ruins: [
     { kind: 'dust', motion: 'drift', count: 5, zones: [{ x: 0, y: 70, w: 192, h: 90 }], speed: 3, sway: 2, fps: 2 },
     { kind: 'fireflyGold', motion: 'hover', count: 3, zones: [GROUND_BAND], sway: 4, fps: 2 },
   ],
   dawn: [
-    { kind: 'pollen', motion: 'drift', count: 7, zones: [{ x: 0, y: 60, w: 192, h: 100 }], speed: 4, sway: 4, fps: 2 },
+    { kind: 'pollen', motion: 'drift', count: 9, zones: [{ x: 0, y: 60, w: 192, h: 100 }], speed: 4, sway: 4, fps: 2 },
   ],
   camp: [
     { kind: 'fireflyGold', motion: 'hover', count: 4, zones: [{ x: 0, y: 105, w: 192, h: 45 }], sway: 4, fps: 2 },
-    // Brasas da fogueira (x ≈ 121, y ≈ 143) subindo um pouco e apagando.
-    { kind: 'ember', motion: 'rise', count: 3, zones: [{ x: 116, y: 92, w: 10, h: 50 }], speed: 7, sway: 2, lifeFrames: true },
+    // Brasas saindo da ponta da chama (x ≈ 121, topo y ≈ 128) e apagando no céu.
+    { kind: 'ember', motion: 'rise', count: 4, zones: [{ x: 114, y: 62, w: 14, h: 68 }], speed: 7, sway: 2, lifeFrames: true },
   ],
 };
 

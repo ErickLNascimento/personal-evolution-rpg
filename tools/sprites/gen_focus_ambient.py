@@ -117,7 +117,7 @@ ROWS = {
     "pollen": [
         px((3, 3, "#D5D99B")),
         px((3, 3, "#F2E3AE")),
-        px((3, 3, "#F8EFC9")),
+        px((3, 3, "#F8EFC9"), (4, 3, "#F2E3AE")),  # pico de 2px: 1px sumia no verde
         px((3, 3, "#D5D99B")),
     ],
     "bubble": [
