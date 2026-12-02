@@ -1156,10 +1156,11 @@ uniform float shift;
 uniform shader a;
 uniform shader b;
 
-half4 scene(shader s, float2 p, float gx) {
+// O SkSL não aceita shader como parâmetro: a função só calcula a coordenada (céu fixo, chão no quadro gx).
+float2 scenePos(float2 p, float gx) {
   float2 q = float2(clamp(p.x, 0.0, size.x - 1.0), p.y);
   if (q.y >= groundY) q.x += gx;
-  return s.eval(q);
+  return q;
 }
 
 // Matriz Bayer 4x4 (16 limiares distintos): o dissolve fica uniforme, sem blocos.
@@ -1174,8 +1175,8 @@ float bayer4(float2 v) {
 
 half4 main(float2 xy) {
   float2 pos = floor(xy / cell) * cell;
-  half4 from = scene(a, xy + float2(shift * progress, 0.0), gxA);
-  half4 to = scene(b, xy - float2(shift * (1.0 - progress), 0.0), gxB);
+  half4 from = a.eval(scenePos(xy + float2(shift * progress, 0.0), gxA));
+  half4 to = b.eval(scenePos(xy - float2(shift * (1.0 - progress), 0.0), gxB));
   if (mode > 0.5) return mix(from, to, half(progress));
   float threshold = bayer4(floor(xy / cell)) + 0.5 / 16.0;
   float u = pos.x / size.x;
