@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import {
   DIFFICULTIES,
+  extraAreasToSave,
   DIFFICULTY_LABELS,
   FEATURES,
   HABIT_KIND_HINTS,
@@ -95,6 +96,8 @@ export function HabitForm({
   const [objectives, setObjectives] = useState<ObjectiveRecord[]>([]);
   const [objectivesError, setObjectivesError] = useState<string | null>(null);
   const [area, setArea] = useState<ObjectiveCategory | null>(null);
+  // O usuário mexeu na área ou nas extras: só então salvar sem área pode limpar as extras.
+  const [extrasTouched, setExtrasTouched] = useState(false);
   useEffect(() => {
     let active = true;
     listObjectives().then((r) => {
@@ -131,7 +134,7 @@ export function HabitForm({
   async function submit() {
     const { extraAreas: _extras, ...base } = draft;
     const result = validateHabitDraft(
-      multiAreaOn ? { ...base, extraAreas: area ? extraAreas : [] } : base,
+      multiAreaOn ? { ...base, extraAreas: extraAreasToSave(area, extraAreas, extrasTouched) } : base,
       locale,
     );
     if (!result.ok) {
@@ -337,11 +340,15 @@ export function HabitForm({
         onChange={(id, a) => {
           set('objectiveId', id);
           setArea(a);
+          setExtrasTouched(true);
           set('extraAreas', extraAreas.filter((x) => x !== a));
         }}
         onCreated={(o) => setObjectives((list) => [...list, o])}
         extraAreas={multiAreaOn ? extraAreas : null}
-        onExtraAreasChange={(next) => set('extraAreas', next)}
+        onExtraAreasChange={(next) => {
+          setExtrasTouched(true);
+          set('extraAreas', next);
+        }}
       />
 
       <FormMessage text={error} />

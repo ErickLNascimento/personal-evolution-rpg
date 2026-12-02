@@ -6,6 +6,7 @@ import {
   normalizeScheduleDays,
   retireHabit,
   toggleExtraArea,
+  extraAreasToSave,
   toggleScheduleDay,
   validateHabitDraft,
   validateObjectiveTitle,
@@ -245,5 +246,22 @@ describe('várias áreas por missão', () => {
     expect(without.ok && 'extraAreas' in without.value).toBe(false);
     const r = validateHabitDraft({ ...draft, extraAreas: ['wellbeing', 'wellbeing'] });
     expect(r.ok && r.value.extraAreas).toEqual(['wellbeing']);
+  });
+});
+
+describe('áreas extras ao salvar a missão', () => {
+  it('não apaga as extras salvas enquanto a área principal não carregou', () => {
+    // Editar só o título antes de listObjectives() responder (ou com erro): extras intactas.
+    expect(extraAreasToSave(null, ['knowledge'], false)).toBeUndefined();
+    expect(extraAreasToSave(null, [], false)).toBeUndefined();
+  });
+
+  it('com a área conhecida, salva as extras escolhidas sem repetir a principal', () => {
+    expect(extraAreasToSave('health', ['knowledge', 'health'], false)).toEqual(['knowledge']);
+    expect(extraAreasToSave('health', [], true)).toEqual([]);
+  });
+
+  it('sem área, só limpa as extras se o usuário mexeu na área ou no seletor', () => {
+    expect(extraAreasToSave(null, ['knowledge'], true)).toEqual([]);
   });
 });

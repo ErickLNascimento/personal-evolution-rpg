@@ -112,6 +112,20 @@ export function toggleExtraArea(
   return [...clean, area];
 }
 
+/**
+ * Áreas extras a salvar ao enviar o formulário da missão. `undefined` = não mexe nas salvas.
+ * Enquanto a área principal não é conhecida (objetivos ainda carregando ou com erro), salvar não pode
+ * apagar as extras: só vale o que o usuário escolheu se ele mexeu na área ou no seletor.
+ */
+export function extraAreasToSave(
+  primary: ObjectiveCategory | null,
+  extras: readonly ObjectiveCategory[],
+  touched: boolean,
+): ObjectiveCategory[] | undefined {
+  if (primary) return extras.filter((a) => a !== primary);
+  return touched ? [] : undefined;
+}
+
 export const DIFFICULTY_LABELS: Bilingual<Record<Difficulty, string>> = {
   'pt-BR': { easy: 'Fácil', medium: 'Média', hard: 'Difícil' },
   en: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },
