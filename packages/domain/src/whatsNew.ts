@@ -103,6 +103,19 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
         summary: 'During focus, your hero sometimes defeats a slime along the way.',
       },
     }, {
+      // O prêmio tem flag própria (o ranking pode estar ligado sem ele): o anúncio é separado.
+      icon: 'trophy-outline',
+      title: 'Prêmio do ranking de foco',
+      text: 'Quem termina a semana em 1º no ranking de foco entre amigos ganha Cristais.',
+      summary: 'O 1º lugar da semana no ranking de foco entre amigos ganha Cristais.',
+      route: '/focus-ranking',
+      flag: 'feature_focus_rewards',
+      en: {
+        title: 'Focus ranking prize',
+        text: 'Finish the week in 1st place in the focus ranking among friends and earn Crystals.',
+        summary: '1st place of the week in the focus ranking among friends earns Crystals.',
+      },
+    }, {
       kind: 'fix',
       icon: 'footsteps-outline',
       title: 'Passo do herói',
@@ -637,13 +650,13 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       {
         icon: 'podium',
         title: 'Ranking de foco',
-        text: 'Compare seus minutos de foco de hoje e da semana com os amigos que entrarem. Quem fica em 1º na semana ganha Cristais.',
+        text: 'Compare seus minutos de foco de hoje e da semana com os amigos que entrarem.',
         summary: 'Compare seus minutos de foco com os amigos, por dia e por semana.',
         route: '/focus-ranking',
         flag: 'feature_focus_competition',
         en: {
           title: 'Focus ranking',
-          text: 'Compare your focus minutes for today and the week with friends who join. Placing 1st for the week earns Crystals.',
+          text: 'Compare your focus minutes for today and the week with friends who join.',
           summary: 'Compare your focus minutes with friends, daily and weekly.',
         },
       },

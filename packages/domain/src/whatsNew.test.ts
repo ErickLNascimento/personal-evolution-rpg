@@ -98,6 +98,22 @@ describe('resumo das novidades', () => {
     expect(note?.items.every((i) => (i.kind ?? 'feature') === 'feature')).toBe(true);
   });
 
+  it('o ranking de foco não promete Cristais: o prêmio tem anúncio e flag próprios', () => {
+    const items = RELEASE_NOTES.flatMap((n) => n.items);
+    const ranking = items.filter((i) => i.flag === 'feature_focus_competition');
+    expect(ranking.length).toBeGreaterThan(0);
+    for (const i of ranking) {
+      expect(`${i.text} ${i.summary ?? ''}`).not.toMatch(/Cristais/);
+      expect(`${i.en?.text ?? ''} ${i.en?.summary ?? ''}`).not.toMatch(/Crystals/);
+    }
+    const prize = items.find((i) => i.flag === 'feature_focus_rewards');
+    expect(prize?.summary).toBeTruthy();
+    expect(prize?.en?.summary).toBeTruthy();
+    // Com o ranking ligado e o prêmio desligado, nada anuncia Cristais do ranking.
+    const shown = unseenReleaseItems(0, RELEASE_NOTES, new Set(['feature_focus_competition']));
+    expect(shown.some((i) => i.flag === 'feature_focus_rewards')).toBe(false);
+  });
+
   it('a correção das cores no iOS vale para todos e cabe na lista de correções', () => {
     const fix = RELEASE_NOTES.find((n) => n.version === 45)?.items[0];
     expect(fix?.kind).toBe('fix');
