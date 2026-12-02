@@ -76,6 +76,7 @@ import {
 import { focusNotices } from '@/features/focus/notifications';
 import { reportFocusSession } from '@/features/focus/useLiveActivity';
 import { FOCUS_SHEETS } from '@/features/focus/scenes';
+import { AmbientLayer } from '@/features/focus/AmbientLayer';
 import { readMemory, saveMemory } from '@/features/focus/pomodoroMemory';
 import { useFocusWidgetSync } from '@/features/widgets/useFocusWidgetSync';
 import {
@@ -1295,6 +1296,9 @@ function PixelScenicBackdrop({
       size.width,
   );
 
+  // A atmosfera do cenário antigo some enquanto a do novo aparece, junto com o dissolve.
+  const ambientFadeOut = useDerivedValue(() => 1 - progress.get());
+
   const transitionUniforms = useDerivedValue(() => {
     const frame = (fps: number, count: number) =>
       (Math.floor((time.get() * fps * FOCUS_GROUND_PLAYBACK_RATE) / 1000) % count) * size.width;
@@ -1381,6 +1385,34 @@ function PixelScenicBackdrop({
         </Canvas>
       ) : (
         null)}
+      {transitions && img ? (
+        <AmbientLayer
+          key={shown}
+          scene={shown}
+          time={time}
+          scale={scale}
+          left={left}
+          top={top}
+          width={size.width}
+          height={size.height}
+          opacity={incoming ? ambientFadeOut : 1}
+          reduced={reducedMotion}
+        />
+      ) : null}
+      {transitions && incoming ? (
+        <AmbientLayer
+          key={`in-${incoming.scene}`}
+          scene={incoming.scene}
+          time={time}
+          scale={scale}
+          left={left}
+          top={top}
+          width={size.width}
+          height={size.height}
+          opacity={progress}
+          reduced={reducedMotion}
+        />
+      ) : null}
     </View>
   );
 }

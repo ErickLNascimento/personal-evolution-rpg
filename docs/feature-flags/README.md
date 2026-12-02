@@ -410,7 +410,10 @@ update public.app_settings set value = 0 where key = 'feature_focus_snow_tundra'
 ### Mundo vivo da Jornada: `feature_focus_living_world`
 
 A troca de capítulo na Jornada de Foco deixa de ser um corte seco: o cenário novo surge por um
-dissolve em pixels com leve parallax (fade curto com "reduzir movimento"). Não grava nada no banco.
+dissolve em pixels com leve parallax (fade curto com "reduzir movimento"). Cada cenário ganha
+atmosfera discreta (vaga-lumes, folhas, neve, brasas, esporos, brilhos na água), fora da área do
+relógio e do herói; com "reduzir movimento", metade das partículas e bem mais lentas. Não grava
+nada no banco.
 **Começa desligada.**
 
 ```sql

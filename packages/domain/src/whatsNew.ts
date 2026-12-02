@@ -49,6 +49,18 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
         text: 'When the chapter changes, the new scenery fades in pixel by pixel while your hero keeps travelling, instead of cutting abruptly.',
         summary: 'Scenery changes in the Focus Journey are now smooth instead of a hard cut.',
       },
+    }, {
+      icon: 'sparkles-outline',
+      title: 'Cada cenário com sua atmosfera',
+      text: 'Vaga-lumes na grama, folhas caindo, neve, brasas da lava, esporos e brilhos na água: detalhes discretos para quem parar para olhar.',
+      summary: 'Vaga-lumes, folhas, neve e brasas dão vida discreta a cada cenário da Jornada.',
+      route: '/focus',
+      flag: 'feature_focus_living_world',
+      en: {
+        title: 'Every scene has its own atmosphere',
+        text: 'Fireflies in the grass, falling leaves, snow, lava embers, spores and glints on the water: quiet details for anyone who stops to look.',
+        summary: 'Fireflies, leaves, snow and embers quietly bring each Journey scene to life.',
+      },
     }],
   },
   {

@@ -1,0 +1,21 @@
+{
+  "image": "focus_ambient.png",
+  "cell": 8,
+  "frameCount": 4,
+  "rows": [
+    "fireflyGold",
+    "fireflyCyan",
+    "leaf",
+    "dust",
+    "moteCool",
+    "snow",
+    "ember",
+    "spore",
+    "sparkle",
+    "glint",
+    "pollen",
+    "bubble",
+    "wisp"
+  ],
+  "emptyRow": 13
+}
