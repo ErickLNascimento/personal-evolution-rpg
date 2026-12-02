@@ -73,6 +73,15 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
         text: 'Every now and then a flock takes flight, a rabbit peeks out of the forest, a fish leaps from the river or a hawk glides over the desert.',
         summary: 'Birds, rabbits, fish and hawks show up now and then along the Journey.',
       },
+    }, {
+      kind: 'fix',
+      icon: 'footsteps-outline',
+      title: 'Passo do herói',
+      text: 'O herói marcha com passos mais curtos e naturais, sem abrir demais as pernas.',
+      en: {
+        title: 'Hero stride',
+        text: 'Your hero now marches with shorter, more natural steps instead of spreading the legs too wide.',
+      },
     }],
   },
   {

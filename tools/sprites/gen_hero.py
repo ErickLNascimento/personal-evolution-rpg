@@ -1077,7 +1077,7 @@ def idle():
 
 
 def walk():
-    stride = [2, 1, 0, -1, -2, -1, 0, 1]
+    stride = [1, 1, 0, -1, -1, -1, 0, 1]   # passo curto: ±1 px por perna
     lift = [0, 1, 1, 0, 0, 1, 1, 0]
     return [
         dict(stride=step, lift=lift[i], breath=1 if i % 4 == 1 else 0, eyes="focus")
