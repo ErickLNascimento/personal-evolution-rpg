@@ -36,6 +36,17 @@ export const FOCUS_FAUNA: Partial<Record<AmbientScene, readonly FaunaEvent[]>> =
 
 export const FAUNA_SLOT_MS = 100_000;
 export const FAUNA_MAX_START_MS = 40_000;
+
+/**
+ * Só para teste (build de desenvolvimento, chave `dev_focus_fauna_fast`): janelas de 20 s com o
+ * evento começando entre 2 e 8 s, metade delas com slime durante o foco, e pássaros nos cenários
+ * que ainda não têm fauna. O primeiro evento aparece nos primeiros segundos da tela.
+ */
+export const FAUNA_FAST_SLOT_MS = 20_000;
+const FAST_MIN_START_MS = 2_000;
+const FAST_MAX_START_MS = 6_000;
+const FAST_ENCOUNTER_CHANCE = 0.5;
+const FAST_FALLBACK: readonly FaunaEvent[] = ['birds'];
 /** Sprites por evento (bando de 3 pássaros; peixe + respingo). */
 export const FAUNA_MAX_SPRITES = 3;
 
@@ -93,17 +104,22 @@ export function faunaMomentAt(
   scene: AmbientScene,
   tMs: number,
   encounters = false,
+  fast = false,
 ): FaunaMoment | null {
   'worklet';
   if (tMs < 0) return null;
-  const slot = Math.floor(tMs / FAUNA_SLOT_MS);
-  const events = FOCUS_FAUNA[scene];
-  const encounter = encounters && scene !== 'camp' && faunaRandom(slot, 505) < ENCOUNTER_CHANCE;
+  const slotMs = fast ? FAUNA_FAST_SLOT_MS : FAUNA_SLOT_MS;
+  const slot = Math.floor(tMs / slotMs);
+  const events = FOCUS_FAUNA[scene] ?? (fast ? FAST_FALLBACK : undefined);
+  const chance = fast ? FAST_ENCOUNTER_CHANCE : ENCOUNTER_CHANCE;
+  const encounter = encounters && scene !== 'camp' && faunaRandom(slot, 505) < chance;
   if (!encounter && (!events || events.length === 0)) return null;
   const event: FaunaEvent = encounter
     ? 'slime'
     : events![Math.floor(faunaRandom(slot, 501) * events!.length) % events!.length]!;
-  const start = slot * FAUNA_SLOT_MS + faunaRandom(slot, 502) * FAUNA_MAX_START_MS;
+  const start = fast
+    ? slot * slotMs + FAST_MIN_START_MS + faunaRandom(slot, 502) * FAST_MAX_START_MS
+    : slot * slotMs + faunaRandom(slot, 502) * FAUNA_MAX_START_MS;
   const local = tMs - start;
   if (local < 0 || local >= DURATION_MS[event]) return null;
   return {
@@ -279,9 +295,10 @@ export function heroEncounterOffset(
   scene: AmbientScene,
   tMs: number,
   encounters: boolean,
+  fast = false,
 ): { dx: number; dy: number } {
   'worklet';
-  const m = encounters ? faunaMomentAt(scene, tMs, true) : null;
+  const m = encounters ? faunaMomentAt(scene, tMs, true, fast) : null;
   if (!m || m.event !== 'slime') return { dx: 0, dy: 0 };
   const dir = m.side === 0 ? -1 : 1;
   let dx = 0;
@@ -298,9 +315,10 @@ export function faunaFrame(
   tMs: number,
   i: number,
   encounters = false,
+  fast = false,
 ): FaunaFrame {
   'worklet';
-  const m = faunaMomentAt(scene, tMs, encounters);
+  const m = faunaMomentAt(scene, tMs, encounters, fast);
   if (!m) return HIDDEN;
   switch (m.event) {
     case 'birds':

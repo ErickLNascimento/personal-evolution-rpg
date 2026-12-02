@@ -80,6 +80,7 @@ import { FOCUS_SHEETS } from '@/features/focus/scenes';
 import { AmbientLayer } from '@/features/focus/AmbientLayer';
 import type { AmbientScene } from '@/features/focus/ambient';
 import { heroEncounterOffset } from '@/features/focus/fauna';
+import { isDevKeyOn } from '@/lib/featureSnapshot';
 import { readMemory, saveMemory } from '@/features/focus/pomodoroMemory';
 import { useFocusWidgetSync } from '@/features/widgets/useFocusWidgetSync';
 import {
@@ -888,6 +889,8 @@ function WorldScene({
   // Encontros (slime): só durante o foco, com o mundo vivo ligado e sem "reduzir movimento".
   const encounters = transitions && active && !camping && !reducedMotion;
   const encounterScene: AmbientScene = camping ? 'camp' : landscape;
+  // Só teste (EXPO_PUBLIC_DEV_FEATURES=dev_focus_fauna_fast): fauna e slime já no primeiro minuto.
+  const faunaFast = isDevKeyOn('dev_focus_fauna_fast');
   // px de tela por px nativo do cenário (~2 no cartão; a tela cheia amplia).
   const pxPerNative = 2 * sceneZoom;
   const walk = useSharedValue(0);
@@ -914,7 +917,7 @@ function WorldScene({
     );
   }, [cloudDrift]);
   const heroMotion = useAnimatedStyle(() => {
-    const encounter = heroEncounterOffset(encounterScene, time.get(), encounters);
+    const encounter = heroEncounterOffset(encounterScene, time.get(), encounters, faunaFast);
     return {
     transform: [
       { translateX: encounter.dx * pxPerNative },
@@ -971,6 +974,7 @@ function WorldScene({
         nextLandscape={nextLandscape}
         time={time}
         encounters={encounters}
+        faunaFast={faunaFast}
       />
       {showMovingClouds ? (
         <View pointerEvents="none" style={styles.skyCloudLayer}>
@@ -1237,6 +1241,7 @@ function PixelScenicBackdrop({
   nextLandscape,
   time,
   encounters,
+  faunaFast,
 }: {
   camping: boolean;
   landscape: FocusJourneyLandscape;
@@ -1245,6 +1250,7 @@ function PixelScenicBackdrop({
   nextLandscape: FocusJourneyLandscape | null;
   time: SharedValue<number>;
   encounters: boolean;
+  faunaFast: boolean;
 }) {
   const scene: SceneKey = camping ? 'camp' : landscape;
   const reducedMotion = useReducedMotion();
@@ -1419,6 +1425,7 @@ function PixelScenicBackdrop({
           opacity={incoming ? ambientFadeOut : 1}
           reduced={reducedMotion}
           encounters={encounters}
+          fast={faunaFast}
         />
       ) : null}
       {transitions && incoming ? (
@@ -1434,6 +1441,7 @@ function PixelScenicBackdrop({
           opacity={progress}
           reduced={reducedMotion}
           encounters={encounters}
+          fast={faunaFast}
         />
       ) : null}
     </View>

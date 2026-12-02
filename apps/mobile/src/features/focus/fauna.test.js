@@ -134,3 +134,34 @@ test('o slime vem da borda, para diante do herói, some em fumaça e o herói vo
     }
   }
 });
+
+test('modo de teste (dev_focus_fauna_fast): primeiro evento em segundos, sem mudar o normal', () => {
+  for (const scene of ['forest', 'snowTundra']) {
+    let first = null;
+    let last = null;
+    let starts = 0;
+    let slimes = 0;
+    for (let t = 0; t < 10 * 60_000; t += 100) {
+      const m = faunaMomentAt(scene, t, true, true);
+      if (m && first === null) first = t;
+      if (m && !last) {
+        starts++;
+        if (m.event === 'slime') slimes++;
+      }
+      last = m;
+    }
+    assert.ok(first !== null && first >= 2000 && first <= 8000, `${scene}: primeiro em ${first} ms`);
+    assert.ok(starts >= 28 && starts <= 30, `${scene}: ${starts} eventos em 10 min`);
+    assert.ok(slimes > 5 && slimes < starts, `${scene}: ${slimes} slimes`);
+  }
+  // Sem fauna própria, o modo de teste usa pássaros; fora do foco, nada de slime.
+  const kinds = new Set();
+  for (let t = 0; t < 5 * 60_000; t += 200) {
+    const m = faunaMomentAt('snowTundra', t, false, true);
+    if (m) kinds.add(m.event);
+  }
+  assert.deepEqual([...kinds], ['birds']);
+  // O horário normal não muda.
+  assert.equal(faunaMomentAt('forest', 1000, true), faunaMomentAt('forest', 1000, true, false));
+  assert.equal(faunaMomentAt('snowTundra', 5000, false), null);
+});
