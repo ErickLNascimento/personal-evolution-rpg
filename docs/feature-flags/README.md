@@ -414,7 +414,9 @@ dissolve em pixels com leve parallax (fade curto com "reduzir movimento"). Cada 
 atmosfera discreta (vaga-lumes, folhas, neve, brasas, esporos, brilhos na água), fora da área do
 relógio e do herói; com "reduzir movimento", metade das partículas e bem mais lentas. Floresta,
 ponte e deserto têm fauna rara (pássaros, coelho, peixe, lagarto, gavião): um evento por vez, a
-cada ~50–140 s, nenhum com "reduzir movimento". Não grava nada no banco.
+cada ~50–140 s, nenhum com "reduzir movimento". Durante o foco (nunca na pausa), cerca de uma
+janela em quatro vira um encontro: um slime vem até o herói, que avança e o derrota com um golpe.
+Não grava nada no banco.
 **Começa desligada.**
 
 ```sql

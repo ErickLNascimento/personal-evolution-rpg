@@ -74,6 +74,18 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
         summary: 'Birds, rabbits, fish and hawks show up now and then along the Journey.',
       },
     }, {
+      icon: 'flash-outline',
+      title: 'Pequenas batalhas',
+      text: 'Durante o foco, às vezes um slime cruza o caminho: o herói o derrota com um golpe, recolhe uma moedinha e segue viagem.',
+      summary: 'Durante o foco, o herói às vezes derrota um slime pelo caminho.',
+      route: '/focus',
+      flag: 'feature_focus_living_world',
+      en: {
+        title: 'Small battles',
+        text: 'During focus, a slime sometimes crosses the path: your hero defeats it with one strike, picks up a coin and keeps going.',
+        summary: 'During focus, your hero sometimes defeats a slime along the way.',
+      },
+    }, {
       kind: 'fix',
       icon: 'footsteps-outline',
       title: 'Passo do herói',
