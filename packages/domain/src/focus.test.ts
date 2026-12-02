@@ -1,4 +1,5 @@
 import {
+  strictReopenForfeits,
   focusChapterElapsedMs,
   focusSceneTransition,
   focusAdventureChapter,
@@ -256,5 +257,19 @@ describe('transição de cenário da Jornada', () => {
     expect(focusChapterElapsedMs(0.2, 1500)).toBe(0);
     expect(focusChapterElapsedMs(0.21, 1500)).toBeCloseTo(15_000);
     expect(focusChapterElapsedMs(Number.NaN, 1500)).toBe(0);
+  });
+});
+
+describe('foco estrito ao reabrir o app', () => {
+  const endsAt = new Date('2026-12-02T10:25:00Z');
+
+  it('sessão cumprida e fechada antes de o servidor confirmar não é perdida', () => {
+    expect(strictReopenForfeits(new Date('2026-12-02T10:25:00Z'), endsAt)).toBe(false);
+    expect(strictReopenForfeits(new Date('2026-12-02T10:40:00Z'), endsAt)).toBe(false);
+  });
+
+  it('fechar antes do fim, ou sem registro, perde a sessão', () => {
+    expect(strictReopenForfeits(new Date('2026-12-02T10:24:59Z'), endsAt)).toBe(true);
+    expect(strictReopenForfeits(null, endsAt)).toBe(true);
   });
 });

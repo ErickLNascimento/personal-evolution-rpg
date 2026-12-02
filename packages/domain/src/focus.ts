@@ -310,6 +310,17 @@ export function strictLeaveForfeits(leftAt: Date, returnedAt: Date, endsAt?: Dat
   return (returnedAt.getTime() - leftAt.getTime()) / 1000 > FOCUS_STRICT_GRACE_SECONDS;
 }
 
+/**
+ * O app abriu com uma sessão estrita ainda em andamento no servidor, iniciada antes (o app foi
+ * fechado). `lastSeenAt` é a última vez que o aparelho viu a sessão travada (ida para segundo plano
+ * ou fim do prazo com o app aberto). Só não perde se isso foi do fim do prazo em diante: aí o tempo
+ * foi cumprido e só faltou o servidor confirmar (por exemplo, sem internet). Sem registro, perde.
+ */
+export function strictReopenForfeits(lastSeenAt: Date | null, endsAt: Date): boolean {
+  if (!lastSeenAt) return true;
+  return lastSeenAt.getTime() < endsAt.getTime();
+}
+
 const FINISH_RETRY_LIMIT = 3;
 const FINISH_RETRY_DEFAULT_MS = 5000;
 const FINISH_RETRY_MAX_SECONDS = 50 * 60;

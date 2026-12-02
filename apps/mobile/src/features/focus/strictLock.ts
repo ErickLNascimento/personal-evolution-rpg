@@ -1,7 +1,7 @@
 import { router, usePathname } from 'expo-router';
 import { useEffect, useSyncExternalStore } from 'react';
 import { Alert, AppState } from 'react-native';
-import { strictLeaveForfeits } from '@per/domain';
+import { strictLeaveForfeits, strictReopenForfeits } from '@per/domain';
 import { t } from '@/i18n';
 import { activeFocusSession, forfeitFocusSession } from './api';
 import { focusNotices } from './notifications';
@@ -16,6 +16,33 @@ let lockedEndsAt: Date | undefined;
 let forfeits = 0;
 /** Sessões iniciadas desde que o app abriu: a checagem de abertura não as encerra. */
 const startedHere = new Set<string>();
+
+/**
+ * Última vez que o aparelho viu a sessão estrita travada (ida para segundo plano ou fim do prazo com
+ * o app aberto). Fica salva para a checagem de abertura saber se o app foi fechado depois do prazo.
+ */
+const SEEN_KEY = 'strict-seen:';
+/**
+ * Sessões cujo registro pode ser gravado: iniciadas nesta execução ou aprovadas pela checagem de
+ * abertura. Uma sessão de antes do app abrir só grava depois da checagem, senão gravar "visto agora"
+ * (depois do prazo) salvaria uma sessão abandonada no meio.
+ */
+const trusted = new Set<string>();
+
+function rememberSeen(id: string, at: Date) {
+  if (!trusted.has(id)) return;
+  globalThis.localStorage?.setItem(SEEN_KEY + id, at.toISOString());
+}
+
+function lastSeen(id: string): Date | null {
+  const raw = globalThis.localStorage?.getItem(SEEN_KEY + id);
+  const at = raw ? new Date(raw) : null;
+  return at && Number.isFinite(at.getTime()) ? at : null;
+}
+
+function forgetSeen(id: string) {
+  globalThis.localStorage?.removeItem(SEEN_KEY + id);
+}
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -56,11 +83,14 @@ export function useLostSession(): string | null {
 
 export function markStrictStarted(id: string) {
   startedHere.add(id);
+  trusted.add(id);
 }
 
 export function setStrictLock(id: string | null, endsAt?: Date) {
   lockedEndsAt = endsAt;
   if (lockedId === id) return;
+  // A sessão travada terminou (concluída ou perdida): o registro de quando foi vista não serve mais.
+  if (lockedId && id === null) forgetSeen(lockedId);
   lockedId = id;
   emit();
 }
@@ -103,7 +133,8 @@ export function useStrictFocusGuard(enabled: boolean, userId: string | null) {
     if (!enabled) return setStrictLock(null);
     let active = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    // Sessão estrita já rodando ao abrir o app: o app foi fechado, então ela é perdida.
+    // Sessão estrita já rodando ao abrir o app: o app foi fechado, então ela é perdida, a não ser
+    // que ele tenha sido fechado depois do prazo (o tempo foi cumprido; a tela de foco conclui).
     // Sem resposta, tenta de novo: abrir sem internet não pode salvar a sessão.
     const check = async () => {
       const r = await activeFocusSession();
@@ -113,7 +144,14 @@ export function useStrictFocusGuard(enabled: boolean, userId: string | null) {
         return;
       }
       const session = r.data.session;
-      if (session?.strict && !startedHere.has(session.id)) void strictForfeit.forfeit(session.id);
+      if (!session?.strict || startedHere.has(session.id)) return;
+      const endsAt = new Date(Date.parse(session.startedAt) + session.plannedSeconds * 1000);
+      if (strictReopenForfeits(lastSeen(session.id), endsAt)) {
+        forgetSeen(session.id);
+        void strictForfeit.forfeit(session.id);
+      } else {
+        trusted.add(session.id);
+      }
     };
     void check();
     return () => {
@@ -127,7 +165,10 @@ export function useStrictFocusGuard(enabled: boolean, userId: string | null) {
     let leftAt: Date | null = null;
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'background') {
-        if (lockedId) leftAt = new Date();
+        if (lockedId) {
+          leftAt = new Date();
+          rememberSeen(lockedId, leftAt);
+        }
       } else if (state === 'active' && leftAt) {
         const left = leftAt;
         leftAt = null;
@@ -138,6 +179,21 @@ export function useStrictFocusGuard(enabled: boolean, userId: string | null) {
     });
     return () => subscription.remove();
   }, [enabled]);
+
+  // Fim do prazo com o app aberto e a sessão travada: registra, para que fechar o app antes de o
+  // servidor confirmar a conclusão (por exemplo, sem internet) não perca a sessão cumprida.
+  useEffect(() => {
+    const endsAt = lockedEndsAt;
+    if (!enabled || !locked || !endsAt) return;
+    const mark = () => {
+      if (AppState.currentState === 'active' && lockedId === locked) rememberSeen(locked, new Date());
+    };
+    // Só o timer disparando com o app aberto prova que o prazo passou com a sessão travada.
+    const wait = endsAt.getTime() - Date.now();
+    if (wait <= 0) return;
+    const timer = setTimeout(mark, wait + 250);
+    return () => clearTimeout(timer);
+  }, [enabled, locked]);
 
   useEffect(() => {
     if (locked && pathname !== '/focus') router.replace('/focus');

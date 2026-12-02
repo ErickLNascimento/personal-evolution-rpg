@@ -117,6 +117,16 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       },
     }, {
       kind: 'fix',
+      icon: 'lock-closed-outline',
+      title: 'Foco estrito',
+      text: 'Uma sessão estrita já cumprida não é mais perdida se o app fechar antes de confirmar a conclusão.',
+      flag: 'feature_focus_strict',
+      en: {
+        title: 'Strict focus',
+        text: 'A strict session you already finished is no longer lost if the app closes before saving it.',
+      },
+    }, {
+      kind: 'fix',
       icon: 'flash-outline',
       title: 'Duelo de foco',
       text: 'O amigo do duelo da semana passada já pode ser desafiado de novo nesta semana.',
