@@ -45,7 +45,6 @@ import {
 } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Chips } from '@/components/Chips';
 import { Button, FormMessage } from '@/components/Form';
 import { HeroAvatar } from '@/components/hero/HeroAvatar';
 import { PathTree } from '@/components/hero/PathTree';
@@ -71,6 +70,10 @@ import { colors, MIN_TOUCH, radius, spacing, typography } from '@/theme/tokens';
 
 /** Na arte nova, o capuz destes kits cobre parte do cabelo. */
 const HOODED_KITS: ReadonlySet<string> = new Set(['ladino', 'necromante']);
+const STONE = '#221F2D';
+const STONE_DARK = '#16141F';
+const STONE_BORDER = '#3C374C';
+const GOLD_LIGHT = '#F5D57A';
 
 const SLOT_KEY: Record<HeroSlot, keyof Omit<HeroLook, 'heroClass' | 'form' | 'kit' | 'tier' | 'race'>> = {
   skin: 'skin',
@@ -114,9 +117,9 @@ function HeroEditor({ initial, level }: { initial: HeroLook; level: number }) {
   const raceChanged = race !== initialRace;
   const dirty = JSON.stringify(look) !== JSON.stringify(initial) || titleChanged || raceChanged;
 
-  // Cada escolha faz o herói comemorar no pedestal.
+  // Cada escolha faz o herói comemorar no altar do Relicário.
   const [cheer, setCheer] = useState(0);
-  // Peças liberadas desde a última visita: selo "Novo" até sair do vestiário.
+  // Peças liberadas desde a última visita: selo "Novo" até sair do Relicário.
   const userId = profile?.id ?? null;
   const [fresh] = useState(() => {
     const items = userId ? newHeroItems(level, seenWardrobeLevel(userId)) : [];
@@ -130,7 +133,7 @@ function HeroEditor({ initial, level }: { initial: HeroLook; level: number }) {
     };
   }, [userId, level]);
   const freshIn = (slots: HeroSlot[]) => slots.some((sl) => (fresh.get(sl)?.size ?? 0) > 0);
-  // Peça bloqueada vista no pedestal (não vai para o rascunho nem é salva).
+  // Peça bloqueada vista no altar (não vai para o rascunho nem é salva).
   const [preview, setPreview] = useState<{ slot: HeroSlot; item: HeroItem } | null>(null);
   const { width } = useWindowDimensions();
   const pager = useRef<Animated.ScrollView>(null);
@@ -143,7 +146,7 @@ function HeroEditor({ initial, level }: { initial: HeroLook; level: number }) {
     { key: 'hero', icon: 'person', label: t('heroScreen.tabHero') },
     {
       key: 'look',
-      icon: 'color-palette',
+      icon: 'sparkles',
       label: t('heroScreen.tabLook'),
       fresh: freshIn(['skin', 'eyes', 'hair', 'hairColor']),
     },
@@ -177,6 +180,15 @@ function HeroEditor({ initial, level }: { initial: HeroLook; level: number }) {
     setPreview(null);
     setLook((l) => ({ ...l, ...next }));
     setCheer((c) => c + 1);
+  }
+
+  function resetDraft() {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setPreview(null);
+    setLook(initial);
+    setRace(initialRace);
+    setTitle(initialTitle);
+    setError(null);
   }
 
   function showPreview(slot: HeroSlot, item: HeroItem) {
@@ -225,65 +237,127 @@ function HeroEditor({ initial, level }: { initial: HeroLook; level: number }) {
   );
 
   const pages = [
-    // Herói: forma e raça
+    // Linhagem: forma corporal e ancestralidade com prévia visual lado a lado
     <Fragment key="hero">
-      <Ornament>{t('heroScreen.character')}</Ornament>
-      <View style={styles.forms}>
-        {HERO_FORMS.map((f: HeroForm) => {
-          const active = look.form === f;
-          return (
-            <Pressable
-              key={f}
-              onPress={() => choose({ form: f })}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: active }}
-              accessibilityLabel={formLabel(f, locale)}
-              style={({ pressed }) => [
-                styles.formCard,
-                active && styles.formActive,
-                pressed && styles.pressed,
-              ]}
-            >
-              <HeroAvatar hero={{ ...look, race, form: f, aura: 'nenhuma' }} size={52} />
-              <Text style={typography.body}>{formLabel(f, locale)}</Text>
-            </Pressable>
-          );
-        })}
+      <View style={styles.reliquaryPanel}>
+        <Ornament>{t('heroScreen.character')}</Ornament>
+        <View style={styles.forms}>
+          {HERO_FORMS.map((f: HeroForm) => {
+            const active = look.form === f;
+            return (
+              <Pressable
+                key={f}
+                onPress={() => choose({ form: f })}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={formLabel(f, locale)}
+                style={({ pressed }) => [
+                  styles.formCard,
+                  active && styles.formActive,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <View style={[styles.formAvatarFrame, active && styles.formAvatarFrameActive]}>
+                  <HeroAvatar hero={{ ...look, race, form: f, aura: 'nenhuma' }} size={48} />
+                </View>
+                <View style={styles.flex}>
+                  <Text style={[styles.cardName, active && styles.cardNameActive]}>
+                    {formLabel(f, locale)}
+                  </Text>
+                </View>
+                {active && <Ionicons name="checkmark-circle" size={18} color={GOLD} />}
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
-      <Ornament>{t('heroScreen.race')}</Ornament>
-      <Chips
-        options={RACES.map((r) => ({ value: r, label: raceLabel(r, look.form, locale) }))}
-        selected={[race]}
-        onToggle={(r) => {
-          void Haptics.selectionAsync();
-          setRace(r);
-          setCheer((c) => c + 1);
-        }}
-      />
-      <Text style={typography.caption}>
-        {raceDescription(race, locale)} {t('heroScreen.raceHint')}
-      </Text>
+
+      <View style={styles.reliquaryPanel}>
+        <Ornament>{t('heroScreen.race')}</Ornament>
+        <View style={styles.raceGrid}>
+          {RACES.map((r) => {
+            const active = race === r;
+            const label = raceLabel(r, look.form, locale);
+            return (
+              <Pressable
+                key={r}
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  setRace(r);
+                  setCheer((c) => c + 1);
+                }}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={`${label}. ${raceDescription(r, locale)}`}
+                style={({ pressed }) => [
+                  styles.raceCard,
+                  active && styles.raceCardActive,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <HeroAvatar hero={{ ...look, race: r, aura: 'nenhuma' }} size={42} />
+                <Text style={[styles.raceTitle, active && styles.cardNameActive]} numberOfLines={1}>
+                  {label}
+                </Text>
+                {active && (
+                  <View style={styles.raceCheck}>
+                    <Ionicons name="checkmark" size={10} color={STONE_DARK} />
+                  </View>
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+        <View style={styles.lorePlaque}>
+          <Ionicons name="book-outline" size={15} color={GOLD} />
+          <Text style={styles.loreText}>
+            {raceDescription(race, locale)} {t('heroScreen.raceHint')}
+          </Text>
+        </View>
+      </View>
     </Fragment>,
-    // Visual: pele, olhos e cabelo
+
+    // Feições: pele, olhos e cabelo
     <Fragment key="look">
       {(['skin', 'eyes', 'hair'] as HeroSlot[]).map(slotPicker)}
       {hooded && (
-        <Text style={[typography.caption, styles.center]}>{t('heroScreen.hoodCoversHair')}</Text>
+        <View style={styles.lorePlaque}>
+          <Ionicons name="information-circle-outline" size={15} color={GOLD} />
+          <Text style={styles.loreText}>{t('heroScreen.hoodCoversHair')}</Text>
+        </View>
       )}
       {slotPicker('hairColor')}
     </Fragment>,
-    // Equipamento: roupa, acessório e aura
+
+    // Panóplia: visual oficial da classe, roupa, acessório e aura
     <Fragment key="gear">
       {officialLookOn && (
-        <>
-          <Button
-            title={t(officialInUse ? 'heroScreen.officialLookInUse' : 'heroScreen.useOfficialLook')}
-            onPress={() => choose(applyOfficialLook(look))}
-            variant="secondary"
-            disabled={officialInUse}
-          />
-          <Text style={[typography.caption, styles.center]}>{t('heroScreen.officialLookHint')}</Text>
-        </>
+        <Pressable
+          onPress={() => !officialInUse && choose(applyOfficialLook(look))}
+          disabled={officialInUse}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: officialInUse }}
+          style={({ pressed }) => [
+            styles.panoplyBanner,
+            officialInUse && styles.panoplyBannerActive,
+            pressed && !officialInUse && styles.pressed,
+          ]}
+        >
+          <View style={styles.panoplyIconBox}>
+            <Ionicons
+              name={officialInUse ? 'shield-checkmark' : 'shirt-outline'}
+              size={20}
+              color={officialInUse ? GOLD_LIGHT : GOLD}
+            />
+          </View>
+          <View style={styles.flex}>
+            <Text style={styles.panoplyTitle}>
+              {t(officialInUse ? 'heroScreen.officialLookInUse' : 'heroScreen.useOfficialLook')}
+            </Text>
+            <Text style={typography.caption}>{t('heroScreen.officialLookHint')}</Text>
+          </View>
+          {!officialInUse && <Ionicons name="chevron-forward" size={18} color={GOLD} />}
+        </Pressable>
       )}
       {(['outfit', 'accessory', 'aura'] as HeroSlot[]).map(slotPicker)}
       <Button
@@ -292,7 +366,8 @@ function HeroEditor({ initial, level }: { initial: HeroLook; level: number }) {
         variant="secondary"
       />
     </Fragment>,
-    // Título
+
+    // Insígnia (Títulos)
     <TitlePicker
       key="title"
       value={title}
@@ -305,30 +380,35 @@ function HeroEditor({ initial, level }: { initial: HeroLook; level: number }) {
         setCheer((c) => c + 1);
       }}
     />,
+
     // Caminho
     <Fragment key="path">
-      <Ornament>{t('heroScreen.path')}</Ornament>
-      {heroPath?.path ? (
-        <>
-          <Text style={[typography.heading, styles.center]}>{pathLabel(heroPath.path, locale)}</Text>
-          <PathTree state={{ ...heroPath, path: heroPath.path }} form={look.form} />
-        </>
-      ) : (
-        <Text style={typography.body}>{t('heroScreen.noPathYet')}</Text>
-      )}
-      <Button
-        title={heroPath?.path ? t('heroScreen.changePath') : t('heroScreen.choosePath')}
-        onPress={() => router.push('/path')}
-        variant="secondary"
-      />
+      <View style={styles.reliquaryPanel}>
+        <Ornament>{t('heroScreen.path')}</Ornament>
+        {heroPath?.path ? (
+          <>
+            <Text style={[typography.heading, styles.center]}>{pathLabel(heroPath.path, locale)}</Text>
+            <PathTree state={{ ...heroPath, path: heroPath.path }} form={look.form} />
+          </>
+        ) : (
+          <Text style={typography.body}>{t('heroScreen.noPathYet')}</Text>
+        )}
+        <Button
+          title={heroPath?.path ? t('heroScreen.changePath') : t('heroScreen.choosePath')}
+          onPress={() => router.push('/path')}
+          variant="secondary"
+        />
+      </View>
     </Fragment>,
   ];
 
   return (
     <View style={styles.screen}>
-      {/* Herói fixo no topo: cada escolha aparece nele na hora. */}
+      {/* Altar do Relicário fixo no topo: cada escolha reflete no herói na hora. */}
       <WardrobeStage
         hero={{ ...look, race, ...(preview ? { [SLOT_KEY[preview.slot]]: preview.item.id } : {}) }}
+        dirty={dirty}
+        onReset={resetDraft}
         notice={
           preview && (
             <PreviewNotice
@@ -367,7 +447,7 @@ function HeroEditor({ initial, level }: { initial: HeroLook; level: number }) {
 
       <WardrobeTabs tabs={tabs} index={tab} progress={progress} width={width} onSelect={selectTab} />
 
-      {/* Páginas lado a lado: deslizar troca de aba, e o marcador acompanha o dedo. */}
+      {/* Páginas lado a lado: deslizar troca de aba, e a cápsula acompanha o dedo. */}
       <Animated.ScrollView
         ref={pager}
         horizontal
@@ -390,12 +470,23 @@ function HeroEditor({ initial, level }: { initial: HeroLook; level: number }) {
         ))}
       </Animated.ScrollView>
 
-      {/* Salvar sempre à mão, sem precisar rolar até o fim. */}
-      <SafeAreaView edges={['bottom']} style={styles.footer}>
+      {/* Rodapé cerimonial sempre à mão para selar as escolhas no Relicário. */}
+      <SafeAreaView edges={['bottom']} style={[styles.footer, dirty && styles.footerDirty]}>
         <FormMessage text={error} />
+        <View style={styles.footerStatusRow}>
+          <Ionicons
+            name={dirty ? 'sparkles' : 'shield-checkmark-outline'}
+            size={13}
+            color={dirty ? GOLD_LIGHT : colors.textSecondary}
+          />
+          <Text style={[styles.footerHint, dirty && styles.footerHintDirty]}>
+            {t(dirty ? 'heroScreen.unsavedHint' : 'heroScreen.savedHint')}
+          </Text>
+        </View>
         <Button
           title={dirty ? t('heroScreen.seal') : t('heroScreen.done')}
           onPress={dirty ? submit : () => router.back()}
+          variant={dirty ? 'primary' : 'secondary'}
           loading={saving}
         />
       </SafeAreaView>
@@ -403,7 +494,7 @@ function HeroEditor({ initial, level }: { initial: HeroLook; level: number }) {
   );
 }
 
-/** Títulos: os conquistados podem ser exibidos; os outros mostram como conquistar (secretos, só a pista). */
+/** Insígnias: títulos conquistados em placas de honra por raridade + códice de títulos a conquistar. */
 function TitlePicker({
   value,
   level,
@@ -423,10 +514,30 @@ function TitlePicker({
     (a, b) => RARITY_ORDER[titleInfo(b).rarity] - RARITY_ORDER[titleInfo(a).rarity],
   );
   const locked = TITLE_IDS.filter((id) => !hasTitle(id, level, earned));
+  const activeInfo = titleInfo(value);
+  const activeColor = RARITY_COLOR[activeInfo.rarity];
 
   return (
-    <View style={styles.slot}>
+    <View style={styles.reliquaryPanel}>
       <Ornament>{t('heroScreen.shownTitle')}</Ornament>
+
+      {/* Destaque da insígnia equipada */}
+      <View style={[styles.activeInsigniaCard, { borderColor: `${activeColor}88` }]}>
+        <View style={styles.insigniaTopRow}>
+          <View style={[styles.rarityPill, { backgroundColor: `${activeColor}22`, borderColor: `${activeColor}66` }]}>
+            <View style={[styles.dot, { backgroundColor: activeColor }]} />
+            <Text style={[styles.rarityTag, { color: activeColor }]}>
+              {rarityLabel(activeInfo.rarity, locale).toUpperCase()}
+            </Text>
+          </View>
+          <Ionicons name="ribbon" size={16} color={activeColor} />
+        </View>
+        <Text style={[styles.activeInsigniaName, { color: activeColor }]}>
+          {titleName(value, form, locale)}
+        </Text>
+        <Text style={typography.caption}>{titleDescription(value, locale)}</Text>
+      </View>
+
       <View style={styles.options}>
         {mine.map((id) => {
           const info = titleInfo(id);
@@ -441,14 +552,14 @@ function TitlePicker({
               accessibilityLabel={`${titleName(id, form, locale)}, ${rarityLabel(info.rarity, locale)}. ${titleDescription(id, locale)}`}
               style={({ pressed }) => [
                 styles.chip,
-                { borderColor: active ? color : colors.border },
-                active && styles.titleActive,
+                { borderColor: active ? color : STONE_BORDER },
+                active && { backgroundColor: `${color}1C`, borderWidth: 2 },
                 pressed && styles.pressed,
               ]}
             >
               <View style={styles.chipRow}>
                 <View style={[styles.dot, { backgroundColor: color }]} />
-                <Text style={[styles.chipText, active && { color: colors.text }]}>
+                <Text style={[styles.chipText, active && { color: colors.text, fontWeight: '700' }]}>
                   {titleName(id, form, locale)}
                 </Text>
               </View>
@@ -456,7 +567,6 @@ function TitlePicker({
           );
         })}
       </View>
-      <Text style={typography.caption}>{titleDescription(value, locale)}</Text>
 
       <Pressable
         onPress={() => setShowLocked((v) => !v)}
@@ -466,16 +576,18 @@ function TitlePicker({
         <Ionicons
           name={showLocked ? 'chevron-up' : 'chevron-down'}
           size={14}
-          color={colors.textSecondary}
+          color={GOLD}
         />
-        <Text style={typography.caption}>
+        <Text style={styles.lockedToggleText}>
           {t(showLocked ? 'heroScreen.hideLocked' : 'heroScreen.showLocked', { count: locked.length })}
         </Text>
       </Pressable>
+
       {showLocked &&
         locked.map((id) => {
           const info = titleInfo(id);
           const secret = info.kind === 'secret';
+          const rColor = RARITY_COLOR[info.rarity];
           return (
             <View
               key={id}
@@ -487,20 +599,24 @@ function TitlePicker({
                   : `${titleName(id, form, locale)}: ${titleDescription(id, locale)}`
               }
             >
-              <Ionicons
-                name={secret ? 'help-circle' : 'lock-closed'}
-                size={16}
-                color={RARITY_COLOR[info.rarity]}
-              />
+              <View style={[styles.lockedIconCircle, { borderColor: `${rColor}55` }]}>
+                <Ionicons
+                  name={secret ? 'help' : 'lock-closed'}
+                  size={13}
+                  color={rColor}
+                />
+              </View>
               <View style={styles.flex}>
-                <Text style={typography.body}>{secret ? '???' : titleName(id, form, locale)}</Text>
+                <Text style={styles.lockedTitleName}>
+                  {secret ? '???' : titleName(id, form, locale)}
+                </Text>
                 <Text style={typography.caption}>
                   {secret
                     ? t('heroScreen.hint', { hint: titleHint(id, locale) ?? '' })
                     : titleDescription(id, locale)}
                 </Text>
               </View>
-              <Text style={[styles.rarityTag, { color: RARITY_COLOR[info.rarity] }]}>
+              <Text style={[styles.rarityTag, { color: rColor }]}>
                 {rarityLabel(info.rarity, locale)}
               </Text>
             </View>
@@ -513,47 +629,22 @@ function TitlePicker({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  page: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xl },
-  center: { textAlign: 'center' },
-  formActive: { borderColor: GOLD, backgroundColor: '#3A2F1E' },
-  stage: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.md,
-    padding: spacing.sm,
-    borderRadius: radius.lg,
-    borderWidth: 2,
-    backgroundColor: colors.surface,
-  },
-  portrait: { width: 120, alignItems: 'center' },
-  stageInfo: { flex: 1, gap: 2 },
-  footer: {
-    gap: spacing.sm,
+  page: {
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    backgroundColor: colors.background,
+    paddingTop: spacing.md,
+    gap: spacing.md,
+    paddingBottom: spacing.xl,
   },
-  title: { fontSize: 13, fontWeight: '800', letterSpacing: 1.4 },
+  center: { textAlign: 'center' },
+  reliquaryPanel: {
+    gap: spacing.sm + 2,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: STONE_BORDER,
+    backgroundColor: STONE_DARK,
+  },
   forms: { flexDirection: 'row', gap: spacing.sm },
-  titleActive: { borderWidth: 3 },
-  lockedToggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    minHeight: MIN_TOUCH,
-  },
-  lockedTitle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.xs,
-  },
-  rarityTag: { fontSize: 11, fontWeight: '800' },
   formCard: {
     flex: 1,
     flexDirection: 'row',
@@ -562,45 +653,178 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
     borderRadius: radius.md,
     borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: STONE_BORDER,
+    backgroundColor: STONE,
   },
-  slot: { gap: spacing.sm },
-  options: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  swatch: {
-    width: MIN_TOUCH,
-    height: MIN_TOUCH,
+  formActive: { borderColor: GOLD, backgroundColor: '#342A1A' },
+  formAvatarFrame: {
+    width: 54,
+    height: 60,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    backgroundColor: STONE_DARK,
+    borderWidth: 1,
+    borderColor: STONE_BORDER,
+    overflow: 'hidden',
+  },
+  formAvatarFrameActive: { borderColor: `${GOLD}88` },
+  cardName: { fontSize: 15, fontWeight: '700', color: colors.textSecondary },
+  cardNameActive: { color: GOLD_LIGHT },
+  raceGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  raceCard: {
+    width: '31%',
+    flexGrow: 1,
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.xs,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderColor: STONE_BORDER,
+    backgroundColor: STONE,
+  },
+  raceCardActive: {
+    borderColor: GOLD,
+    backgroundColor: '#342A1A',
+  },
+  raceTitle: { fontSize: 12, fontWeight: '700', color: colors.textSecondary, textAlign: 'center' },
+  raceCheck: {
+    position: 'absolute',
+    top: 5,
+    right: 5,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: GOLD,
+  },
+  lorePlaque: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: `${GOLD}33`,
+    backgroundColor: '#1E1A26',
+  },
+  loreText: { ...typography.caption, flex: 1, color: colors.textSecondary },
+  panoplyBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm + 2,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
+    borderColor: `${GOLD}88`,
+    backgroundColor: '#251E15',
+  },
+  panoplyBannerActive: {
+    borderColor: GOLD,
+    backgroundColor: '#1F1B2B',
+  },
+  panoplyIconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(217, 164, 65, 0.14)',
+    borderWidth: 1,
+    borderColor: `${GOLD}55`,
+  },
+  panoplyTitle: { fontSize: 15, fontWeight: '700', color: GOLD_LIGHT },
+  footer: {
+    gap: 6,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: STONE_BORDER,
+    backgroundColor: STONE_DARK,
+  },
+  footerDirty: {
+    borderTopColor: `${GOLD}88`,
+  },
+  footerStatusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  footerHint: { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
+  footerHintDirty: { color: GOLD_LIGHT },
+  activeInsigniaCard: {
+    gap: 4,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    backgroundColor: STONE,
+  },
+  insigniaTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  rarityPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
     borderRadius: radius.pill,
-    borderWidth: 2,
-    borderColor: colors.border,
+    borderWidth: 1,
   },
+  activeInsigniaName: { fontSize: 17, fontWeight: '800', letterSpacing: 0.4 },
+  options: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: {
-    minHeight: MIN_TOUCH,
+    minHeight: MIN_TOUCH - 4,
     paddingHorizontal: spacing.md,
     borderRadius: radius.pill,
     borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: STONE_BORDER,
+    backgroundColor: STONE,
     justifyContent: 'center',
   },
   chipRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  dot: { width: 12, height: 12, borderRadius: 6 },
-  chipText: { fontSize: 14, fontWeight: '600', color: colors.textSecondary },
-  chipTextActive: { color: colors.text },
-  active: { borderColor: colors.primary, borderWidth: 3 },
-  locked: { opacity: 0.45 },
+  dot: { width: 9, height: 9, borderRadius: 4.5 },
+  chipText: { fontSize: 13, fontWeight: '600', color: colors.textSecondary },
   pressed: { opacity: 0.8 },
-  lockBadge: {
-    position: 'absolute',
-    right: -6,
-    top: -6,
+  lockedToggle: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 1,
-    paddingHorizontal: 4,
-    paddingVertical: 1,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceRaised,
+    gap: spacing.xs,
+    minHeight: MIN_TOUCH - 4,
+    marginTop: spacing.xs,
   },
-  lockText: { fontSize: 10, fontWeight: '800', color: colors.text },
+  lockedToggleText: { fontSize: 13, fontWeight: '700', color: GOLD },
+  lockedTitle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: STONE_BORDER,
+    backgroundColor: STONE,
+  },
+  lockedIconCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: STONE_DARK,
+  },
+  lockedTitleName: { fontSize: 14, fontWeight: '700', color: colors.text },
+  rarityTag: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
 });

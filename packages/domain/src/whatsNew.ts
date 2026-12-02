@@ -35,6 +35,22 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: 47,
+    date: '2026-12-01',
+    items: [{
+      icon: 'sparkles-outline',
+      title: 'Relicário do Herói',
+      text: 'O lugar onde o herói muda de aparência virou o Relicário do Herói, com altar rúnico, poses de inspeção, vitrines de relíquias e placas de insígnia.',
+      summary: 'Novo Relicário do Herói com altar rúnico, poses no pedestal e vitrines de relíquias.',
+      route: '/hero',
+      en: {
+        title: "Hero's Reliquary",
+        text: "Your hero's customization hall is now the Hero's Reliquary, featuring a runic altar, stance controls, relic showcases and insignia plaques.",
+        summary: "New Hero's Reliquary with a runic altar, stance controls and relic showcases.",
+      },
+    }],
+  },
+  {
     version: 46,
     date: '2026-12-01',
     items: [{
