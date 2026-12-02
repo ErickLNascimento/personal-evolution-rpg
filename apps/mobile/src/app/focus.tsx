@@ -49,6 +49,7 @@ import Animated, {
   useAnimatedStyle,
   useFrameCallback,
   useSharedValue,
+  type SharedValue,
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
@@ -77,6 +78,8 @@ import { focusNotices } from '@/features/focus/notifications';
 import { reportFocusSession } from '@/features/focus/useLiveActivity';
 import { FOCUS_SHEETS } from '@/features/focus/scenes';
 import { AmbientLayer } from '@/features/focus/AmbientLayer';
+import type { AmbientScene } from '@/features/focus/ambient';
+import { heroEncounterOffset } from '@/features/focus/fauna';
 import { readMemory, saveMemory } from '@/features/focus/pomodoroMemory';
 import { useFocusWidgetSync } from '@/features/widgets/useFocusWidgetSync';
 import {
@@ -875,6 +878,18 @@ function WorldScene({
     ? Math.max(windowWidth / 192, windowHeight / 170) / 2
     : 1;
   const zoom = expanded ? sceneZoom * 0.7 : 1;
+  const reducedMotion = useReducedMotion();
+  // Relógio de quadros único: cenário, atmosfera, fauna e o herói nos encontros usam o mesmo.
+  const time = useSharedValue(0);
+  useFrameCallback((info) => {
+    'worklet';
+    time.set(info.timeSinceFirstFrame);
+  });
+  // Encontros (slime): só durante o foco, com o mundo vivo ligado e sem "reduzir movimento".
+  const encounters = transitions && active && !camping && !reducedMotion;
+  const encounterScene: AmbientScene = camping ? 'camp' : landscape;
+  // px de tela por px nativo do cenário (~2 no cartão; a tela cheia amplia).
+  const pxPerNative = 2 * sceneZoom;
   const walk = useSharedValue(0);
   const entrance = useSharedValue(active ? 0 : 1);
   const cloudDrift = useSharedValue(0);
@@ -898,13 +913,19 @@ function WorldScene({
       false,
     );
   }, [cloudDrift]);
-  const heroMotion = useAnimatedStyle(() => ({
+  const heroMotion = useAnimatedStyle(() => {
+    const encounter = heroEncounterOffset(encounterScene, time.get(), encounters);
+    return {
     transform: [
-      { translateX: 0 },
-      { translateY: active ? -1 - Math.sin(walk.value * Math.PI * 2) * 1.25 : 0 },
+      { translateX: encounter.dx * pxPerNative },
+      {
+        translateY:
+          (active ? -1 - Math.sin(walk.value * Math.PI * 2) * 1.25 : 0) + encounter.dy * pxPerNative,
+      },
       { scale: active ? 1.01 + Math.sin(walk.value * Math.PI * 2) * 0.004 : 1 },
     ],
-  }));
+    };
+  });
   const heroEntrance = useAnimatedStyle(() => ({
     opacity: active ? entrance.value : 1,
     transform: [
@@ -948,6 +969,8 @@ function WorldScene({
         transitions={transitions}
         sinceChapterMs={sinceChapterMs}
         nextLandscape={nextLandscape}
+        time={time}
+        encounters={encounters}
       />
       {showMovingClouds ? (
         <View pointerEvents="none" style={styles.skyCloudLayer}>
@@ -1212,12 +1235,16 @@ function PixelScenicBackdrop({
   transitions,
   sinceChapterMs,
   nextLandscape,
+  time,
+  encounters,
 }: {
   camping: boolean;
   landscape: FocusJourneyLandscape;
   transitions: boolean;
   sinceChapterMs: number | null;
   nextLandscape: FocusJourneyLandscape | null;
+  time: SharedValue<number>;
+  encounters: boolean;
 }) {
   const scene: SceneKey = camping ? 'camp' : landscape;
   const reducedMotion = useReducedMotion();
@@ -1267,7 +1294,6 @@ function PixelScenicBackdrop({
   const img = shownImg;
   const [inSource, inMeta] = FOCUS_SHEETS[incoming?.scene ?? shown];
   const inImg = useSkiaImage(inSource);
-  const time = useSharedValue(0);
   const [container, setContainer] = useState({ width: 390, height: 340 });
 
   // A escala não é arredondada (3x cortaria as laterais em iPhones). O cenário sempre cobre a
@@ -1280,11 +1306,6 @@ function PixelScenicBackdrop({
   const top = (container.height - sceneHeight) / 2;
   const size = { width: sceneWidth, height: sceneHeight };
   const baseColor = SCENE_BASE_COLORS[shown] ?? '#17314C';
-
-  useFrameCallback((info) => {
-    'worklet';
-    time.set(info.timeSinceFirstFrame);
-  });
 
   // As nuvens embutidas nos sprites oscilavam; o céu fica fixo e só o gramado usa o ciclo lento.
   const groundX = useDerivedValue(
@@ -1397,6 +1418,7 @@ function PixelScenicBackdrop({
           height={size.height}
           opacity={incoming ? ambientFadeOut : 1}
           reduced={reducedMotion}
+          encounters={encounters}
         />
       ) : null}
       {transitions && incoming ? (
@@ -1411,6 +1433,7 @@ function PixelScenicBackdrop({
           height={size.height}
           opacity={progress}
           reduced={reducedMotion}
+          encounters={encounters}
         />
       ) : null}
     </View>

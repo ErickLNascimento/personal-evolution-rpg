@@ -12,11 +12,12 @@
 // Só import de tipo: o módulo roda sozinho no Node (testes) e no worklet.
 import type { AmbientScene } from './ambient';
 
-export type FaunaEvent = 'birds' | 'fish' | 'rabbit' | 'lizard' | 'hawk';
+export type FaunaEvent = 'birds' | 'fish' | 'rabbit' | 'lizard' | 'hawk' | 'slime';
 
 /** Linhas da fauna no atlas, logo depois das partículas (`gen_focus_ambient.py`). */
 export const FAUNA_ROWS = [
   'bird', 'fishR', 'fishL', 'splash', 'rabbitR', 'rabbitL', 'lizardR', 'lizardL', 'birdLight',
+  'slime', 'poof', 'slashR', 'slashL', 'coin',
 ] as const;
 export type FaunaSprite = (typeof FAUNA_ROWS)[number];
 
@@ -45,7 +46,20 @@ const DURATION_MS: Record<FaunaEvent, number> = {
   rabbit: 10_000,
   lizard: 7_000,
   hawk: Math.ceil(((Math.PI * 2) / HAWK_SPEED) * 1000),
+  slime: 6_600,
 };
+
+/**
+ * Encontros com o herói (fase 4): numa janela em quatro, durante o foco, um slime vem até o
+ * herói e é derrotado com um golpe (~1 a cada 6–7 min, ~1 por capítulo). Nunca no acampamento.
+ */
+export const ENCOUNTER_CHANCE = 0.25;
+/** Centro do herói e linha do chão (px nativos do cenário). */
+export const HERO_X = 96;
+const GROUND_Y = 156;
+const SLIME_STOP = 24; // distância do centro do herói onde o slime para
+const LUNGE_AT = 4.6; // s: o herói avança
+const HIT_AT = 4.9; // s: o golpe acerta
 
 export interface FaunaFrame {
   x: number;
@@ -71,13 +85,24 @@ export interface FaunaMoment {
   seed: number;
 }
 
-/** Qual evento está acontecendo no instante `tMs` (ou null). */
-export function faunaMomentAt(scene: AmbientScene, tMs: number): FaunaMoment | null {
+/**
+ * Qual evento está acontecendo no instante `tMs` (ou null).
+ * `encounters`: durante o foco, parte das janelas vira encontro com o herói.
+ */
+export function faunaMomentAt(
+  scene: AmbientScene,
+  tMs: number,
+  encounters = false,
+): FaunaMoment | null {
   'worklet';
-  const events = FOCUS_FAUNA[scene];
-  if (!events || events.length === 0 || tMs < 0) return null;
+  if (tMs < 0) return null;
   const slot = Math.floor(tMs / FAUNA_SLOT_MS);
-  const event = events[Math.floor(faunaRandom(slot, 501) * events.length) % events.length]!;
+  const events = FOCUS_FAUNA[scene];
+  const encounter = encounters && scene !== 'camp' && faunaRandom(slot, 505) < ENCOUNTER_CHANCE;
+  if (!encounter && (!events || events.length === 0)) return null;
+  const event: FaunaEvent = encounter
+    ? 'slime'
+    : events![Math.floor(faunaRandom(slot, 501) * events!.length) % events!.length]!;
   const start = slot * FAUNA_SLOT_MS + faunaRandom(slot, 502) * FAUNA_MAX_START_MS;
   const local = tMs - start;
   if (local < 0 || local >= DURATION_MS[event]) return null;
@@ -205,10 +230,77 @@ function lizard(m: FaunaMoment, i: number): FaunaFrame {
   return sprite(target + (edge - target) * p, y, left ? 'lizardL' : 'lizardR', runFrame);
 }
 
-/** Sprite `i` (0..FAUNA_MAX_SPRITES-1) da fauna do cenário no instante `tMs`. */
-export function faunaFrame(scene: AmbientScene, tMs: number, i: number): FaunaFrame {
+/**
+ * Mini-batalha: o slime vem pulando pela borda até perto do herói, quica provocando, o herói
+ * avança (heroEncounterOffset) e corta; o slime vira fumaça e sobe uma moedinha.
+ * Sprites: 0 = slime/fumaça, 1 = corte, 2 = moeda.
+ */
+function slime(m: FaunaMoment, i: number): FaunaFrame {
   'worklet';
-  const m = faunaMomentAt(scene, tMs);
+  const dir = m.side === 0 ? -1 : 1; // lado de onde vem o slime
+  const edge = HERO_X + dir * 102;
+  const stop = HERO_X + dir * SLIME_STOP;
+  const hops = 8;
+  const travel = 4;
+  if (i === 0) {
+    if (m.u < travel) {
+      const hop = travel / hops;
+      const k = Math.floor(m.u / hop);
+      const p = (m.u - k * hop) / hop;
+      const x = edge + ((stop - edge) * (k + p)) / hops;
+      const frame = p < 0.2 ? 1 : p < 0.75 ? 2 : 3;
+      return sprite(x, GROUND_Y - Math.sin(p * Math.PI) * 4, 'slime', frame);
+    }
+    if (m.u < HIT_AT) {
+      // provoca: quica parado
+      const frame = Math.floor((m.u - travel) * 8) % 2 === 0 ? 0 : 3;
+      return sprite(stop, GROUND_Y, 'slime', frame);
+    }
+    const u = m.u - HIT_AT;
+    if (u < 0.6) return sprite(stop, GROUND_Y - 2, 'poof', Math.min(3, Math.floor((u / 0.6) * 4)));
+    return HIDDEN;
+  }
+  if (i === 1) {
+    const u = m.u - (LUNGE_AT + 0.1);
+    if (u < 0 || u >= 0.4) return HIDDEN;
+    // Entre o herói e o slime: o herói é desenhado por cima do cenário e esconderia um corte mais perto.
+    return sprite(HERO_X + dir * 19, GROUND_Y - 6, dir > 0 ? 'slashR' : 'slashL', Math.min(3, Math.floor((u / 0.4) * 4)));
+  }
+  const u = m.u - (HIT_AT + 0.5);
+  if (u < 0 || u >= 1.2) return HIDDEN;
+  return sprite(stop, GROUND_Y - 4 - u * 10, 'coin', Math.floor(u * 8) % 4);
+}
+
+/**
+ * Quanto o herói se desloca no encontro (px nativos): avança na direção do slime, volta, e dá
+ * um pulinho de alegria depois de vencer. {0, 0} fora de um encontro.
+ */
+export function heroEncounterOffset(
+  scene: AmbientScene,
+  tMs: number,
+  encounters: boolean,
+): { dx: number; dy: number } {
+  'worklet';
+  const m = encounters ? faunaMomentAt(scene, tMs, true) : null;
+  if (!m || m.event !== 'slime') return { dx: 0, dy: 0 };
+  const dir = m.side === 0 ? -1 : 1;
+  let dx = 0;
+  if (m.u >= LUNGE_AT && m.u < HIT_AT) dx = dir * 4 * Math.sin(((m.u - LUNGE_AT) / (HIT_AT - LUNGE_AT)) * (Math.PI / 2));
+  else if (m.u >= HIT_AT && m.u < HIT_AT + 0.4) dx = dir * 4 * (1 - (m.u - HIT_AT) / 0.4);
+  const hop = m.u - (HIT_AT + 0.7);
+  const dy = hop >= 0 && hop < 0.4 ? -3 * Math.sin((hop / 0.4) * Math.PI) : 0;
+  return { dx, dy };
+}
+
+/** Sprite `i` (0..FAUNA_MAX_SPRITES-1) da fauna do cenário no instante `tMs`. */
+export function faunaFrame(
+  scene: AmbientScene,
+  tMs: number,
+  i: number,
+  encounters = false,
+): FaunaFrame {
+  'worklet';
+  const m = faunaMomentAt(scene, tMs, encounters);
   if (!m) return HIDDEN;
   switch (m.event) {
     case 'birds':
@@ -219,6 +311,8 @@ export function faunaFrame(scene: AmbientScene, tMs: number, i: number): FaunaFr
       return fish(m, i);
     case 'rabbit':
       return rabbit(m, i);
+    case 'slime':
+      return slime(m, i);
     default:
       return lizard(m, i);
   }

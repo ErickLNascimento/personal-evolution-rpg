@@ -45,6 +45,7 @@ export function AmbientLayer({
   height,
   opacity,
   reduced,
+  encounters = false,
 }: {
   scene: AmbientScene;
   time: SharedValue<number>;
@@ -55,6 +56,8 @@ export function AmbientLayer({
   height: number;
   opacity: SharedValue<number> | number;
   reduced: boolean;
+  /** Durante o foco: inclui os encontros com o herói (slime). */
+  encounters?: boolean;
 }) {
   const image = useSkiaImage(ATLAS);
   const specs = FOCUS_AMBIENT[scene];
@@ -68,7 +71,7 @@ export function AmbientLayer({
   }, [specs, reduced]);
   const speedScale = reduced ? REDUCED_SPEED : 1;
   // Fauna: no máximo um evento por vez; nenhum com "reduzir movimento".
-  const faunaSlots = !reduced && FOCUS_FAUNA[scene] ? FAUNA_MAX_SPRITES : 0;
+  const faunaSlots = !reduced && (FOCUS_FAUNA[scene] || encounters) ? FAUNA_MAX_SPRITES : 0;
   const total = slots.length + faunaSlots;
 
   const particles = useDerivedValue(() => {
@@ -83,7 +86,7 @@ export function AmbientLayer({
       );
     }
     for (let i = 0; i < faunaSlots; i++) {
-      const f = faunaFrame(scene, t, i);
+      const f = faunaFrame(scene, t, i, encounters);
       out.push(
         f.row < 0
           ? { x: 0, y: 0, row: EMPTY_ROW, frame: 0 }

@@ -223,6 +223,47 @@ ORDER = ["bird", "fishR", "fishL", "splash", "rabbitR", "rabbitL", "lizardR", "l
 for name in ORDER:
     ROWS[name] = FAUNA[name]
 
+# --- Encontros com o herói (fase 4) --------------------------------------------------------
+# Slime azul (paleta bioluminescente): o verde sumia na grama; o azul contrasta com grama, areia e
+# neve. Contorno escuro; fumaça, corte e moeda dourada.
+SLIME = {"O": "#122438", "B": "#4A94A8", "H": "#B4E2C9", "E": "#0B1422"}
+POOF = {"W": "#E4DFAE", "L": "#C5D1B9", "D": "#91ADA5"}
+SLASH = {"W": "#E4DFAE", "L": "#C5D1B9"}
+COIN = {"G": "#EBC77E", "M": "#D7A45F", "D": "#91603C"}
+ENCOUNTER = {
+    "slime": [
+        # 0 hold: parado, achatado
+        grid([EMPTY, EMPTY, EMPTY, "..OOOO..", ".OBHBBO.", ".OEBBEO.", "OBBBBBBO", ".OOOOOO."], SLIME),
+        # 1 anticipation: estica para cima antes do pulo
+        grid([EMPTY, "...OO...", "..OHBO..", "..OBBO..", ".OEBBEO.", ".OBBBBO.", ".OBBBBO.", "..OOOO.."], SLIME),
+        # 2 no ar: redondo
+        grid([EMPTY, "..OOOO..", ".OBHBBO.", ".OEBBEO.", ".OBBBBO.", "..OOOO..", EMPTY, EMPTY], SLIME),
+        # 3 squash: pousa largo
+        grid([EMPTY, EMPTY, EMPTY, EMPTY, ".OOOOOO.", "OBHEBBEO", "OBBBBBBO", ".OOOOOO."], SLIME),
+    ],
+    "poof": [
+        grid([EMPTY, EMPTY, "...W....", "..WWW...", "...W....", EMPTY, EMPTY, EMPTY], POOF),
+        grid([EMPTY, "...L....", "..W.W...", ".L...L..", "..W.W...", "...L....", EMPTY, EMPTY], POOF),
+        grid(["...L....", ".L...L..", EMPTY, "L.....L.", EMPTY, ".L...L..", "...D....", EMPTY], POOF),
+        grid(["D.....D.", EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, "D.....D.", EMPTY], POOF),
+    ],
+    "slashR": [
+        grid([".....L..", "......L.", EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY], SLASH),
+        grid(["....W...", ".....W..", "......W.", "......W.", ".....W..", EMPTY, EMPTY, EMPTY], SLASH),
+        grid(["...LW...", "....LW..", ".....LW.", ".....LW.", "....LW..", "...LW...", EMPTY, EMPTY], SLASH),
+        grid([EMPTY, EMPTY, EMPTY, EMPTY, "....L...", "...L....", EMPTY, EMPTY], SLASH),
+    ],
+    "coin": [
+        grid([EMPTY, EMPTY, "...GG...", "..GMMD..", "..GMMD..", "...DD...", EMPTY, EMPTY], COIN),
+        grid([EMPTY, EMPTY, "...G....", "...GM...", "...GD...", "...D....", EMPTY, EMPTY], COIN),
+        grid([EMPTY, EMPTY, "...G....", "...M....", "...M....", "...D....", EMPTY, EMPTY], COIN),
+        grid([EMPTY, EMPTY, "....G...", "...MG...", "...DG...", "....D...", EMPTY, EMPTY], COIN),
+    ],
+}
+ENCOUNTER["slashL"] = mirror(ENCOUNTER["slashR"])
+for name in ("slime", "poof", "slashR", "slashL", "coin"):
+    ROWS[name] = ENCOUNTER[name]
+
 NAMES = list(ROWS)
 
 

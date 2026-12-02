@@ -24,7 +24,12 @@
     "rabbitL",
     "lizardR",
     "lizardL",
-    "birdLight"
+    "birdLight",
+    "slime",
+    "poof",
+    "slashR",
+    "slashL",
+    "coin"
   ],
-  "emptyRow": 22
+  "emptyRow": 27
 }

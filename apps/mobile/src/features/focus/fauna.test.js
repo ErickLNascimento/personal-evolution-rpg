@@ -88,3 +88,49 @@ test('o coelho senta e volta pelo mesmo lado', () => {
   assert.equal(sitting.frame === 0 || sitting.frame === 1, true);
   assert.ok(Math.abs(leaving.x - start.x) < Math.abs(sitting.x - start.x));
 });
+
+const { HERO_X, heroEncounterOffset } = require('./fauna.ts');
+
+test('encontros: ~1 a cada 6–7 min durante o foco, nunca no acampamento nem fora do foco', () => {
+  for (const scene of ['forest', 'snowTundra', 'lavaFields']) {
+    let count = 0;
+    let during = false;
+    for (let t = 0; t < 4 * HOUR; t += 200) {
+      const m = faunaMomentAt(scene, t, true);
+      const slime = Boolean(m && m.event === 'slime');
+      if (slime && !during) count++;
+      during = slime;
+      if (slime) assert.equal(faunaMomentAt(scene, t, false)?.event === 'slime', false);
+    }
+    assert.ok(count >= 24 && count <= 48, `${scene}: ${count} encontros em 4 h`);
+  }
+  for (let t = 0; t < HOUR; t += 500) {
+    assert.notEqual(faunaMomentAt('camp', t, true)?.event, 'slime');
+    assert.deepEqual(heroEncounterOffset('forest', t, false), { dx: 0, dy: 0 });
+  }
+});
+
+test('o slime vem da borda, para diante do herói, some em fumaça e o herói volta ao lugar', () => {
+  let t0 = null;
+  for (let t = 0; t < 4 * HOUR && t0 === null; t += 100) {
+    const m = faunaMomentAt('snowTundra', t, true);
+    if (m && m.event === 'slime' && m.u < 0.1) t0 = t;
+  }
+  assert.ok(t0 !== null);
+  const first = faunaFrame('snowTundra', t0, 0, true);
+  assert.ok(first.x <= 0 || first.x >= 192, `surgiu em x=${first.x}`);
+  const waiting = faunaFrame('snowTundra', t0 + 4300, 0, true);
+  assert.equal(Math.abs(waiting.x - HERO_X), 24);
+  assert.equal(FAUNA_ROWS[faunaFrame('snowTundra', t0 + 5000, 0, true).row], 'poof');
+  assert.equal(faunaFrame('snowTundra', t0 + 6000, 0, true).row, -1);
+  assert.equal(FAUNA_ROWS[faunaFrame('snowTundra', t0 + 5800, 2, true).row], 'coin');
+  const lunge = heroEncounterOffset('snowTundra', t0 + 4850, true);
+  assert.ok(Math.abs(lunge.dx) > 3 && Math.sign(lunge.dx) === Math.sign(waiting.x - HERO_X));
+  assert.deepEqual(heroEncounterOffset('snowTundra', t0 + 6500, true), { dx: 0, dy: 0 });
+  for (let t = t0; t < t0 + 6600; t += 50) {
+    for (let i = 0; i < FAUNA_MAX_SPRITES; i++) {
+      const f = faunaFrame('snowTundra', t, i, true);
+      if (f.row >= 0) assert.ok(!inside(AMBIENT_QUIET, f.x, f.y), 'atrás do relógio');
+    }
+  }
+});
