@@ -20,9 +20,19 @@ import {
   ambientParticle,
   type AmbientScene,
 } from './ambient';
-import { FAUNA_MAX_SPRITES, FAUNA_ROWS, FOCUS_FAUNA, faunaFrame } from './fauna';
+import {
+  ENCOUNTER_CELL,
+  ENCOUNTER_ROWS,
+  FAUNA_MAX_SPRITES,
+  FAUNA_ROWS,
+  FOCUS_FAUNA,
+  faunaFrame,
+} from './fauna';
 
 const ATLAS = require('../../../assets/sprites/focus/focus_ambient.png');
+/** Slime, fumaça, corte e moeda em 16 px (OpenToonz: tools/opentoonz/slime). */
+const ENCOUNTER_ATLAS = require('../../../assets/sprites/focus/focus_encounter.png');
+const ENCOUNTER_EMPTY_ROW = ENCOUNTER_ROWS.length;
 /** Linha vazia no fim do atlas: célula usada quando a partícula está escondida. */
 const EMPTY_ROW = AMBIENT_ROWS.length + FAUNA_ROWS.length;
 /** A fauna vem logo depois das partículas no atlas. */
@@ -63,6 +73,7 @@ export function AmbientLayer({
   fast?: boolean;
 }) {
   const image = useSkiaImage(ATLAS);
+  const encounterImage = useSkiaImage(ENCOUNTER_ATLAS);
   const specs = FOCUS_AMBIENT[scene];
   const slots = useMemo(() => {
     const out: { layer: number; index: number; row: number }[] = [];
@@ -77,9 +88,11 @@ export function AmbientLayer({
   const faunaSlots = !reduced && (FOCUS_FAUNA[scene] || encounters || fast) ? FAUNA_MAX_SPRITES : 0;
   const total = slots.length + faunaSlots;
 
+  type Sprite = { x: number; y: number; row: number; frame: number };
   const particles = useDerivedValue(() => {
     const t = time.get();
-    const out: { x: number; y: number; row: number; frame: number }[] = [];
+    const out: Sprite[] = [];
+    const big: Sprite[] = [];
     for (const slot of slots) {
       const p = ambientParticle(specs[slot.layer]!, slot.layer, slot.index, t, speedScale);
       out.push(
@@ -90,26 +103,47 @@ export function AmbientLayer({
     }
     for (let i = 0; i < faunaSlots; i++) {
       const f = faunaFrame(scene, t, i, encounters, fast);
+      const small = f.row >= 0 && !f.big;
+      const large = f.row >= 0 && f.big;
       out.push(
-        f.row < 0
-          ? { x: 0, y: 0, row: EMPTY_ROW, frame: 0 }
-          : { x: f.x, y: f.y, row: FAUNA_ROW0 + f.row, frame: f.frame },
+        small
+          ? { x: f.x, y: f.y, row: FAUNA_ROW0 + f.row, frame: f.frame }
+          : { x: 0, y: 0, row: EMPTY_ROW, frame: 0 },
+      );
+      big.push(
+        large
+          ? { x: f.x, y: f.y, row: f.row, frame: f.frame }
+          : { x: 0, y: 0, row: ENCOUNTER_EMPTY_ROW, frame: 0 },
       );
     }
-    return out;
+    return { out, big };
   });
   const sprites = useRectBuffer(total, (rect, i) => {
     'worklet';
-    const p = particles.value[i];
+    const p = particles.value.out[i];
     const row = p ? p.row : EMPTY_ROW;
     const col = p ? p.frame : 0;
     rect.setXYWH(col * AMBIENT_CELL, row * AMBIENT_CELL, AMBIENT_CELL, AMBIENT_CELL);
   });
   const transforms = useRSXformBuffer(total, (xform, i) => {
     'worklet';
-    const p = particles.value[i];
+    const p = particles.value.out[i];
     if (!p) return;
     xform.set(scale, 0, (p.x - AMBIENT_CELL / 2) * scale, (p.y - AMBIENT_CELL / 2) * scale);
+  });
+  // Encontros em 16 px: mesmas vagas da fauna, num segundo atlas.
+  const bigSprites = useRectBuffer(faunaSlots, (rect, i) => {
+    'worklet';
+    const p = particles.value.big[i];
+    const row = p ? p.row : ENCOUNTER_EMPTY_ROW;
+    const col = p ? p.frame : 0;
+    rect.setXYWH(col * ENCOUNTER_CELL, row * ENCOUNTER_CELL, ENCOUNTER_CELL, ENCOUNTER_CELL);
+  });
+  const bigTransforms = useRSXformBuffer(faunaSlots, (xform, i) => {
+    'worklet';
+    const p = particles.value.big[i];
+    if (!p) return;
+    xform.set(scale, 0, (p.x - ENCOUNTER_CELL / 2) * scale, (p.y - ENCOUNTER_CELL / 2) * scale);
   });
 
   if (!image || total === 0) return null;
@@ -117,6 +151,14 @@ export function AmbientLayer({
     <Canvas style={{ position: 'absolute', left, top, width, height }} pointerEvents="none">
       <Group opacity={opacity}>
         <Atlas image={image} sprites={sprites} transforms={transforms} sampling={SAMPLING} />
+        {encounterImage && faunaSlots > 0 ? (
+          <Atlas
+            image={encounterImage}
+            sprites={bigSprites}
+            transforms={bigTransforms}
+            sampling={SAMPLING}
+          />
+        ) : null}
       </Group>
     </Canvas>
   );

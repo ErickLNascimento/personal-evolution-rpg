@@ -89,7 +89,7 @@ test('o coelho senta e volta pelo mesmo lado', () => {
   assert.ok(Math.abs(leaving.x - start.x) < Math.abs(sitting.x - start.x));
 });
 
-const { HERO_X, heroEncounterOffset } = require('./fauna.ts');
+const { ENCOUNTER_ROWS, HERO_X, heroEncounterOffset } = require('./fauna.ts');
 
 test('encontros: ~1 a cada 6–7 min durante o foco, nunca no acampamento nem fora do foco', () => {
   for (const scene of ['forest', 'snowTundra', 'lavaFields']) {
@@ -120,10 +120,11 @@ test('o slime vem da borda, para diante do herói, some em fumaça e o herói vo
   const first = faunaFrame('snowTundra', t0, 0, true);
   assert.ok(first.x <= 0 || first.x >= 192, `surgiu em x=${first.x}`);
   const waiting = faunaFrame('snowTundra', t0 + 4300, 0, true);
-  assert.equal(Math.abs(waiting.x - HERO_X), 24);
-  assert.equal(FAUNA_ROWS[faunaFrame('snowTundra', t0 + 5000, 0, true).row], 'poof');
+  assert.equal(Math.abs(waiting.x - HERO_X), 26);
+  assert.equal(waiting.big, true);
+  assert.equal(ENCOUNTER_ROWS[faunaFrame('snowTundra', t0 + 5000, 0, true).row], 'poof');
   assert.equal(faunaFrame('snowTundra', t0 + 6000, 0, true).row, -1);
-  assert.equal(FAUNA_ROWS[faunaFrame('snowTundra', t0 + 5800, 2, true).row], 'coin');
+  assert.equal(ENCOUNTER_ROWS[faunaFrame('snowTundra', t0 + 5800, 2, true).row], 'coin');
   const lunge = heroEncounterOffset('snowTundra', t0 + 4850, true);
   assert.ok(Math.abs(lunge.dx) > 3 && Math.sign(lunge.dx) === Math.sign(waiting.x - HERO_X));
   assert.deepEqual(heroEncounterOffset('snowTundra', t0 + 6500, true), { dx: 0, dy: 0 });
@@ -164,4 +165,14 @@ test('modo de teste (dev_focus_fauna_fast): primeiro evento em segundos, sem mud
   // O horário normal não muda.
   assert.equal(faunaMomentAt('forest', 1000, true), faunaMomentAt('forest', 1000, true, false));
   assert.equal(faunaMomentAt('snowTundra', 5000, false), null);
+});
+
+test('o atlas de 16 px dos encontros (OpenToonz) tem as linhas na ordem do código', () => {
+  const { readFileSync } = require('node:fs');
+  const { dirname, join } = require('node:path');
+  const meta = JSON.parse(readFileSync(
+    join(dirname(require.resolve('./fauna.ts')), '../../../assets/sprites/focus/focus_encounter.json'), 'utf8'));
+  assert.deepEqual(meta.rows, [...ENCOUNTER_ROWS]);
+  assert.equal(meta.cell, 16);
+  assert.equal(meta.emptyRow, ENCOUNTER_ROWS.length);
 });

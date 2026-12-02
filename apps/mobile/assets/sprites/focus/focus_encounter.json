@@ -1,0 +1,13 @@
+{
+  "image": "focus_encounter.png",
+  "cell": 16,
+  "frameCount": 4,
+  "rows": [
+    "slime",
+    "poof",
+    "slashR",
+    "slashL",
+    "coin"
+  ],
+  "emptyRow": 5
+}

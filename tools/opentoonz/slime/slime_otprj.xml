@@ -1,0 +1,19 @@
+<project>
+  <version>
+    70 1
+  </version>
+  <folders>
+    <folder name="inputs" path="../out/slime/inputs"/>
+    <folder name="drawings" path="../out/slime/drawings"/>
+    <folder name="scenes" path="scenes"/>
+    <folder name="extras" path="../out/slime/extras"/>
+    <folder name="outputs" path="../out/slime/renders"/>
+    <folder name="palettes" path="palettes"/>
+    <folder name="scripts" path="scripts"/>
+  </folders>
+  <sceneProperties>
+    <bgColor>
+      255 255 255 0
+    </bgColor>
+  </sceneProperties>
+</project>

@@ -17,9 +17,12 @@ export type FaunaEvent = 'birds' | 'fish' | 'rabbit' | 'lizard' | 'hawk' | 'slim
 /** Linhas da fauna no atlas, logo depois das partículas (`gen_focus_ambient.py`). */
 export const FAUNA_ROWS = [
   'bird', 'fishR', 'fishL', 'splash', 'rabbitR', 'rabbitL', 'lizardR', 'lizardL', 'birdLight',
-  'slime', 'poof', 'slashR', 'slashL', 'coin',
 ] as const;
 export type FaunaSprite = (typeof FAUNA_ROWS)[number];
+/** Linhas do atlas de 16 px dos encontros (`focus_encounter`, feito no OpenToonz). */
+export const ENCOUNTER_ROWS = ['slime', 'poof', 'slashR', 'slashL', 'coin'] as const;
+export type EncounterSprite = (typeof ENCOUNTER_ROWS)[number];
+export const ENCOUNTER_CELL = 16;
 
 function faunaRandom(i: number, salt: number): number {
   'worklet';
@@ -67,20 +70,23 @@ const DURATION_MS: Record<FaunaEvent, number> = {
 export const ENCOUNTER_CHANCE = 0.25;
 /** Centro do herói e linha do chão (px nativos do cenário). */
 export const HERO_X = 96;
-const GROUND_Y = 156;
-const SLIME_STOP = 24; // distância do centro do herói onde o slime para
+/** Centro da célula de 16 px com a base na linha dos pés do herói. */
+const GROUND_Y = 152;
+const SLIME_STOP = 26; // distância do centro do herói onde o slime para
 const LUNGE_AT = 4.6; // s: o herói avança
 const HIT_AT = 4.9; // s: o golpe acerta
 
 export interface FaunaFrame {
   x: number;
   y: number;
-  /** Índice em FAUNA_ROWS (o atlas soma as linhas das partículas), ou -1 escondido. */
+  /** Índice em FAUNA_ROWS (ou em ENCOUNTER_ROWS se `big`), ou -1 escondido. */
   row: number;
   frame: number;
+  /** Sprite de 16 px do atlas dos encontros. */
+  big: boolean;
 }
 
-const HIDDEN: FaunaFrame = { x: 0, y: 0, row: -1, frame: 0 };
+const HIDDEN: FaunaFrame = { x: 0, y: 0, row: -1, frame: 0, big: false };
 
 function rowOf(sprite: FaunaSprite): number {
   'worklet';
@@ -132,7 +138,12 @@ export function faunaMomentAt(
 
 function sprite(x: number, y: number, name: FaunaSprite, frame: number): FaunaFrame {
   'worklet';
-  return { x: Math.floor(x), y: Math.floor(y), row: rowOf(name), frame };
+  return { x: Math.floor(x), y: Math.floor(y), row: rowOf(name), frame, big: false };
+}
+
+function bigSprite(x: number, y: number, name: EncounterSprite, frame: number): FaunaFrame {
+  'worklet';
+  return { x: Math.floor(x), y: Math.floor(y), row: ENCOUNTER_ROWS.indexOf(name), frame, big: true };
 }
 
 /**
@@ -265,26 +276,26 @@ function slime(m: FaunaMoment, i: number): FaunaFrame {
       const p = (m.u - k * hop) / hop;
       const x = edge + ((stop - edge) * (k + p)) / hops;
       const frame = p < 0.2 ? 1 : p < 0.75 ? 2 : 3;
-      return sprite(x, GROUND_Y - Math.sin(p * Math.PI) * 4, 'slime', frame);
+      return bigSprite(x, GROUND_Y - Math.sin(p * Math.PI) * 5, 'slime', frame);
     }
     if (m.u < HIT_AT) {
       // provoca: quica parado
       const frame = Math.floor((m.u - travel) * 8) % 2 === 0 ? 0 : 3;
-      return sprite(stop, GROUND_Y, 'slime', frame);
+      return bigSprite(stop, GROUND_Y, 'slime', frame);
     }
     const u = m.u - HIT_AT;
-    if (u < 0.6) return sprite(stop, GROUND_Y - 2, 'poof', Math.min(3, Math.floor((u / 0.6) * 4)));
+    if (u < 0.6) return bigSprite(stop, GROUND_Y - 2, 'poof', Math.min(3, Math.floor((u / 0.6) * 4)));
     return HIDDEN;
   }
   if (i === 1) {
     const u = m.u - (LUNGE_AT + 0.1);
     if (u < 0 || u >= 0.4) return HIDDEN;
     // Entre o herói e o slime: o herói é desenhado por cima do cenário e esconderia um corte mais perto.
-    return sprite(HERO_X + dir * 19, GROUND_Y - 6, dir > 0 ? 'slashR' : 'slashL', Math.min(3, Math.floor((u / 0.4) * 4)));
+    return bigSprite(HERO_X + dir * 18, GROUND_Y - 3, dir > 0 ? 'slashR' : 'slashL', Math.min(3, Math.floor((u / 0.4) * 4)));
   }
   const u = m.u - (HIT_AT + 0.5);
   if (u < 0 || u >= 1.2) return HIDDEN;
-  return sprite(stop, GROUND_Y - 4 - u * 10, 'coin', Math.floor(u * 8) % 4);
+  return bigSprite(stop, GROUND_Y - 4 - u * 10, 'coin', Math.floor(u * 8) % 4);
 }
 
 /**
