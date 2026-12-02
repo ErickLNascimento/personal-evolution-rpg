@@ -129,11 +129,11 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       kind: 'fix',
       icon: 'flash-outline',
       title: 'Duelo de foco',
-      text: 'O amigo do duelo da semana passada já pode ser desafiado de novo nesta semana.',
+      text: 'Dá para desafiar de novo o amigo da semana passada, e convites entre fusos diferentes não expiram antes da hora.',
       flag: 'feature_focus_duel',
       en: {
         title: 'Focus duel',
-        text: "Last week's duel friend can now be challenged again this week.",
+        text: "You can challenge last week's friend again, and invites across time zones no longer expire early.",
       },
     }, {
       kind: 'fix',

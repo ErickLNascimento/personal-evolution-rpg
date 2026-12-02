@@ -647,6 +647,69 @@ do $$ begin
     'desfazer a amizade encerra o duelo');
 end $$;
 
+-- Fusos diferentes: a semana do duelo é a de quem desafiou. O "hoje" de cada um vem de uma tabela
+-- de teste (user_today é sobreposto aqui e restaurado no fim do bloco; o arquivo termina em rollback).
+reset role;
+create table public.test_today (user_id uuid primary key, today date not null);
+create or replace function public.user_today(p_user_id uuid)
+returns date language sql stable set search_path = '' as $$
+  select coalesce(
+    (select t.today from public.test_today t where t.user_id = p_user_id),
+    (select (now() at time zone p.timezone)::date from public.profiles p where p.id = p_user_id));
+$$;
+delete from public.focus_duels;
+insert into public.friendships (requester, addressee, status, accepted_at) values
+  ('e1000000-0000-0000-0000-000000000001', 'e1000000-0000-0000-0000-000000000002', 'accepted', now());
+insert into public.focus_ranking_members (user_id) values
+  ('e1000000-0000-0000-0000-000000000001'), ('e1000000-0000-0000-0000-000000000002')
+on conflict do nothing;
+-- A (quem desafia) ainda está no domingo; B já chegou à segunda-feira da semana seguinte.
+insert into public.test_today values
+  ('e1000000-0000-0000-0000-000000000001', '2026-11-29'),
+  ('e1000000-0000-0000-0000-000000000002', '2026-11-30');
+
+select set_config('request.jwt.claim.sub', 'e1000000-0000-0000-0000-000000000001', true);
+set local role authenticated;
+do $$
+declare r jsonb;
+begin
+  r := public.create_focus_duel('e1000000-0000-0000-0000-000000000002');
+  perform set_config('test.duel', r->>'id', true);
+  perform pg_temp.check(r->>'week_start' = '2026-11-23', 'a semana do duelo é a de quem desafiou');
+  perform pg_temp.check(exists (select 1 from pg_locks where locktype = 'advisory' and pid = pg_backend_pid()),
+    'criar duelo serializa a contagem por participante e semana');
+end $$;
+select set_config('request.jwt.claim.sub', 'e1000000-0000-0000-0000-000000000002', true);
+do $$
+declare r jsonb;
+begin
+  r := public.my_focus_duels();
+  perform pg_temp.check(jsonb_array_length(r) = 1 and (r->0->>'finished')::boolean = false,
+    'convite ainda vale para quem já está na semana seguinte');
+  perform public.respond_focus_duel(current_setting('test.duel')::uuid, true);
+end $$;
+reset role;
+-- A chega à segunda-feira: agora o duelo acabou, para os dois.
+update public.test_today set today = '2026-11-30' where user_id = 'e1000000-0000-0000-0000-000000000001';
+update public.test_today set today = '2026-11-29' where user_id = 'e1000000-0000-0000-0000-000000000002';
+set local role authenticated;
+do $$
+declare r jsonb;
+begin
+  r := public.my_focus_duels();
+  perform pg_temp.check(jsonb_array_length(r) = 1 and (r->0->>'finished')::boolean = true,
+    'o duelo acaba no domingo de quem desafiou, mesmo para quem ainda está no domingo');
+end $$;
+reset role;
+create or replace function public.user_today(p_user_id uuid)
+returns date language sql stable set search_path = '' as $$
+  select (now() at time zone p.timezone)::date
+  from public.profiles p
+  where p.id = p_user_id;
+$$;
+drop table public.test_today;
+delete from public.focus_duels;
+
 -- Concluir antes da hora: código próprio e segundos restantes, para o app tentar de novo.
 select set_config('request.jwt.claim.sub', 'e1000000-0000-0000-0000-000000000001', true);
 set local role authenticated;
