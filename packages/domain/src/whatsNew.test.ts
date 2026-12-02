@@ -88,6 +88,16 @@ describe('resumo das novidades', () => {
       }
   });
 
+  it('a arte nova e o visual oficial saem juntos, cada um com a sua flag', () => {
+    const note = RELEASE_NOTES.find((n) => n.version === 46);
+    expect(note?.items.map((i) => i.flag)).toEqual([
+      'feature_new_boss_art',
+      'feature_new_hero_art',
+      'feature_official_look',
+    ]);
+    expect(note?.items.every((i) => (i.kind ?? 'feature') === 'feature')).toBe(true);
+  });
+
   it('a correção das cores no iOS vale para todos e cabe na lista de correções', () => {
     const fix = RELEASE_NOTES.find((n) => n.version === 45)?.items[0];
     expect(fix?.kind).toBe('fix');

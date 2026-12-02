@@ -35,6 +35,47 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: 46,
+    date: '2026-12-01',
+    items: [{
+      icon: 'skull-outline',
+      title: 'Monstros redesenhados',
+      text: 'Os chefes dos desafios e as emboscadas ganharam arte nova, com mais detalhes e animação.',
+      summary: 'Os chefes e as emboscadas ganharam arte nova e animações mais vivas.',
+      route: '/challenges',
+      flag: 'feature_new_boss_art',
+      en: {
+        title: 'Redesigned monsters',
+        text: 'Challenge bosses and ambushes have new art, with more detail and animation.',
+        summary: 'Bosses and ambushes have new art and livelier animations.',
+      },
+    }, {
+      icon: 'person-outline',
+      title: 'Heróis redesenhados',
+      text: 'Seu herói ganhou arte nova, com mais diferença entre as formas masculina e feminina.',
+      summary: 'Seu herói ganhou arte nova, com formas masculina e feminina mais distintas.',
+      route: '/hero',
+      flag: 'feature_new_hero_art',
+      en: {
+        title: 'Redesigned heroes',
+        text: 'Your hero has new art, with clearer differences between the male and female forms.',
+        summary: 'Your hero has new art, with more distinct male and female forms.',
+      },
+    }, {
+      icon: 'shirt-outline',
+      title: 'Visual oficial da classe',
+      text: 'No guarda-roupa do herói, toque em Usar visual da classe para vestir as cores oficiais da sua classe.',
+      summary: 'Vista o herói com as cores oficiais da sua classe no guarda-roupa.',
+      route: '/hero',
+      flag: 'feature_official_look',
+      en: {
+        title: 'Official class look',
+        text: "In your hero's wardrobe, tap Use class look to wear your class's official colors.",
+        summary: "Dress your hero in your class's official colors from the wardrobe.",
+      },
+    }],
+  },
+  {
     version: 45,
     date: '2026-12-01',
     items: [{

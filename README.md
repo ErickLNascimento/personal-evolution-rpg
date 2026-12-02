@@ -50,7 +50,9 @@ precisa ser feito no app nativo. Antes da primeira sincronização, os widgets f
 
 Sem `.env.local`, a tela **Hoje** roda em modo demonstração, com dados em memória.
 
-### Ligar o Supabase (projeto de desenvolvimento na nuvem)
+### Ligar o Supabase (projeto na nuvem)
+
+O projeto Supabase da equipe é o de **produção**: guarda as contas e o progresso de quem usa o app. Teste migrations antes (testes SQL locais e CI) e só rode `db push` nele com uma entrega aprovada. Para experimentar, use o modo demonstração ou um projeto seu.
 
 1. Crie um projeto em supabase.com (plano gratuito).
 2. Copie `apps/mobile/.env.example` para `apps/mobile/.env.local` e preencha a URL e a anon key.

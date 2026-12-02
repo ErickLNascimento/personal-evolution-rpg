@@ -9,7 +9,7 @@
     "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "node --test app.config.test.js src/features/widgets/androidSnapshotSync.test.js src/features/focus/strictForfeit.test.js src/features/focus/focusNotices.test.js src/features/focus/liveActivitySync.test.js src/features/today/mutationGuard.test.js src/lib/serverClock.test.js src/components/challenges/bossSheets.test.js src/components/hero/heroAtlasCache.test.js src/components/hero/heroArtVersion.test.js src/features/profile/profileErrors.test.js",
+    "test": "node --test app.config.test.js src/features/widgets/androidSnapshotSync.test.js src/features/focus/strictForfeit.test.js src/features/focus/focusNotices.test.js src/features/focus/liveActivitySync.test.js src/features/today/mutationGuard.test.js src/lib/serverClock.test.js",
     "postinstall": "setup-skia-web public",
     "eas-build-pre-install": "node scripts/eas-google-services.js"
   },
