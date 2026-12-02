@@ -85,6 +85,33 @@ export const OBJECTIVE_CATEGORY_LABELS: Bilingual<Record<ObjectiveCategory, stri
 };
 export const OBJECTIVE_CATEGORY_LABEL = OBJECTIVE_CATEGORY_LABELS['pt-BR'];
 
+/** Áreas extras de uma missão, além da do objetivo (igual ao `check` de `habits.extra_areas`). */
+export const MAX_EXTRA_AREAS = 2;
+
+/**
+ * Áreas em que a missão conta: a do objetivo (null = sem objetivo) mais as extras, sem repetir.
+ * Mesma conta de `mission_areas` no banco.
+ */
+export function missionAreas(
+  category: ObjectiveCategory | null | undefined,
+  extraAreas: readonly ObjectiveCategory[] | null | undefined = [],
+): ObjectiveCategory[] {
+  const all = [category, ...(extraAreas ?? [])].filter((a): a is ObjectiveCategory => isObjectiveCategory(a));
+  return [...new Set(all)];
+}
+
+/** Liga ou desliga uma área extra; ignora a área principal e não passa de MAX_EXTRA_AREAS. */
+export function toggleExtraArea(
+  primary: ObjectiveCategory | null,
+  extras: readonly ObjectiveCategory[],
+  area: ObjectiveCategory,
+): ObjectiveCategory[] {
+  const clean = extras.filter((a) => a !== primary);
+  if (clean.includes(area)) return clean.filter((a) => a !== area);
+  if (area === primary || clean.length >= MAX_EXTRA_AREAS) return clean;
+  return [...clean, area];
+}
+
 export const DIFFICULTY_LABELS: Bilingual<Record<Difficulty, string>> = {
   'pt-BR': { easy: 'Fácil', medium: 'Média', hard: 'Difícil' },
   en: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },
@@ -166,6 +193,8 @@ export interface HabitDraft {
   /** Repetir ao longo do dia (só missões de contar): intervalo em minutos e fim ("20:00"). */
   reminderEveryMinutes?: number | null;
   reminderUntil?: string | null;
+  /** Áreas extras da missão; ausente = não mexe nas que já existem. */
+  extraAreas?: readonly ObjectiveCategory[];
 }
 
 export interface HabitInput {
@@ -181,6 +210,8 @@ export interface HabitInput {
   reminderTime: string | null;
   reminderEveryMinutes: number | null;
   reminderUntil: string | null;
+  /** Áreas extras (sem repetir, até MAX_EXTRA_AREAS); ausente = não mexe nas que já existem. */
+  extraAreas?: ObjectiveCategory[];
 }
 
 export type HabitDraftErrors = Partial<
@@ -263,6 +294,9 @@ export function validateHabitDraft(
       reminderTime,
       reminderEveryMinutes,
       reminderUntil,
+      ...(draft.extraAreas !== undefined && {
+        extraAreas: missionAreas(null, draft.extraAreas).slice(0, MAX_EXTRA_AREAS),
+      }),
     },
   };
 }

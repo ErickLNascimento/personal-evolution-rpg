@@ -40,6 +40,7 @@ function toDraft(h: HabitRecord): HabitDraft {
     reminderTime: h.reminderTime,
     reminderEveryMinutes: h.reminderEveryMinutes,
     reminderUntil: h.reminderUntil ? h.reminderUntil.slice(0, 5) : null,
+    extraAreas: h.extraAreas,
   };
 }
 

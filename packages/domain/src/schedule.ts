@@ -23,6 +23,8 @@ export interface Habit {
   unit?: string | null;
   /** Área do objetivo do hábito (null = sem objetivo). Usada nas fraquezas dos chefes. */
   category?: ObjectiveCategory | null;
+  /** Áreas extras da missão (ver missionAreas); contam igual à do objetivo. */
+  extraAreas?: readonly ObjectiveCategory[] | null;
   /** Férias do usuário: nesses dias o hábito não fica agendado (ver withVacations). */
   vacations?: readonly Vacation[];
 }

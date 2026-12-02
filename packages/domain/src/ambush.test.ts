@@ -37,6 +37,12 @@ describe('progresso do desafio', () => {
     expect(ambushProgress(window('esqueleto'), habits, l)).toEqual({ done: 2, target: 2, complete: true });
   });
 
+  it('missão com área extra conta no desafio da área', () => {
+    const multi = [daily('ler', { category: 'knowledge', extraAreas: ['productivity'] })];
+    const l = logged([['2026-11-25', ['ler']]]);
+    expect(ambushProgress(window('slime'), multi, l).done).toBe(1);
+  });
+
   it('Morcego: os dois dias perfeitos', () => {
     const all = ['ler', 'org', 'treino'];
     expect(ambushProgress(window('morcego'), habits, logged([['2026-11-25', all], ['2026-11-26', ['ler']]])).done).toBe(1);

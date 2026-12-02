@@ -6,8 +6,10 @@ import {
   HABIT_KIND_HINTS,
   HABIT_KIND_LABELS,
   HABIT_KINDS,
+  MAX_EXTRA_AREAS,
   OBJECTIVE_CATEGORIES,
   OBJECTIVE_CATEGORY_LABELS,
+  toggleExtraArea,
   toggleScheduleDay,
   validateHabitDraft,
   formatReminderTime,
@@ -122,9 +124,16 @@ export function HabitForm({
   const focusUnitFixed = draft.tool === 'focus' && kind === 'count';
   // Lembretes ao longo do dia: com a flag, ou se o hábito já repete (para poder desligar).
   const repeatOn = useFeature(FEATURES.reminderRepeat) || Boolean(initial.reminderEveryMinutes);
+  // Várias áreas: desligado, o seletor some e as extras salvas ficam como estão.
+  const multiAreaOn = useFeature(FEATURES.multiArea);
+  const extraAreas = draft.extraAreas ?? [];
 
   async function submit() {
-    const result = validateHabitDraft(draft, locale);
+    const { extraAreas: _extras, ...base } = draft;
+    const result = validateHabitDraft(
+      multiAreaOn ? { ...base, extraAreas: area ? extraAreas : [] } : base,
+      locale,
+    );
     if (!result.ok) {
       setErrors(result.errors);
       return;
@@ -328,8 +337,11 @@ export function HabitForm({
         onChange={(id, a) => {
           set('objectiveId', id);
           setArea(a);
+          set('extraAreas', extraAreas.filter((x) => x !== a));
         }}
         onCreated={(o) => setObjectives((list) => [...list, o])}
+        extraAreas={multiAreaOn ? extraAreas : null}
+        onExtraAreasChange={(next) => set('extraAreas', next)}
       />
 
       <FormMessage text={error} />
@@ -537,6 +549,8 @@ function ObjectivePicker({
   loadError,
   onChange,
   onCreated,
+  extraAreas,
+  onExtraAreasChange,
 }: {
   value: string | null;
   area: ObjectiveCategory | null;
@@ -545,6 +559,9 @@ function ObjectivePicker({
   /** Objetivo (ou null) e área escolhidos. */
   onChange: (id: string | null, area: ObjectiveCategory | null) => void;
   onCreated: (o: ObjectiveRecord) => void;
+  /** Áreas extras da missão; `null` = seletor escondido (flag desligada). */
+  extraAreas: readonly ObjectiveCategory[] | null;
+  onExtraAreasChange: (next: ObjectiveCategory[]) => void;
 }) {
   const { t, locale } = useT();
   const categoryOptions = useOptions().categories;
@@ -591,6 +608,21 @@ function ObjectivePicker({
         }}
       />
       <FormMessage text={loadError} />
+
+      {area && extraAreas && (
+        <View style={styles.group}>
+          <Text style={typography.label}>{t('habitForm.extraAreas')}</Text>
+          <Text style={typography.caption}>
+            {t('habitForm.extraAreasHint', { max: MAX_EXTRA_AREAS })}
+          </Text>
+          <Chips
+            multiple
+            options={categoryOptions.filter((o) => o.value !== area)}
+            selected={extraAreas}
+            onToggle={(v) => onExtraAreasChange(toggleExtraArea(area, extraAreas, v))}
+          />
+        </View>
+      )}
 
       {area && (
         <View style={styles.panel}>

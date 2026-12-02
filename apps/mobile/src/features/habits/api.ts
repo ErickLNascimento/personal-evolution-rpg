@@ -9,7 +9,7 @@ import type {
   RetireAction,
   Vacation,
 } from '@per/domain';
-import { withVacations } from '@per/domain';
+import { isObjectiveCategory, withVacations } from '@per/domain';
 import { supabase } from '@/lib/supabase';
 import { t } from '@/i18n';
 import { listVacations } from '@/features/vacation/api';
@@ -33,6 +33,8 @@ export interface HabitRecord {
   reminderUntil: string | null;
   /** Área do objetivo (null = sem objetivo). */
   category?: ObjectiveCategory | null;
+  /** Áreas extras da missão, além da do objetivo. */
+  extraAreas: ObjectiveCategory[];
   /** Férias do usuário: nesses dias o hábito não fica agendado (isHabitScheduledOn). */
   vacations?: readonly Vacation[];
 }
@@ -71,16 +73,20 @@ interface HabitRow {
   reminder_until?: string | null;
   /** Objetivo embutido (só a área), para as fraquezas dos chefes. */
   objectives?: { category: ObjectiveCategory } | null;
+  /** Ausente em bancos sem a migration das várias áreas. */
+  extra_areas?: string[] | null;
 }
 
 const BASE_COLUMNS =
   'id, title, kind, tool, difficulty, schedule_days, objective_id, target_qty, unit, start_date, archived_on, reminder_time, objectives(category)';
 const HABIT_COLUMNS = `${BASE_COLUMNS}, reminder_every_minutes, reminder_until`;
+const AREA_COLUMNS = `${HABIT_COLUMNS}, extra_areas`;
 /**
- * Para bancos antigos, na ordem inversa das migrations: sem `tool` (batalha de foco), depois sem
- * os lembretes repetidos e, por fim, sem `kind` (tipos de hábito).
+ * Para bancos antigos, na ordem inversa das migrations: sem `extra_areas` (várias áreas), sem
+ * `tool` (batalha de foco), depois sem os lembretes repetidos e, por fim, sem `kind` (tipos de hábito).
  */
 const FALLBACK_COLUMNS = [
+  HABIT_COLUMNS,
   HABIT_COLUMNS.replace(' tool,', ''),
   BASE_COLUMNS.replace(' tool,', ''),
   BASE_COLUMNS.replace(' kind, tool,', ''),
@@ -106,6 +112,7 @@ function fromRow(row: HabitRow): HabitRecord {
     reminderEveryMinutes: row.reminder_every_minutes ?? null,
     reminderUntil: row.reminder_until ?? null,
     category: row.objectives?.category ?? null,
+    extraAreas: (row.extra_areas ?? []).filter(isObjectiveCategory),
   };
 }
 
@@ -122,6 +129,8 @@ function toRow(input: HabitInput) {
     reminder_time: input.reminderTime,
     reminder_every_minutes: input.reminderEveryMinutes,
     reminder_until: input.reminderUntil,
+    // Só manda quando o formulário mexeu nas áreas (flag ligada); assim bancos antigos seguem gravando.
+    ...(input.extraAreas !== undefined && { extra_areas: input.extraAreas }),
   };
 }
 
@@ -129,6 +138,7 @@ export type Result<T> = { data: T; error: null } | { data: null; error: string }
 
 function failure(error: PostgrestError, fallback: string): { data: null; error: string } {
   if (error.code === '23001') return { data: null, error: t('errors.hasLogs') };
+  if (error.code === 'PR050') return { data: null, error: t('habitForm.extraAreasOff') };
   if (error.code === '23514' || error.code === '42501') return { data: null, error: fallback };
   if (/network|fetch/i.test(error.message)) return { data: null, error: t('common.noConnection') };
   return { data: null, error: fallback };
@@ -147,7 +157,7 @@ export async function listHabits(): Promise<Result<HabitRecord[]>> {
       .order('created_at', { ascending: true })
       .returns<HabitRow[]>();
   const vacations = vacationsOrNone();
-  let { data, error } = await query(HABIT_COLUMNS);
+  let { data, error } = await query(AREA_COLUMNS);
   for (const columns of FALLBACK_COLUMNS) {
     if (error?.code !== UNDEFINED_COLUMN) break;
     ({ data, error } = await query(columns));
@@ -161,7 +171,7 @@ export async function getHabit(id: string): Promise<Result<HabitRecord>> {
   const query = (columns: string) =>
     client().from('habits').select(columns).eq('id', id).single<HabitRow>();
   const vacations = vacationsOrNone();
-  let { data, error } = await query(HABIT_COLUMNS);
+  let { data, error } = await query(AREA_COLUMNS);
   for (const columns of FALLBACK_COLUMNS) {
     if (error?.code !== UNDEFINED_COLUMN) break;
     ({ data, error } = await query(columns));
@@ -178,7 +188,7 @@ export async function createHabit(
   const { data, error } = await client()
     .from('habits')
     .insert({ ...toRow(input), start_date: startDate })
-    .select(HABIT_COLUMNS)
+    .select(input.extraAreas !== undefined ? AREA_COLUMNS : HABIT_COLUMNS)
     .single<HabitRow>();
   if (error) return failure(error, t('errors.createHabit'));
   return { data: fromRow(data), error: null };
@@ -189,7 +199,7 @@ export async function updateHabit(id: string, input: HabitInput): Promise<Result
     .from('habits')
     .update(toRow(input))
     .eq('id', id)
-    .select(HABIT_COLUMNS)
+    .select(input.extraAreas !== undefined ? AREA_COLUMNS : HABIT_COLUMNS)
     .single<HabitRow>();
   if (error) return failure(error, t('errors.saveHabit'));
   return { data: fromRow(data), error: null };

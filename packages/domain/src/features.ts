@@ -83,6 +83,8 @@ export const FEATURES = {
   newHeroArt: 'feature_new_hero_art',
   /** Visual oficial da classe no vestiário (cor de roupa que acompanha o kit). */
   officialLook: 'feature_official_look',
+  /** Missões em mais de uma área da vida (até 3): contam em todas elas. */
+  multiArea: 'feature_multi_area',
   // Recursos anteriores à regra das flags (ligados por padrão; ver LEGACY_FEATURES).
   shop: 'feature_shop',
   challenges: 'feature_challenges',

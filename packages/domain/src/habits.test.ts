@@ -2,8 +2,10 @@ import {
   countLabel,
   countShown,
   describeSchedule,
+  missionAreas,
   normalizeScheduleDays,
   retireHabit,
+  toggleExtraArea,
   toggleScheduleDay,
   validateHabitDraft,
   validateObjectiveTitle,
@@ -222,5 +224,26 @@ describe('formulário em inglês', () => {
     expect(describeSchedule([1, 2, 3, 4, 5], 'en')).toBe('Weekdays');
     expect(describeSchedule([1, 3], 'en')).toBe('Mon, Wed');
     expect(countLabel(2, 8, 'glasses', 'en')).toBe('2 of 8 glasses');
+  });
+});
+
+describe('várias áreas por missão', () => {
+  it('junta a área do objetivo com as extras, sem repetir', () => {
+    expect(missionAreas('health', ['wellbeing', 'health', 'wellbeing'])).toEqual(['health', 'wellbeing']);
+    expect(missionAreas(null, ['wellbeing'])).toEqual(['wellbeing']);
+  });
+
+  it('liga e desliga extras, sem a principal e até 2', () => {
+    expect(toggleExtraArea('health', [], 'health')).toEqual([]);
+    expect(toggleExtraArea('health', ['wellbeing'], 'wellbeing')).toEqual([]);
+    expect(toggleExtraArea('health', ['wellbeing', 'knowledge'], 'career')).toEqual(['wellbeing', 'knowledge']);
+    expect(toggleExtraArea('wellbeing', ['wellbeing'], 'career')).toEqual(['career']);
+  });
+
+  it('o formulário só manda extras quando elas foram mexidas', () => {
+    const without = validateHabitDraft(draft);
+    expect(without.ok && 'extraAreas' in without.value).toBe(false);
+    const r = validateHabitDraft({ ...draft, extraAreas: ['wellbeing', 'wellbeing'] });
+    expect(r.ok && r.value.extraAreas).toEqual(['wellbeing']);
   });
 });

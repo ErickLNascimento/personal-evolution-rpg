@@ -700,6 +700,21 @@ update public.app_settings set value = 1 where key = 'feature_official_look';
 update public.app_settings set value = 0 where key = 'feature_official_look';
 ```
 
+### Missão em várias áreas: `feature_multi_area`
+
+Seletor "Também conta em" no formulário da missão: até 2 áreas extras além da do objetivo (3 no
+total). A missão conta cheia em todas: XP dos atributos, missões e Cristais do caminho, fraquezas
+dos chefes, emboscadas, missões em dupla e o título Equilíbrio Perfeito. Desligada, o seletor some,
+acrescentar área extra é recusado (`PR050`) e as extras já salvas deixam de contar (voltam ao religar).
+**Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_multi_area';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_multi_area';
+```
+
 ### Loja: `feature_shop`
 
 Botão e tela da Loja; compra de cosméticos e resgate de recompensas. Cosméticos já comprados

@@ -4,6 +4,7 @@ import {
   newHeroItems,
   bossTitle,
   BOSS_WEAKNESS,
+  missionDamage,
   type ObjectiveCategory,
   type Ambush,
   DEFAULT_HERO,
@@ -39,6 +40,7 @@ import { CompactHeroBar } from '@/components/today/CompactHeroBar';
 import { HeroCheerPop } from '@/components/today/HeroCheerPop';
 import { MoodCheckIn } from '@/components/mood/MoodCheckIn';
 import { useFeature } from '@/features/profile/useFeature';
+import { areaHabits } from '@/features/habits/areaHabits';
 import { PromotionBanner } from '@/components/today/PromotionBanner';
 import { BossBanner } from '@/components/challenges/BossCard';
 import { AppTour } from '@/components/tour/AppTour';
@@ -239,8 +241,11 @@ function RealToday() {
   const bossId = bossForWeek(bossWeek).id;
   const weakness =
     weaknessOn && challengesOn ? (BOSS_WEAKNESS[bossId] ?? null) : null;
+  // Missões em várias áreas: com a flag desligada, só a área do objetivo conta (igual ao banco).
+  const multiAreaOn = useFeature(FEATURES.multiArea);
+  const habitsByArea = areaHabits(day.habits, multiAreaOn);
   const boss = weeklyBoss(
-    day.habits,
+    habitsByArea,
     day.logged,
     today,
     bossWeek,
@@ -413,6 +418,7 @@ function RealToday() {
               }
               missions={day.missions}
               weakness={weakness}
+              multiArea={multiAreaOn}
               progress={day.progress}
               level={day.level}
               xpTable={day.xpTable}
@@ -461,7 +467,7 @@ function RealToday() {
                 {ambushOn && ambush.data && (
                   <AmbushCard
                     ambush={ambush.data}
-                    habits={day.habits}
+                    habits={habitsByArea}
                     logged={day.logged}
                     today={today}
                     hits={day.cheer}
@@ -516,6 +522,7 @@ function DayView({
   empty,
   top,
   weakness = null,
+  multiArea = false,
 }: {
   missions: Mission[];
   progress: DayProgress;
@@ -536,6 +543,8 @@ function DayView({
   top?: ReactNode;
   /** Fraqueza do chefe da semana: missões dessa área ganham o selo ×2. */
   weakness?: ObjectiveCategory | null;
+  /** Áreas extras das missões contam para o selo ×2 (feature_multi_area). */
+  multiArea?: boolean;
 }) {
   const { t } = useT();
   const bonus = xpTable?.perfectDayBonus ?? 20;
@@ -574,7 +583,7 @@ function DayView({
               : undefined
           }
           focusRunning={focusRunningFor === m.habit.id}
-          bossWeak={weakness !== null && m.habit.category === weakness}
+          bossWeak={missionDamage(m.habit.category, weakness, multiArea ? m.habit.extraAreas : []) === 2}
         />
       ))}
     </>

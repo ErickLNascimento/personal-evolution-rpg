@@ -2962,6 +2962,98 @@ do $$ begin
 end $$;
 reset role;
 
+-- ── Missão em mais de uma área (feature_multi_area) ─────────
+-- Uma missão com área principal fora da fraqueza do chefe e extras [fraqueza, Bem-estar].
+reset role;
+insert into auth.users (id, email) values ('abababab-1111-1111-1111-111111111111', 'multi@teste.dev');
+update public.profiles set timezone = 'America/Manaus' where id = 'abababab-1111-1111-1111-111111111111';
+create temp table multi_area (weak text, main text, obj uuid, habit uuid);
+grant all on multi_area to authenticated;
+insert into multi_area (weak) select public.boss_weakness(public.boss_for_week(date_trunc('week', pg_temp.today())::date));
+update multi_area set main = case when weak = 'career' then 'finance' else 'career' end;
+insert into public.objectives (user_id, title, category)
+select 'abababab-1111-1111-1111-111111111111', 'Principal', main from multi_area;
+update multi_area set obj = (select id from public.objectives where user_id = 'abababab-1111-1111-1111-111111111111');
+select set_config('request.jwt.claim.sub', 'abababab-1111-1111-1111-111111111111', true);
+set local role authenticated;
+do $$
+declare m multi_area;
+begin
+  select * into m from multi_area;
+  perform pg_temp.check((select value from public.app_settings where key = 'feature_multi_area') = 0,
+    'várias áreas começam desligadas');
+  begin
+    insert into public.habits (title, objective_id, start_date, extra_areas)
+    values ('Caminhar', m.obj, pg_temp.today() - 1, array['wellbeing']);
+    raise exception 'FALHOU: criou missão com área extra com a flag desligada';
+  exception when sqlstate 'PR050' then null;
+  end;
+  insert into public.habits (title, objective_id, start_date)
+  values ('Caminhar', m.obj, pg_temp.today() - 1) returning id into m.habit;
+  update multi_area set habit = m.habit;
+  begin
+    update public.habits set extra_areas = array['wellbeing'] where id = m.habit;
+    raise exception 'FALHOU: acrescentou área extra com a flag desligada';
+  exception when sqlstate 'PR050' then null;
+  end;
+end $$;
+reset role;
+update public.app_settings set value = 1 where key = 'feature_multi_area';
+update public.app_settings set value = 1 where key = 'feature_boss_weakness';
+set local role authenticated;
+do $$
+declare m multi_area;
+begin
+  select * into m from multi_area;
+  begin
+    update public.habits set extra_areas = array['health', 'knowledge', 'relationships'] where id = m.habit;
+    raise exception 'FALHOU: aceitou 4 áreas na missão';
+  exception when check_violation then null;
+  end;
+  update public.habits set extra_areas = array[m.weak, m.main, 'wellbeing', m.weak] where id = m.habit;
+  perform pg_temp.check((select extra_areas from public.habits where id = m.habit)
+      = case when m.weak = 'wellbeing' then array['wellbeing'] else array[m.weak, 'wellbeing'] end,
+    'extras sem repetir e sem a área do objetivo');
+  perform public.log_habit(m.habit, pg_temp.today());
+  perform pg_temp.check((select xp from public.my_attribute_xp() where category = m.main) = 10
+      and (select xp from public.my_attribute_xp() where category = m.weak) = 10
+      and (select xp from public.my_attribute_xp() where category = 'wellbeing') = 10,
+    'XP cheio em cada área da missão');
+end $$;
+reset role;
+do $$
+declare
+  m multi_area;
+  monday date := date_trunc('week', pg_temp.today())::date;
+  u uuid := 'abababab-1111-1111-1111-111111111111';
+begin
+  select * into m from multi_area;
+  perform pg_temp.check(public.area_missions(u, array['wellbeing']) = 1, 'caminho: conta pela área extra');
+  perform pg_temp.check(public.duo_done(u, monday, 'wellbeing', 7) = 1, 'dupla: conta pela área extra');
+  perform pg_temp.check((select done from public.ambush_progress(u, 'diabrete', pg_temp.today())) = 1,
+    'emboscada de Bem-estar: conta pela área extra');
+  perform pg_temp.check((select damage from public.weekly_boss_status(u, monday)) = 2,
+    'chefe: golpe dobrado pela área extra');
+
+  update public.app_settings set value = 0 where key = 'feature_multi_area';
+  perform pg_temp.check(public.area_missions(u, array['wellbeing']) = 0, 'desligada: extras não contam no caminho');
+  perform pg_temp.check((select damage from public.weekly_boss_status(u, monday)) = 1, 'desligada: golpe simples');
+end $$;
+set local role authenticated;
+do $$
+declare m multi_area;
+begin
+  select * into m from multi_area;
+  perform pg_temp.check(not exists (select 1 from public.my_attribute_xp() where category = 'wellbeing'),
+    'desligada: atributos só da área do objetivo');
+  update public.habits set extra_areas = '{}' where id = m.habit;
+  perform pg_temp.check((select extra_areas from public.habits where id = m.habit) = '{}',
+    'desligada: ainda dá para tirar as extras');
+end $$;
+reset role;
+update public.app_settings set value = 0 where key = 'feature_boss_weakness';
+delete from auth.users where id = 'abababab-1111-1111-1111-111111111111';
+
 -- Excluir a conta apaga tudo em cascata, mesmo hábitos com registros
 reset role;
 delete from auth.users where id = '11111111-1111-1111-1111-111111111111';

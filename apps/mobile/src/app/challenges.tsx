@@ -38,6 +38,7 @@ import {
   type JourneyRecord,
 } from '@/features/challenges/api';
 import type { HabitRecord } from '@/features/habits/api';
+import { areaHabits } from '@/features/habits/areaHabits';
 import { useToday } from '@/features/profile/useToday';
 import { useFocusLoad } from '@/lib/useFocusLoad';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
@@ -73,6 +74,7 @@ function ChallengesScreen() {
   const ranks = useBossProgress();
   const weaknessOn = useFeature(FEATURES.bossWeakness);
   const monthlyOn = useFeature(FEATURES.monthlyBoss);
+  const multiAreaOn = useFeature(FEATURES.multiArea);
   const { profile } = useProfile();
 
   // Carrega e já fecha no banco as jornadas com resultado decidido (o banco confere e paga).
@@ -126,9 +128,10 @@ function ChallengesScreen() {
   // Fraqueza: missões da área do chefe tiram 2 de vida (mesma conta do banco).
   const weakOf = (week: LocalDate) =>
     weaknessOn ? (BOSS_WEAKNESS[bossForWeek(week).id] ?? null) : null;
-  const boss = weeklyBoss(data.habits, data.logged, today, thisWeek, now.rule.hpPct, weakOf(thisWeek));
+  const habitsByArea = areaHabits(data.habits, multiAreaOn);
+  const boss = weeklyBoss(habitsByArea, data.logged, today, thisWeek, now.rule.hpPct, weakOf(thisWeek));
   const previous = weeklyBoss(
-    data.habits,
+    habitsByArea,
     data.logged,
     today,
     lastWeek,

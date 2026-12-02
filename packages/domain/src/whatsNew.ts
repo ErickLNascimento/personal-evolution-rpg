@@ -35,6 +35,23 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: 49,
+    date: '2026-12-02',
+    items: [{
+      icon: 'git-branch-outline',
+      title: 'Missão em mais de uma área',
+      text: 'Ao criar ou editar uma missão, escolha até 2 áreas a mais (ex.: Saúde e Bem-estar). Ela conta cheia em todas: atributos, caminho, chefes e emboscadas.',
+      summary: 'Uma missão pode contar em até 3 áreas da vida, como Saúde e Bem-estar.',
+      route: '/habit/new',
+      flag: 'feature_multi_area',
+      en: {
+        title: 'Missions in more than one area',
+        text: 'When creating or editing a mission, pick up to 2 more areas (e.g. Health and Well-being). It counts in full for each: attributes, path, bosses and ambushes.',
+        summary: 'A mission can count toward up to 3 life areas, like Health and Well-being.',
+      },
+    }],
+  },
+  {
     version: 48,
     date: '2026-12-02',
     items: [{
