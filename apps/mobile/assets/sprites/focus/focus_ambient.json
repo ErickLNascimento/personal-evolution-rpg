@@ -15,7 +15,16 @@
     "glint",
     "pollen",
     "bubble",
-    "wisp"
+    "wisp",
+    "bird",
+    "fishR",
+    "fishL",
+    "splash",
+    "rabbitR",
+    "rabbitL",
+    "lizardR",
+    "lizardL",
+    "birdLight"
   ],
-  "emptyRow": 13
+  "emptyRow": 22
 }

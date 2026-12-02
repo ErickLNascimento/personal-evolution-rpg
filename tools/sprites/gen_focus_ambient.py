@@ -134,6 +134,95 @@ ROWS = {
         hline(3, 3, 4, "#829BA4", "#B8C9C5"),
     ],
 }
+
+
+# --- Fauna (fase 3) ------------------------------------------------------------------------
+# Grades 8x8: '.' transparente; letras pela legenda de cada bicho. Cores das paletas da floresta,
+# da ponte e do deserto. Viradas para a direita; o gerador espelha as versões "L".
+def grid(rows, legend):
+    pts = []
+    for y, line in enumerate(rows):
+        assert len(line) == CELL, line
+        for x, ch in enumerate(line):
+            if ch != ".":
+                pts.append((x, y, legend[ch]))
+    return pts
+
+
+def outlined(frames, color):
+    """Contorno de 1px mais escuro (regra da skill para personagens): lê sobre grama e areia."""
+    out = []
+    for f in frames:
+        filled = {(x, y) for x, y, _ in f}
+        ring = set()
+        for x, y in filled:
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                n = (x + dx, y + dy)
+                if n not in filled and 0 <= n[0] < CELL and 0 <= n[1] < CELL:
+                    ring.add(n)
+        out.append([(x, y, color) for x, y in sorted(ring)] + f)
+    return out
+
+
+def mirror(frames):
+    return [[(CELL - 1 - x, y, c) for x, y, c in f] for f in frames]
+
+
+EMPTY = "........"
+BIRD = {"A": "#0C211D"}  # silhueta de longe
+BIRD_GLIDE = [EMPTY, EMPTY, ".AAAAA..", "A..A..A.", EMPTY, EMPTY, EMPTY, EMPTY]
+FISH = {"B": "#3D657A", "C": "#9EB7B0", "D": "#D1D7C2"}
+SPLASH = {"S": "#88B2A9", "W": "#D1D7C2"}
+RABBIT = {"E": "#AA8659", "F": "#D0AE70", "G": "#142238", "H": "#E4DFAE"}
+LIZARD = {"I": "#5F7653", "J": "#3E5C43", "K": "#EBC77E"}
+
+FAUNA = {
+    "bird": [
+        grid([EMPTY, "A.....A.", ".A...A..", "..AAA...", EMPTY, EMPTY, EMPTY, EMPTY], BIRD),
+        grid(BIRD_GLIDE, BIRD),
+        grid([EMPTY, EMPTY, "..AAA...", ".A...A..", "A.....A.", EMPTY, EMPTY, EMPTY], BIRD),
+        grid(BIRD_GLIDE, BIRD),
+    ],
+    "fishR": [
+        grid([EMPTY, EMPTY, ".....C..", "....CD..", "...CB...", "..B.....", EMPTY, EMPTY], FISH),
+        grid([EMPTY, EMPTY, EMPTY, ".B.CCC..", "..BDDDC.", EMPTY, EMPTY, EMPTY], FISH),
+        grid([EMPTY, EMPTY, "..B.....", "...BC...", "....CD..", ".....C..", EMPTY, EMPTY], FISH),
+        grid([EMPTY, EMPTY, EMPTY, EMPTY, "...B.B..", "....B...", EMPTY, EMPTY], FISH),
+    ],
+    "splash": [
+        grid([EMPTY, EMPTY, "..W.W...", EMPTY, ".SSWSS..", EMPTY, EMPTY, EMPTY], SPLASH),
+        grid([EMPTY, EMPTY, EMPTY, ".W...W..", "S.SSS.S.", EMPTY, EMPTY, EMPTY], SPLASH),
+        grid([EMPTY, EMPTY, EMPTY, EMPTY, "S.....S.", ".S...S..", EMPTY, EMPTY], SPLASH),
+        grid([EMPTY, EMPTY, EMPTY, EMPTY, "S.....S.", EMPTY, EMPTY, EMPTY], SPLASH),
+    ],
+    "rabbitR": [
+        # 0 sentado: orelhas em pé, pés na linha 6
+        grid([EMPTY, "....E...", "....EF..", "...EEEG.", "..EEEEE.", ".HEEEE..", "..F.FF..", EMPTY], RABBIT),
+        # 1 anticipation: agacha, orelhas para trás
+        grid([EMPTY, EMPTY, EMPTY, "..EE....", "...EEEG.", ".HEEEEE.", "..FF.FF.", EMPTY], RABBIT),
+        # 2 salto: corpo esticado no ar, pés na linha 5
+        grid([EMPTY, "...EE...", "....EEG.", "..EEEEE.", ".HEEE...", ".F...F..", EMPTY, EMPTY], RABBIT),
+        # 3 pouso: ease-out de volta ao agachado
+        grid([EMPTY, EMPTY, "...E....", "...EEEG.", "..EEEEE.", ".HEEEE..", "..FF.FF.", EMPTY], RABBIT),
+    ],
+    # De perfil (como os cenários): cabeça erguida, cauda afinando, patas só embaixo.
+    "lizardR": [
+        grid([EMPTY, EMPTY, EMPTY, EMPTY, ".....IK.", "JIIIIII.", "..J..J..", EMPTY], LIZARD),
+        grid([EMPTY, EMPTY, EMPTY, EMPTY, ".....IK.", "JIIIIII.", "...J..J.", EMPTY], LIZARD),
+        grid([EMPTY, EMPTY, EMPTY, EMPTY, ".....IK.", "JIIIIII.", "..J..J..", EMPTY], LIZARD),
+        grid([EMPTY, EMPTY, EMPTY, EMPTY, ".....IK.", "JIIIIII.", ".J..J...", EMPTY], LIZARD),
+    ],
+}
+FAUNA["rabbitR"] = outlined(FAUNA["rabbitR"], "#0C211D")  # sombra mais escura da floresta
+FAUNA["lizardR"] = outlined(FAUNA["lizardR"], "#4C3530")  # pedra escura do deserto
+for name in ("fish", "rabbit", "lizard"):
+    FAUNA[f"{name}L"] = mirror(FAUNA[f"{name}R"])
+# Pássaro claro, iluminado pela lua: a silhueta escura sumia no céu noturno da floresta e da ponte.
+FAUNA["birdLight"] = [[(x, y, "#C5D1B9") for x, y, _ in f] for f in FAUNA["bird"]]
+ORDER = ["bird", "fishR", "fishL", "splash", "rabbitR", "rabbitL", "lizardR", "lizardL", "birdLight"]
+for name in ORDER:
+    ROWS[name] = FAUNA[name]
+
 NAMES = list(ROWS)
 
 

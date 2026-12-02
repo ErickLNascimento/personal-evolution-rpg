@@ -61,6 +61,18 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
         text: 'Fireflies in the grass, falling leaves, snow, lava embers, spores and glints on the water: quiet details for anyone who stops to look.',
         summary: 'Fireflies, leaves, snow and embers quietly bring each Journey scene to life.',
       },
+    }, {
+      icon: 'paw-outline',
+      title: 'Encontros pelo caminho',
+      text: 'De vez em quando, um bando de pássaros levanta voo, um coelho espia da floresta, um peixe salta do rio ou um gavião plana sobre o deserto.',
+      summary: 'Pássaros, coelhos, peixes e gaviões aparecem de vez em quando pela Jornada.',
+      route: '/focus',
+      flag: 'feature_focus_living_world',
+      en: {
+        title: 'Encounters along the way',
+        text: 'Every now and then a flock takes flight, a rabbit peeks out of the forest, a fish leaps from the river or a hawk glides over the desert.',
+        summary: 'Birds, rabbits, fish and hawks show up now and then along the Journey.',
+      },
     }],
   },
   {

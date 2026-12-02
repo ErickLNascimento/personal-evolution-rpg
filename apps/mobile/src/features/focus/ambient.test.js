@@ -19,8 +19,10 @@ test('o atlas tem as linhas na mesma ordem do código', () => {
   const meta = JSON.parse(
     readFileSync(join(here, '../../../assets/sprites/focus/focus_ambient.json'), 'utf8'),
   );
-  assert.deepEqual(meta.rows, AMBIENT_ROWS);
-  assert.equal(meta.emptyRow, AMBIENT_ROWS.length);
+  // Partículas primeiro, fauna depois, e uma linha vazia no fim (AmbientLayer conta com isso).
+  const { FAUNA_ROWS } = require('./fauna.ts');
+  assert.deepEqual(meta.rows, [...AMBIENT_ROWS, ...FAUNA_ROWS]);
+  assert.equal(meta.emptyRow, AMBIENT_ROWS.length + FAUNA_ROWS.length);
 });
 
 test('todo cenário da Jornada tem atmosfera, com no máximo 12 partículas', () => {

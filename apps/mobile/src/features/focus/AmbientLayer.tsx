@@ -20,10 +20,13 @@ import {
   ambientParticle,
   type AmbientScene,
 } from './ambient';
+import { FAUNA_MAX_SPRITES, FAUNA_ROWS, FOCUS_FAUNA, faunaFrame } from './fauna';
 
 const ATLAS = require('../../../assets/sprites/focus/focus_ambient.png');
 /** Linha vazia no fim do atlas: célula usada quando a partícula está escondida. */
-const EMPTY_ROW = AMBIENT_ROWS.length;
+const EMPTY_ROW = AMBIENT_ROWS.length + FAUNA_ROWS.length;
+/** A fauna vem logo depois das partículas no atlas. */
+const FAUNA_ROW0 = AMBIENT_ROWS.length;
 const SAMPLING = { filter: FilterMode.Nearest, mipmap: MipmapMode.None } as const;
 /** "Reduzir movimento": tudo bem mais lento (e metade das partículas). */
 const REDUCED_SPEED = 0.35;
@@ -64,28 +67,46 @@ export function AmbientLayer({
     return out;
   }, [specs, reduced]);
   const speedScale = reduced ? REDUCED_SPEED : 1;
+  // Fauna: no máximo um evento por vez; nenhum com "reduzir movimento".
+  const faunaSlots = !reduced && FOCUS_FAUNA[scene] ? FAUNA_MAX_SPRITES : 0;
+  const total = slots.length + faunaSlots;
 
-  const particles = useDerivedValue(() =>
-    slots.map((slot) =>
-      ambientParticle(specs[slot.layer]!, slot.layer, slot.index, time.get(), speedScale),
-    ),
-  );
-  const sprites = useRectBuffer(slots.length, (rect, i) => {
+  const particles = useDerivedValue(() => {
+    const t = time.get();
+    const out: { x: number; y: number; row: number; frame: number }[] = [];
+    for (const slot of slots) {
+      const p = ambientParticle(specs[slot.layer]!, slot.layer, slot.index, t, speedScale);
+      out.push(
+        p.frame === AMBIENT_HIDDEN
+          ? { x: 0, y: 0, row: EMPTY_ROW, frame: 0 }
+          : { x: p.x, y: p.y, row: slot.row, frame: p.frame },
+      );
+    }
+    for (let i = 0; i < faunaSlots; i++) {
+      const f = faunaFrame(scene, t, i);
+      out.push(
+        f.row < 0
+          ? { x: 0, y: 0, row: EMPTY_ROW, frame: 0 }
+          : { x: f.x, y: f.y, row: FAUNA_ROW0 + f.row, frame: f.frame },
+      );
+    }
+    return out;
+  });
+  const sprites = useRectBuffer(total, (rect, i) => {
     'worklet';
     const p = particles.value[i];
-    const hidden = !p || p.frame === AMBIENT_HIDDEN;
-    const col = hidden ? 0 : p.frame;
-    const row = hidden ? EMPTY_ROW : slots[i]!.row;
+    const row = p ? p.row : EMPTY_ROW;
+    const col = p ? p.frame : 0;
     rect.setXYWH(col * AMBIENT_CELL, row * AMBIENT_CELL, AMBIENT_CELL, AMBIENT_CELL);
   });
-  const transforms = useRSXformBuffer(slots.length, (xform, i) => {
+  const transforms = useRSXformBuffer(total, (xform, i) => {
     'worklet';
     const p = particles.value[i];
     if (!p) return;
     xform.set(scale, 0, (p.x - AMBIENT_CELL / 2) * scale, (p.y - AMBIENT_CELL / 2) * scale);
   });
 
-  if (!image || slots.length === 0) return null;
+  if (!image || total === 0) return null;
   return (
     <Canvas style={{ position: 'absolute', left, top, width, height }} pointerEvents="none">
       <Group opacity={opacity}>
