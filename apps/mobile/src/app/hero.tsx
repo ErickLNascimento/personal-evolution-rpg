@@ -2,8 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import {
   applyOfficialLook,
   FEATURES,
-  formLabel,
-  HERO_FORMS,
   isOfficialLook,
   pathLabel,
   pathMotto,
@@ -188,6 +186,13 @@ function HeroEditor({ initial, level }: { initial: HeroLook; level: number }) {
     setCheer((c) => c + 1);
   }
 
+  function chooseForm(form: HeroForm) {
+    if (look.form === form) return;
+    void Haptics.selectionAsync();
+    setLook((l) => ({ ...l, form }));
+    setCheer((c) => c + 1);
+  }
+
   function resetDraft() {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setPreview(null);
@@ -243,41 +248,8 @@ function HeroEditor({ initial, level }: { initial: HeroLook; level: number }) {
   );
 
   const pages = [
-    // Linhagem: forma corporal e ancestralidade com prévia visual lado a lado
+    // Linhagem: ancestralidade com prévia visual lado a lado (o gênero ♂/♀ fica no palco acima do herói)
     <Fragment key="hero">
-      <View style={styles.reliquaryPanel}>
-        <Ornament>{t('heroScreen.character')}</Ornament>
-        <View style={styles.forms}>
-          {HERO_FORMS.map((f: HeroForm) => {
-            const active = look.form === f;
-            return (
-              <Pressable
-                key={f}
-                onPress={() => choose({ form: f })}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: active }}
-                accessibilityLabel={formLabel(f, locale)}
-                style={({ pressed }) => [
-                  styles.formCard,
-                  active && styles.formActive,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <View style={[styles.formAvatarFrame, active && styles.formAvatarFrameActive]}>
-                  <HeroAvatar hero={{ ...look, race, form: f, aura: 'nenhuma' }} size={48} />
-                </View>
-                <View style={styles.flex}>
-                  <Text style={[styles.cardName, active && styles.cardNameActive]}>
-                    {formLabel(f, locale)}
-                  </Text>
-                </View>
-                {active && <Ionicons name="checkmark-circle" size={18} color={GOLD} />}
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
-
       <View style={styles.reliquaryPanel}>
         <Ornament>{t('heroScreen.race')}</Ornament>
         <View style={styles.raceGrid}>
@@ -420,6 +392,7 @@ function HeroEditor({ initial, level }: { initial: HeroLook; level: number }) {
         hero={{ ...look, race, ...(preview ? { [SLOT_KEY[preview.slot]]: preview.item.id } : {}) }}
         dirty={dirty}
         onReset={resetDraft}
+        onSelectForm={chooseForm}
         notice={
           preview && (
             <PreviewNotice
@@ -655,32 +628,6 @@ const styles = StyleSheet.create({
     borderColor: STONE_BORDER,
     backgroundColor: STONE_DARK,
   },
-  forms: { flexDirection: 'row', gap: spacing.sm },
-  formCard: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    padding: spacing.sm,
-    borderRadius: radius.md,
-    borderWidth: 1.5,
-    borderColor: STONE_BORDER,
-    backgroundColor: STONE,
-  },
-  formActive: { borderColor: GOLD, backgroundColor: '#342A1A' },
-  formAvatarFrame: {
-    width: 54,
-    height: 60,
-    borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    backgroundColor: STONE_DARK,
-    borderWidth: 1,
-    borderColor: STONE_BORDER,
-    overflow: 'hidden',
-  },
-  formAvatarFrameActive: { borderColor: `${GOLD}88` },
-  cardName: { fontSize: 15, fontWeight: '700', color: colors.textSecondary },
   cardNameActive: { color: GOLD_LIGHT },
   raceGrid: {
     flexDirection: 'row',

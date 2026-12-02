@@ -1,10 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import {
+  formLabel,
+  HERO_FORMS,
   HERO_SLOTS,
   isUnlocked,
   itemLabel,
   resolveOutfitColor,
   slotLabel,
+  type HeroForm,
   type HeroItem,
   type HeroLook,
   type HeroSlot,
@@ -106,6 +109,7 @@ export function WardrobeStage({
   notice,
   dirty = false,
   onReset,
+  onSelectForm,
 }: {
   notice?: ReactNode;
   hero: HeroLook;
@@ -117,8 +121,9 @@ export function WardrobeStage({
   caption: string;
   dirty?: boolean;
   onReset?: () => void;
+  onSelectForm?: (form: HeroForm) => void;
 }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const [stance, setStance] = useState<ReliquaryStance>('idle');
   const [manualSalute, setManualSalute] = useState(0);
   const pulse = useSharedValue(0);
@@ -178,10 +183,39 @@ export function WardrobeStage({
         </View>
       </View>
 
-      {/* Nicho central: braseiros + herói no altar rúnico */}
+      {/* Nicho central: braseiros + símbolos de gênero + herói no altar rúnico */}
       <View style={styles.stageRow}>
         <Brazier delay={0} />
         <View style={styles.heroBox}>
+          {onSelectForm && (
+            <View style={styles.formSwitch} accessibilityRole="radiogroup">
+              {HERO_FORMS.map((f) => {
+                const active = hero.form === f;
+                const icon: IconName = f === 'masculino' ? 'male' : 'female';
+                return (
+                  <Pressable
+                    key={f}
+                    onPress={() => onSelectForm(f)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={formLabel(f, locale)}
+                    hitSlop={8}
+                    style={({ pressed }) => [
+                      styles.formSymbolBtn,
+                      active && styles.formSymbolBtnActive,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <Ionicons
+                      name={icon}
+                      size={15}
+                      color={active ? GOLD_LIGHT : colors.textSecondary}
+                    />
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
           <HeroAvatar
             hero={hero}
             size={128}
@@ -565,7 +599,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 22,
     width: 214,
-    height: 250,
+    height: 274,
     borderTopLeftRadius: 107,
     borderTopRightRadius: 107,
     backgroundColor: STONE,
@@ -576,7 +610,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 30,
     width: 192,
-    height: 240,
+    height: 264,
     borderTopLeftRadius: 96,
     borderTopRightRadius: 96,
     backgroundColor: '#1B1826',
@@ -620,8 +654,33 @@ const styles = StyleSheet.create({
     backgroundColor: '#2B2316',
   },
   resetText: { fontSize: 11, fontWeight: '700', color: GOLD_LIGHT },
-  stageRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.lg, marginTop: -2 },
+  stageRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.lg, marginTop: 2 },
   heroBox: { alignItems: 'center' },
+  formSwitch: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    padding: 3,
+    marginBottom: -6,
+    zIndex: 2,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: STONE_BORDER,
+    backgroundColor: 'rgba(22, 20, 31, 0.92)',
+  },
+  formSymbolBtn: {
+    width: 30,
+    height: 26,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  formSymbolBtnActive: {
+    borderColor: GOLD,
+    backgroundColor: '#3A2E1B',
+  },
   altarWrap: { alignItems: 'center', marginTop: -6 },
   runeRing: {
     position: 'absolute',
