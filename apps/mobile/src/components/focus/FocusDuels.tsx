@@ -1,4 +1,9 @@
-import { focusDuelOutcome, formatFocusMinutes, socialName } from '@per/domain';
+import {
+  focusDuelOutcome,
+  focusDuelTakenOpponents,
+  formatFocusMinutes,
+  socialName,
+} from '@per/domain';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -14,6 +19,7 @@ import {
 } from '@/features/focus/api';
 import type { Result } from '@/features/habits/api';
 import type { SocialCard } from '@/features/social/api';
+import { useToday } from '@/features/profile/useToday';
 import { useFocusLoad } from '@/lib/useFocusLoad';
 import { useT } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
@@ -111,6 +117,7 @@ function DuelRow({ duel, onChanged }: { duel: FocusDuel; onChanged: () => void }
 /** Duelos 1×1 da semana e a lista de amigos do ranking que ainda dá para desafiar. */
 export function FocusDuels({ friends }: { friends: SocialCard[] }) {
   const { t, locale } = useT();
+  const { today } = useToday();
   const load = useCallback(() => fetchFocusDuels(), []);
   const duels = useFocusLoad<FocusDuel[]>(load);
   const [busy, setBusy] = useState<string | null>(null);
@@ -128,7 +135,8 @@ export function FocusDuels({ friends }: { friends: SocialCard[] }) {
 
   if (!duels.data) return <FormMessage text={duels.error} />;
 
-  const taken = new Set(duels.data.map((d) => d.other.userId));
+  // Só os duelos desta semana impedem um novo desafio (o da semana passada fica só para o resultado).
+  const taken = focusDuelTakenOpponents(duels.data, today);
   const candidates = friends.filter((f) => !taken.has(f.userId));
 
   return (

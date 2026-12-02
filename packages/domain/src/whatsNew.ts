@@ -117,6 +117,16 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       },
     }, {
       kind: 'fix',
+      icon: 'flash-outline',
+      title: 'Duelo de foco',
+      text: 'O amigo do duelo da semana passada já pode ser desafiado de novo nesta semana.',
+      flag: 'feature_focus_duel',
+      en: {
+        title: 'Focus duel',
+        text: "Last week's duel friend can now be challenged again this week.",
+      },
+    }, {
+      kind: 'fix',
       icon: 'footsteps-outline',
       title: 'Passo do herói',
       text: 'O herói marcha com passos mais curtos e naturais, sem abrir demais as pernas.',
