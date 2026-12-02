@@ -165,6 +165,40 @@ export function focusJourneyMoment(
   return { chapter, traveling, landscape: landscapes[chapter] ?? 'desert' };
 }
 
+export type FocusSceneTransitionKind = 'none' | 'dither' | 'fade';
+
+export interface FocusSceneTransition {
+  kind: FocusSceneTransitionKind;
+  durationMs: number;
+}
+
+/** Tempo desde que o capítulo atual começou; usado para não tocar transição atrasada. */
+export function focusChapterElapsedMs(ratio: number, plannedSeconds: number): number {
+  const safe = Number.isFinite(ratio) ? Math.max(0, Math.min(1, ratio)) : 0;
+  const start = CHAPTER_STARTS[focusAdventureChapter(safe)];
+  return Math.max(0, (safe - start) * plannedSeconds * 1000);
+}
+
+export const FOCUS_TRANSITION_DITHER_MS = 2500;
+export const FOCUS_TRANSITION_FADE_MS = 300;
+const FOCUS_TRANSITION_MAX_LATE_MS = 5000;
+
+/**
+ * Como trocar de cenário: dissolve com dither (padrão), fade curto (reduzir movimento) ou corte
+ * seco quando a troca já passou há tempo (app voltou do segundo plano).
+ */
+export function focusSceneTransition(
+  from: string,
+  to: string,
+  options: { reducedMotion?: boolean; sinceChangeMs?: number | null } = {},
+): FocusSceneTransition {
+  const late = options.sinceChangeMs != null && options.sinceChangeMs > FOCUS_TRANSITION_MAX_LATE_MS;
+  if (from === to || late) return { kind: 'none', durationMs: 0 };
+  return options.reducedMotion
+    ? { kind: 'fade', durationMs: FOCUS_TRANSITION_FADE_MS }
+    : { kind: 'dither', durationMs: FOCUS_TRANSITION_DITHER_MS };
+}
+
 export function focusOracleWisdomIndex(ratio: number, count: number): number {
   if (count <= 0) return 0;
   const safe = Number.isFinite(ratio) ? Math.max(0, Math.min(1, ratio)) : 0;

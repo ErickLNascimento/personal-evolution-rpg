@@ -2,6 +2,8 @@ import {
   endPomodoroBreak,
   FOCUS_DURATIONS,
   focusJourneyLandscapes,
+  focusChapterElapsedMs,
+  focusSceneTransition,
   focusAdventureChapter,
   focusFinishRetryMs,
   focusJourneyMoment,
@@ -40,7 +42,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   Easing,
   FadeIn,
+  cancelAnimation,
+  runOnJS,
   useDerivedValue,
+  useReducedMotion,
   useAnimatedStyle,
   useFrameCallback,
   useSharedValue,
@@ -54,6 +59,8 @@ import {
   ImageShader,
   MipmapMode,
   Rect,
+  Shader,
+  Skia,
 } from '@shopify/react-native-skia';
 import { Button, FormMessage } from '@/components/Form';
 import { HeroAvatar } from '@/components/hero/HeroAvatar';
@@ -85,7 +92,7 @@ import { ensureReminderPermission } from '@/lib/reminders';
 import { useFocusLoad } from '@/lib/useFocusLoad';
 import { useFeature } from '@/features/profile/useFeature';
 import { useT } from '@/i18n';
-import { useSkiaImage } from '@/components/sprites/useSkiaImage';
+import { loadSkiaImage, useSkiaImage } from '@/components/sprites/useSkiaImage';
 import { colors, MIN_TOUCH, radius, spacing, typography } from '@/theme/tokens';
 
 const KEEP_AWAKE_TAG = 'strict-focus';
@@ -118,6 +125,7 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
   const { today } = useToday();
   const rankingOn = useFeature(FEATURES.focusCompetition);
   const strictOn = useFeature(FEATURES.focusStrict);
+  const livingWorldOn = useFeature(FEATURES.focusLivingWorld);
   const navigation = useNavigation();
   const forfeits = useStrictForfeits();
   const lostId = useLostSession();
@@ -551,6 +559,9 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
         chapter={adventureChapter}
         landscape={journey.landscape}
         traveling={journey.traveling}
+        transitions={livingWorldOn}
+        sinceChapterMs={focusStats ? focusChapterElapsedMs(focusStats.ratio, session!.plannedSeconds) : null}
+        nextLandscape={dailyLandscapes[adventureChapter + 1] ?? null}
       >
         <RelicClock
           seconds={remaining}
@@ -837,6 +848,9 @@ function WorldScene({
   chapter,
   landscape,
   traveling,
+  transitions,
+  sinceChapterMs,
+  nextLandscape,
   children,
 }: {
   hero: ReturnType<typeof useHero>['hero'];
@@ -848,6 +862,9 @@ function WorldScene({
   chapter: FocusAdventureChapter;
   landscape: FocusJourneyLandscape;
   traveling: boolean;
+  transitions: boolean;
+  sinceChapterMs: number | null;
+  nextLandscape: FocusJourneyLandscape | null;
   children: React.ReactNode;
 }) {
   const insets = useSafeAreaInsets();
@@ -924,7 +941,13 @@ function WorldScene({
     landscape !== 'lavaFields';
   const scene = (
     <View style={[styles.world, expanded && styles.worldFullscreenScene]}>
-      <PixelScenicBackdrop camping={camping} landscape={landscape} />
+      <PixelScenicBackdrop
+        camping={camping}
+        landscape={landscape}
+        transitions={transitions}
+        sinceChapterMs={sinceChapterMs}
+        nextLandscape={nextLandscape}
+      />
       {showMovingClouds ? (
         <View pointerEvents="none" style={styles.skyCloudLayer}>
           <Animated.View style={[styles.skyCloud, { top: 0 }, cloudMotion]}>
@@ -1121,16 +1144,127 @@ function SkyCloud({
   );
 }
 
+const TRANSITION_SHADER = Skia.RuntimeEffect.Make(`
+uniform float2 size;
+uniform float progress;
+uniform float mode;
+uniform float groundY;
+uniform float gxA;
+uniform float gxB;
+uniform float cell;
+uniform float shift;
+uniform shader a;
+uniform shader b;
+
+half4 scene(shader s, float2 p, float gx) {
+  float2 q = float2(clamp(p.x, 0.0, size.x - 1.0), p.y);
+  if (q.y >= groundY) q.x += gx;
+  return s.eval(q);
+}
+
+// Matriz Bayer 4x4 (16 limiares distintos): o dissolve fica uniforme, sem blocos.
+float bayer2(float2 v) {
+  v = floor(v);
+  return fract(v.x * 0.5 + v.y * v.y * 0.75);
+}
+
+float bayer4(float2 v) {
+  return bayer2(v * 0.5) * 0.25 + bayer2(v);
+}
+
+half4 main(float2 xy) {
+  float2 pos = floor(xy / cell) * cell;
+  half4 from = scene(a, xy + float2(shift * progress, 0.0), gxA);
+  half4 to = scene(b, xy - float2(shift * (1.0 - progress), 0.0), gxB);
+  if (mode > 0.5) return mix(from, to, half(progress));
+  float threshold = bayer4(floor(xy / cell)) + 0.5 / 16.0;
+  float u = pos.x / size.x;
+  float p = clamp(progress * 1.5 - (1.0 - u) * 0.5, 0.0, 1.0);
+  return p > threshold ? to : from;
+}
+`);
+
+type SceneKey = FocusJourneyLandscape | 'camp';
+
+const SCENE_BASE_COLORS: Record<SceneKey, string> = {
+  camp: '#121326',
+  desert: '#263F51',
+  mountains: '#1D304A',
+  swamp: '#16293A',
+  crystalCaves: '#171C35',
+  lavaFields: '#251C2B',
+  cloudRealm: '#17284A',
+  bioluminescentForest: '#122438',
+  moonlitBeach: '#17284A',
+  snowTundra: '#1C2945',
+  forest: '#153044',
+  bridge: '#1A334C',
+  ruins: '#29283F',
+  dawn: '#373552',
+  meadow: '#17314C',
+};
+
 function PixelScenicBackdrop({
   camping,
   landscape,
+  transitions,
+  sinceChapterMs,
+  nextLandscape,
 }: {
   camping: boolean;
   landscape: FocusJourneyLandscape;
+  transitions: boolean;
+  sinceChapterMs: number | null;
+  nextLandscape: FocusJourneyLandscape | null;
 }) {
-  const scene = camping ? 'camp' : landscape;
-  const [source, meta] = FOCUS_SHEETS[scene];
-  const img = useSkiaImage(source);
+  const scene: SceneKey = camping ? 'camp' : landscape;
+  const reducedMotion = useReducedMotion();
+  const [shown, setShown] = useState<SceneKey>(scene);
+  const [incoming, setIncoming] = useState<{ scene: SceneKey; mode: 0 | 1; durationMs: number } | null>(null);
+  const progress = useSharedValue(0);
+  const finishTransition = useCallback((to: SceneKey) => {
+    setShown(to);
+    setIncoming(null);
+  }, []);
+  const targetImg = useSkiaImage(FOCUS_SHEETS[scene][0]);
+  const shownImg = useSkiaImage(FOCUS_SHEETS[shown][0]);
+
+  // Pré-carrega o próximo cenário para a troca não piscar.
+  useEffect(() => {
+    if (transitions && nextLandscape) void loadSkiaImage(FOCUS_SHEETS[nextLandscape][0]);
+  }, [transitions, nextLandscape]);
+
+  // Estado derivado durante o render: espera a imagem nova (sem piscar) e escolhe como trocar.
+  if (scene !== (incoming?.scene ?? shown)) {
+    if (incoming) {
+      setIncoming(null);
+      setShown(scene);
+    } else if (targetImg && shownImg) {
+      const plan = transitions
+        ? focusSceneTransition(shown, scene, { reducedMotion, sinceChangeMs: sinceChapterMs })
+        : { kind: 'none' as const, durationMs: 0 };
+      if (plan.kind === 'none') setShown(scene);
+      else setIncoming({ scene, mode: plan.kind === 'fade' ? 1 : 0, durationMs: plan.durationMs });
+    }
+  }
+
+  useEffect(() => {
+    if (!incoming) return;
+    progress.value = 0;
+    progress.value = withTiming(
+      1,
+      { duration: incoming.durationMs, easing: Easing.inOut(Easing.quad) },
+      (finished) => {
+        if (finished) runOnJS(finishTransition)(incoming.scene);
+      },
+    );
+    return () => cancelAnimation(progress);
+  }, [incoming, progress, finishTransition]);
+
+  const [, meta] = FOCUS_SHEETS[shown];
+  const img = shownImg;
+  const [inSource, inMeta] = FOCUS_SHEETS[incoming?.scene ?? shown];
+  const inImg = useSkiaImage(inSource);
   const time = useSharedValue(0);
   const [container, setContainer] = useState({ width: 390, height: 340 });
 
@@ -1143,36 +1277,7 @@ function PixelScenicBackdrop({
   const left = (container.width - sceneWidth) / 2;
   const top = (container.height - sceneHeight) / 2;
   const size = { width: sceneWidth, height: sceneHeight };
-  const baseColor =
-    scene === 'camp'
-      ? '#121326'
-      : scene === 'desert'
-        ? '#263F51'
-        : scene === 'mountains'
-          ? '#1D304A'
-          : scene === 'swamp'
-            ? '#16293A'
-            : scene === 'crystalCaves'
-              ? '#171C35'
-              : scene === 'lavaFields'
-                ? '#251C2B'
-                : scene === 'cloudRealm'
-                  ? '#17284A'
-                  : scene === 'bioluminescentForest'
-                    ? '#122438'
-                    : scene === 'moonlitBeach'
-                      ? '#17284A'
-                      : scene === 'snowTundra'
-                        ? '#1C2945'
-                        : scene === 'forest'
-        ? '#153044'
-        : scene === 'bridge'
-          ? '#1A334C'
-          : scene === 'ruins'
-            ? '#29283F'
-            : scene === 'dawn'
-              ? '#373552'
-              : '#17314C';
+  const baseColor = SCENE_BASE_COLORS[shown] ?? '#17314C';
 
   useFrameCallback((info) => {
     'worklet';
@@ -1189,6 +1294,22 @@ function PixelScenicBackdrop({
       size.width,
   );
 
+  const transitionUniforms = useDerivedValue(() => {
+    const frame = (fps: number, count: number) =>
+      (Math.floor((time.get() * fps * FOCUS_GROUND_PLAYBACK_RATE) / 1000) % count) * size.width;
+    return {
+      size: [size.width, size.height],
+      progress: progress.get(),
+      mode: incoming?.mode ?? 0,
+      groundY: FOCUS_GROUND_START_Y * scale,
+      gxA: frame(meta.fps, meta.frameCount),
+      gxB: frame(inMeta.fps, inMeta.frameCount),
+      cell: Math.max(1, scale),
+      // "Reduzir movimento": só o fade, sem o deslize de parallax.
+      shift: incoming?.mode === 1 ? 0 : 12 * scale,
+    };
+  });
+
   return (
     <View
       style={[StyleSheet.absoluteFill, { backgroundColor: baseColor }]}
@@ -1202,7 +1323,32 @@ function PixelScenicBackdrop({
       }}
       pointerEvents="none"
     >
-      {img ? (
+      {img && incoming && inImg && TRANSITION_SHADER ? (
+        <Canvas style={{ position: 'absolute', left, top, width: size.width, height: size.height }}>
+          <Rect x={0} y={0} width={size.width} height={size.height}>
+            <Shader source={TRANSITION_SHADER} uniforms={transitionUniforms}>
+              <ImageShader
+                image={img}
+                x={0}
+                y={0}
+                width={size.width * meta.frameCount}
+                height={size.height}
+                fit="fill"
+                sampling={{ filter: FilterMode.Nearest, mipmap: MipmapMode.None }}
+              />
+              <ImageShader
+                image={inImg}
+                x={0}
+                y={0}
+                width={size.width * inMeta.frameCount}
+                height={size.height}
+                fit="fill"
+                sampling={{ filter: FilterMode.Nearest, mipmap: MipmapMode.None }}
+              />
+            </Shader>
+          </Rect>
+        </Canvas>
+      ) : img ? (
         <Canvas style={{ position: 'absolute', left, top, width: size.width, height: size.height }}>
           <Rect x={0} y={0} width={size.width} height={size.height}>
             <ImageShader

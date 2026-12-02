@@ -61,6 +61,9 @@ do $$ begin
     (select value = 0 from public.app_settings where key = 'feature_focus_snow_tundra'),
     'feature_focus_snow_tundra começa desligada');
   perform pg_temp.check(
+    (select value = 0 from public.app_settings where key = 'feature_focus_living_world'),
+    'feature_focus_living_world começa desligada');
+  perform pg_temp.check(
     (select value = 0 from public.app_settings where key = 'feature_focus_rotation'),
     'feature_focus_rotation começa desligada');
   perform pg_temp.check(

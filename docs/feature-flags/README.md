@@ -407,6 +407,19 @@ update public.app_settings set value = 1 where key = 'feature_focus_snow_tundra'
 update public.app_settings set value = 0 where key = 'feature_focus_snow_tundra';
 ```
 
+### Mundo vivo da Jornada: `feature_focus_living_world`
+
+A troca de capítulo na Jornada de Foco deixa de ser um corte seco: o cenário novo surge por um
+dissolve em pixels com leve parallax (fade curto com "reduzir movimento"). Não grava nada no banco.
+**Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_living_world';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_living_world';
+```
+
 ### Rodízio diário de cenários: `feature_focus_rotation`
 
 Antes de iniciar uma sessão, a Jornada começa sempre na fogueira. A aventura sorteia cinco cenários

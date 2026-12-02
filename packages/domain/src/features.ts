@@ -67,6 +67,8 @@ export const FEATURES = {
   focusExpand: 'feature_focus_expand',
   /** Rodízio diário de cenários, com a fogueira como ponto inicial. */
   focusRotation: 'feature_focus_rotation',
+  /** Mundo vivo da Jornada de Foco: transição suave entre cenários (e, depois, fauna e atmosfera). */
+  focusLivingWorld: 'feature_focus_living_world',
   /** Widget iOS de progresso e Live Activity do timer de foco. */
   iosWidgets: 'feature_ios_widgets',
   /** Widgets Android de herói e progresso das missões, somente leitura. */

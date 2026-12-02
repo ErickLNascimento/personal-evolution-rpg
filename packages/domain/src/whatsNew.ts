@@ -35,6 +35,23 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: 48,
+    date: '2026-12-02',
+    items: [{
+      icon: 'leaf-outline',
+      title: 'Jornada de Foco mais viva',
+      text: 'Ao mudar de capítulo, o cenário novo surge aos poucos, em pixels, enquanto o herói segue viagem, em vez de trocar de repente.',
+      summary: 'A troca de cenário na Jornada de Foco agora é suave, sem corte seco.',
+      route: '/focus',
+      flag: 'feature_focus_living_world',
+      en: {
+        title: 'A livelier Focus Journey',
+        text: 'When the chapter changes, the new scenery fades in pixel by pixel while your hero keeps travelling, instead of cutting abruptly.',
+        summary: 'Scenery changes in the Focus Journey are now smooth instead of a hard cut.',
+      },
+    }],
+  },
+  {
     version: 47,
     date: '2026-12-01',
     items: [{

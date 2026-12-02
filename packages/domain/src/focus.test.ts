@@ -1,4 +1,6 @@
 import {
+  focusChapterElapsedMs,
+  focusSceneTransition,
   focusAdventureChapter,
   focusDailyRotation,
   focusFinishRetryMs,
@@ -239,5 +241,20 @@ describe('foco em andamento com uma pausa salva', () => {
   it('encerrar a pausa curta mantém o ciclo, e a longa o reinicia', () => {
     expect(endPomodoroBreak(pause('short', 3))).toEqual({ breakTime: null, completedInCycle: 3 });
     expect(endPomodoroBreak(pause('long', 4))).toEqual({ breakTime: null, completedInCycle: 0 });
+  });
+});
+
+describe('transição de cenário da Jornada', () => {
+  it('troca com dither, fade em reduzir movimento e corte se atrasada', () => {
+    expect(focusSceneTransition('forest', 'bridge')).toEqual({ kind: 'dither', durationMs: 2500 });
+    expect(focusSceneTransition('forest', 'bridge', { reducedMotion: true })).toEqual({ kind: 'fade', durationMs: 300 });
+    expect(focusSceneTransition('forest', 'bridge', { sinceChangeMs: 60_000 }).kind).toBe('none');
+    expect(focusSceneTransition('forest', 'forest').kind).toBe('none');
+  });
+
+  it('mede o tempo desde o início do capítulo', () => {
+    expect(focusChapterElapsedMs(0.2, 1500)).toBe(0);
+    expect(focusChapterElapsedMs(0.21, 1500)).toBeCloseTo(15_000);
+    expect(focusChapterElapsedMs(Number.NaN, 1500)).toBe(0);
   });
 });
