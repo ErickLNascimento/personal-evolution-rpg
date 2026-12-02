@@ -256,6 +256,7 @@ const pt = {
     kindCount: 'Contador',
     reminderAt: 'lembrete {time}',
     objective: 'objetivo {name}',
+    alsoCounts: 'Também conta em: {areas}',
     hintArchived: 'Ver detalhes e estatísticas',
     hintActive: 'Ver estatísticas, editar ou arquivar',
   },

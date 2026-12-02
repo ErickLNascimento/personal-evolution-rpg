@@ -255,6 +255,7 @@ const en: Translations = {
     kindCount: 'Counter',
     reminderAt: 'reminder {time}',
     objective: 'goal {name}',
+    alsoCounts: 'Also counts for: {areas}',
     hintArchived: 'See details and stats',
     hintActive: 'See stats, edit or archive',
   },

@@ -4,6 +4,7 @@ import {
   DIFFICULTY_LABELS,
   FEATURES,
   formatReminderTime,
+  OBJECTIVE_CATEGORY_LABELS,
   parseReminderTime,
   xpForHabit,
 } from '@per/domain';
@@ -57,6 +58,7 @@ function HabitList() {
   const objectives = data?.objectives ?? [];
   const oracleOn = useFeature(FEATURES.oracle);
   const focusOn = useFeature(FEATURES.focus);
+  const multiAreaOn = useFeature(FEATURES.multiArea);
 
   if (failed) {
     return (
@@ -99,6 +101,7 @@ function HabitList() {
           key={h.id}
           habit={h}
           objective={h.objectiveId ? objectiveTitle.get(h.objectiveId) : undefined}
+          showExtraAreas={multiAreaOn}
         />
       ))}
 
@@ -128,10 +131,13 @@ function HabitRow({
   habit,
   objective,
   archived = false,
+  showExtraAreas = false,
 }: {
   habit: HabitRecord;
   objective?: string;
   archived?: boolean;
+  /** Mostra as áreas extras da missão (feature_multi_area). */
+  showExtraAreas?: boolean;
 }) {
   const { t, locale } = useT();
   const details = [
@@ -145,12 +151,18 @@ function HabitRow({
   const reminder = parseReminderTime(habit.reminderTime);
   if (reminder && !archived)
     details.push(t('habits.reminderAt', { time: formatReminderTime(reminder) }));
+  const extraAreas =
+    showExtraAreas && habit.extraAreas.length > 0
+      ? t('habits.alsoCounts', {
+          areas: habit.extraAreas.map((a) => OBJECTIVE_CATEGORY_LABELS[locale][a]).join(', '),
+        })
+      : null;
 
   return (
     <Pressable
       onPress={() => router.push({ pathname: '/habit/[id]', params: { id: habit.id } })}
       accessibilityRole="button"
-      accessibilityLabel={`${habit.title}, ${details.join(', ')}${objective ? `, ${t('habits.objective', { name: objective })}` : ''}`}
+      accessibilityLabel={`${habit.title}, ${details.join(', ')}${objective ? `, ${t('habits.objective', { name: objective })}` : ''}${extraAreas ? `, ${extraAreas}` : ''}`}
       accessibilityHint={archived ? t('habits.hintArchived') : t('habits.hintActive')}
       style={({ pressed }) => [styles.row, archived && styles.archived, pressed && styles.pressed]}
     >
@@ -158,6 +170,7 @@ function HabitRow({
         <Text style={typography.body}>{habit.title}</Text>
         <Text style={typography.caption}>{details.join(' · ')}</Text>
         {objective ? <Text style={styles.objective}>◆ {objective}</Text> : null}
+        {extraAreas ? <Text style={styles.objective}>＋ {extraAreas}</Text> : null}
       </View>
       {!archived && <Text style={styles.xp}>+{xpForHabit(habit.difficulty)} XP</Text>}
       <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
