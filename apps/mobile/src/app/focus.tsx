@@ -49,6 +49,7 @@ import Animated, {
   useAnimatedStyle,
   useFrameCallback,
   useSharedValue,
+  type FrameInfo,
   type SharedValue,
   withRepeat,
   withTiming,
@@ -101,6 +102,8 @@ import { loadSkiaImage, useSkiaImage } from '@/components/sprites/useSkiaImage';
 import { colors, MIN_TOUCH, radius, spacing, typography } from '@/theme/tokens';
 
 const KEEP_AWAKE_TAG = 'strict-focus';
+/** Duração da jornada simulada pela chave de teste dev_focus_demo. */
+const DEMO_JOURNEY_MS = 60_000;
 const CHANNEL_ID = 'reminders';
 const RELIC_SIZE = 196;
 const FOCUS_CLOUD_WIDTH = 104;
@@ -161,6 +164,10 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
   const session = active.data?.session ?? null;
   const memory = pomodoroDuringFocus(session !== null, savedMemory);
   const breakTime = memory.breakTime;
+  // Só teste (EXPO_PUBLIC_DEV_FEATURES=dev_focus_demo): sem sessão, a tela simula uma jornada
+  // inteira em 60 s (capítulos, trocas de cenário, slime), sem chamar nenhuma RPC.
+  const demo = isDevKeyOn('dev_focus_demo') && !session && !breakTime;
+  const [demoStart] = useState(Date.now);
   useFocusWidgetSync(
     session, !active.loading && active.error === null && !active.refreshing,
     hero, active.data, breakTime,
@@ -171,14 +178,21 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
   const breakStats = breakTime ? pomodoroBreakProgress(breakTime, new Date(now)) : null;
   const stats = focusStats ?? breakStats;
   const phase = breakTime ? 'break' : 'focus';
-  const adventureChapter = focusStats ? focusAdventureChapter(focusStats.ratio) : 0;
+  const demoRatio = demo ? ((now - demoStart) % DEMO_JOURNEY_MS) / DEMO_JOURNEY_MS : null;
+  const adventureChapter = focusStats
+    ? focusAdventureChapter(focusStats.ratio)
+    : demoRatio !== null
+      ? focusAdventureChapter(demoRatio)
+      : 0;
   const dailyLandscapes = useMemo(
     () => focusJourneyLandscapes(userId, today, profile?.features ?? new Set()),
     [profile?.features, today, userId],
   );
   const baseJourney = focusStats
     ? focusJourneyMoment(focusStats.ratio, dailyLandscapes)
-    : {
+    : demoRatio !== null
+      ? focusJourneyMoment(demoRatio, dailyLandscapes)
+      : {
         chapter: adventureChapter,
         traveling: false,
         landscape: dailyLandscapes[0]!,
@@ -228,7 +242,7 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
   );
 
   useEffect(() => {
-    if (!session && !breakTime) return;
+    if (!session && !breakTime && !demo) return;
     const timer = setInterval(() => setNow(Date.now()), 1000);
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') setNow(Date.now());
@@ -237,7 +251,7 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
       clearInterval(timer);
       subscription.remove();
     };
-  }, [session, breakTime]);
+  }, [session, breakTime, demo]);
 
   const storeMemory = useCallback(
     (next: PomodoroMemory) => {
@@ -559,13 +573,19 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
         canExpand={expandOn}
         onExpandedChange={setSceneExpanded}
         hero={hero}
-        active={phase === 'focus' && Boolean(session)}
-        camping={phase === 'break' || (rotationOn && !session)}
+        active={(phase === 'focus' && Boolean(session)) || demo}
+        camping={phase === 'break' || (rotationOn && !session && !demo)}
         chapter={adventureChapter}
         landscape={journey.landscape}
         traveling={journey.traveling}
         transitions={livingWorldOn}
-        sinceChapterMs={focusStats ? focusChapterElapsedMs(focusStats.ratio, session!.plannedSeconds) : null}
+        sinceChapterMs={
+          focusStats
+            ? focusChapterElapsedMs(focusStats.ratio, session!.plannedSeconds)
+            : demoRatio !== null
+              ? focusChapterElapsedMs(demoRatio, DEMO_JOURNEY_MS / 1000)
+              : null
+        }
         nextLandscape={dailyLandscapes[adventureChapter + 1] ?? null}
       >
         <RelicClock
@@ -881,11 +901,20 @@ function WorldScene({
   const zoom = expanded ? sceneZoom * 0.7 : 1;
   const reducedMotion = useReducedMotion();
   // Relógio de quadros único: cenário, atmosfera, fauna e o herói nos encontros usam o mesmo.
+  // Conta a partir de uma origem guardada: o cronômetro re-renderiza a tela a cada segundo e,
+  // com timeSinceFirstFrame, cada novo registro do callback zerava o tempo (a fauna nunca
+  // aparecia durante a sessão e as partículas voltavam a cada segundo).
   const time = useSharedValue(0);
-  useFrameCallback((info) => {
-    'worklet';
-    time.set(info.timeSinceFirstFrame);
-  });
+  const timeOrigin = useSharedValue(-1);
+  const tick = useCallback(
+    (info: FrameInfo) => {
+      'worklet';
+      if (timeOrigin.get() < 0) timeOrigin.set(info.timestamp);
+      time.set(info.timestamp - timeOrigin.get());
+    },
+    [time, timeOrigin],
+  );
+  useFrameCallback(tick);
   // Encontros (slime): só durante o foco, com o mundo vivo ligado e sem "reduzir movimento".
   const encounters = transitions && active && !camping && !reducedMotion;
   const encounterScene: AmbientScene = camping ? 'camp' : landscape;

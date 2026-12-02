@@ -75,6 +75,7 @@ import { fetchAmbush } from '@/features/ambush/api';
 import { TodayQuickActions } from '@/components/today/TodayQuickActions';
 import * as Sentry from '@sentry/react-native';
 import { syncHeroProgressWidget } from '@/features/widgets/widgetSync';
+import { isDevKeyOn } from '@/lib/featureSnapshot';
 
 export default function TodayScreen() {
   const { isDemo } = useAuth();
@@ -134,8 +135,10 @@ function RealToday() {
   const shopOn = useFeature(FEATURES.shop);
   const challengesOn = useFeature(FEATURES.challenges);
   const vacationOn = useFeature(FEATURES.vacation);
+  // Só teste (EXPO_PUBLIC_DEV_FEATURES=dev_skip_news): sem o modal, para validar telas no simulador.
   const showNews =
-    Boolean(profile) && !showTour && news.length > 0 && (profile?.tourSeenVersion ?? 0) > 0;
+    Boolean(profile) && !showTour && news.length > 0 && (profile?.tourSeenVersion ?? 0) > 0 &&
+    !isDevKeyOn('dev_skip_news');
   const hero = useMemo(
     () => heroLook(
       profile?.hero,
