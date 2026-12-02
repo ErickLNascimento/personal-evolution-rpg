@@ -1,8 +1,10 @@
 import {
   bossForWeek,
+  weeklyBoss,
   newHeroItems,
   bossTitle,
   BOSS_WEAKNESS,
+  missionDamage,
   type ObjectiveCategory,
   type Ambush,
   DEFAULT_HERO,
@@ -22,8 +24,8 @@ import {
   type XpTable,
 } from '@per/domain';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Extrapolation,
   interpolate,
@@ -38,6 +40,7 @@ import { CompactHeroBar } from '@/components/today/CompactHeroBar';
 import { HeroCheerPop } from '@/components/today/HeroCheerPop';
 import { MoodCheckIn } from '@/components/mood/MoodCheckIn';
 import { useFeature } from '@/features/profile/useFeature';
+import { areaHabits } from '@/features/habits/areaHabits';
 import { PromotionBanner } from '@/components/today/PromotionBanner';
 import { BossBanner } from '@/components/challenges/BossCard';
 import { AppTour } from '@/components/tour/AppTour';
@@ -57,6 +60,8 @@ import { useProfile } from '@/features/profile/ProfileProvider';
 import { useDay, type DayChoice } from '@/features/today/useDay';
 import { useDemoDay } from '@/features/today/useDemoDay';
 import { useFocusLoad } from '@/lib/useFocusLoad';
+import { activeFocusSession } from '@/features/focus/api';
+import { useFocusWidgetSync } from '@/features/widgets/useFocusWidgetSync';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 import { useT } from '@/i18n';
 import { VacationNotice } from '@/components/vacation/VacationNotice';
@@ -69,6 +74,10 @@ import { seenWardrobeLevel } from '@/features/hero/seenItems';
 import { fetchDuoQuests, type DuoQuest } from '@/features/duo/api';
 import { refreshInvites } from '@/features/social/invites';
 import { fetchAmbush } from '@/features/ambush/api';
+import { TodayQuickActions } from '@/components/today/TodayQuickActions';
+import * as Sentry from '@sentry/react-native';
+import { syncHeroProgressWidget } from '@/features/widgets/widgetSync';
+import { isDevKeyOn } from '@/lib/featureSnapshot';
 
 export default function TodayScreen() {
   const { isDemo } = useAuth();
@@ -120,21 +129,80 @@ function RealToday() {
   const [newsSeen, setNewsSeen] = useState(seenNewsVersion);
   const news = unseenReleaseItems(newsSeen, RELEASE_NOTES, profile?.features);
   const moodOn = useFeature(FEATURES.moodJournal);
+  const focusOn = useFeature(FEATURES.focus);
+  const iosWidgetsOn = useFeature(FEATURES.iosWidgets);
+  const androidWidgetsOn = useFeature(FEATURES.androidWidgets);
+  const newHeroArtOn = useFeature(FEATURES.newHeroArt);
+  const widgetsOn = Platform.OS === 'android' ? androidWidgetsOn : iosWidgetsOn;
   const shopOn = useFeature(FEATURES.shop);
   const challengesOn = useFeature(FEATURES.challenges);
   const vacationOn = useFeature(FEATURES.vacation);
+  // Só teste (EXPO_PUBLIC_DEV_FEATURES=dev_skip_news): sem o modal, para validar telas no simulador.
   const showNews =
-    Boolean(profile) && !showTour && news.length > 0 && (profile?.tourSeenVersion ?? 0) > 0;
-  const hero = heroLook(
-    profile?.hero,
-    day.level.level,
-    profile?.heroPath ?? NO_PATH,
-    profile?.race,
-    profile?.cosmetics,
+    Boolean(profile) && !showTour && news.length > 0 && (profile?.tourSeenVersion ?? 0) > 0 &&
+    !isDevKeyOn('dev_skip_news');
+  const hero = useMemo(
+    () => heroLook(
+      profile?.hero,
+      day.level.level,
+      profile?.heroPath ?? NO_PATH,
+      profile?.race,
+      profile?.cosmetics,
+    ),
+    [profile?.hero, day.level.level, profile?.heroPath, profile?.race, profile?.cosmetics],
   );
   const scrollY = useSharedValue(0);
   // Escudos de streak: usados sozinhos ao abrir o app, se algum dia fechado quebraria a sequência.
   const { today, ready: todayReady } = useToday();
+  const refreshWidgetDay = useRef(day.refresh);
+  useEffect(() => {
+    refreshWidgetDay.current = day.refresh;
+  }, [day.refresh]);
+  useEffect(() => {
+    if (Platform.OS !== 'android' || !androidWidgetsOn) return;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refreshWidgetDay.current();
+    });
+    return () => subscription.remove();
+  }, [androidWidgetsOn]);
+  useEffect(() => {
+    // Preserva o último dia confirmado enquanto consulta ou registra uma missão.
+    if (choice !== 'today' || !day.confirmedForToday) return;
+    void syncHeroProgressWidget(
+      {
+        enabled: widgetsOn && choice === 'today' && !day.loading && !day.failed,
+        levelText: t('widgets.level', { level: day.level.level }),
+        missionsLabel: t('widgets.todayMissions'),
+        dateLabel: t('widgets.datedMissions', {
+          date: new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'pt-BR', {
+            day: '2-digit', month: '2-digit', timeZone: 'UTC',
+          }).format(new Date(`${day.date}T12:00:00Z`)),
+        }),
+        completed: day.progress.done,
+        total: day.progress.total,
+      },
+      hero,
+      profile?.id,
+    ).catch((error: unknown) => {
+      Sentry.captureException(error, { tags: { feature: `${Platform.OS}-hero-widget` } });
+    });
+  }, [
+    choice,
+    day.failed,
+    day.date,
+    day.level.level,
+    day.loading,
+    day.progress.done,
+    day.progress.total,
+    day.confirmedForToday,
+    widgetsOn,
+    hero,
+    // Só para sincronizar de novo quando a arte muda (o retrato lê a flag por conta própria).
+    newHeroArtOn,
+    locale,
+    profile?.id,
+    t,
+  ]);
   const [shieldSaved, setShieldSaved] = useState(0);
   useFocusEffect(
     useCallback(() => {
@@ -154,11 +222,10 @@ function RealToday() {
   const heroPath = profile?.heroPath ?? NO_PATH;
   const ringLabel = choice === 'today' ? t('today.ringToday') : t('today.ringYesterday');
   const todayDate = day.days[day.days.length - 1]?.date;
-  // O chefe só depende da semana; o placar fica na tela Desafios.
+  // Hoje e Desafios usam o mesmo estado: vida, fraqueza, dano e patente da semana.
   const bossWeek = startOfWeek(todayDate ?? day.date);
-  const boss = bossForWeek(bossWeek);
   const bossRanks = useBossProgress();
-  const bossRankNow = rankFor(bossRanks.progress, bossWeek, bossRanks.enabled).rank;
+  const bossRankNow = rankFor(bossRanks.progress, bossWeek, bossRanks.enabled);
   const ambushOn = useFeature(FEATURES.ambush);
   const alertsOn = useFeature(FEATURES.friendAlerts);
   const socialOn = useFeature(FEATURES.social);
@@ -171,7 +238,20 @@ function RealToday() {
   );
   // Fraqueza do chefe: só o selo ×2 nas missões da área (o cartão do chefe não a revela).
   const weaknessOn = useFeature(FEATURES.bossWeakness);
-  const weakness = weaknessOn && challengesOn ? (BOSS_WEAKNESS[boss.id] ?? null) : null;
+  const bossId = bossForWeek(bossWeek).id;
+  const weakness =
+    weaknessOn && challengesOn ? (BOSS_WEAKNESS[bossId] ?? null) : null;
+  // Missões em várias áreas: com a flag desligada, só a área do objetivo conta (igual ao banco).
+  const multiAreaOn = useFeature(FEATURES.multiArea);
+  const habitsByArea = areaHabits(day.habits, multiAreaOn);
+  const boss = weeklyBoss(
+    habitsByArea,
+    day.logged,
+    today,
+    bossWeek,
+    bossRankNow.rule.hpPct,
+    weakness,
+  );
   const loadAmbush = useCallback(() => fetchAmbush(), []);
   const ambush = useFocusLoad<Ambush | null>(loadAmbush, ambushOn);
   // Missões em equipe: o placar muda a cada missão concluída.
@@ -185,6 +265,14 @@ function RealToday() {
     }, [profile]),
   );
   const freshItems = newHeroItems(day.level.level, wardrobeSeen).length;
+  // Batalha de foco em andamento: o cartão da missão vira "Continuar".
+  const loadFocus = useCallback(() => activeFocusSession(), []);
+  const focusState = useFocusLoad(loadFocus, focusOn);
+  const focusSession = focusState.data?.session ?? null;
+  useFocusWidgetSync(
+    focusSession, !focusState.loading && focusState.error === null && !focusState.refreshing,
+    hero, focusState.data,
+  );
   const loadDuos = useCallback(() => fetchDuoQuests(), []);
   const duos = useFocusLoad<DuoQuest[]>(loadDuos, duoOn);
   const refreshDuos = duos.refresh;
@@ -238,8 +326,8 @@ function RealToday() {
                 progress={day.progress}
                 scrollY={scrollY}
                 cheer={day.cheer}
-                bossId={day.hasHabits && challengesOn ? boss.id : null}
-                bossRank={bossRankNow}
+                bossState={day.hasHabits && challengesOn ? boss : null}
+                bossRank={bossRankNow.rank}
               />
               <HeroCheerPop hero={hero} cheer={day.cheer} scrollY={scrollY} />
             </>
@@ -288,18 +376,6 @@ function RealToday() {
                 onPress={() => router.push('/promotion')}
               />
             ) : null}
-            {invitesOn && <FriendInviteCard />}
-            {pushOn && profile && <PushPromptCard userId={profile.id} />}
-            {duoOn && duos.data && (
-              <DuoQuestsCard
-                quests={duos.data}
-                today={today}
-                onChanged={() => {
-                  duos.refresh();
-                  day.refresh();
-                }}
-              />
-            )}
             {shieldSaved > 0 && (
               <FormMessage
                 tone="info"
@@ -315,55 +391,34 @@ function RealToday() {
             <FormMessage text={day.error} />
             <DayView
               top={
-                <Animated.View style={heroStyle}>
-                  <HeroCard
-                    hero={hero}
-                    level={day.level}
-                    name={profile?.displayName ?? null}
-                    unset={isHeroUnset(profile?.hero)}
-                    onPress={() => router.push('/hero')}
-                    crystals={day.crystals}
-                    onShop={shopOn ? () => router.push('/shop') : undefined}
-                    heroPath={profile?.heroPath}
-                    titleId={displayedTitle(
-                      profile?.equippedTitle,
-                      day.level.level,
-                      profile?.earnedTitles ?? new Set(),
-                    )}
-                    cheer={day.cheer}
-                    freshItems={freshItems}
-                    aside={<DayRing progress={day.progress} label={ringLabel} />}
-                  />
-                </Animated.View>
-              }
-              beforeMissions={
-                day.hasHabits && challengesOn ? (
-                  <>
-                  {ambushOn && ambush.data && (
-                    <AmbushCard
-                      ambush={ambush.data}
-                      habits={day.habits}
-                      logged={day.logged}
-                      today={today}
-                      hits={day.cheer}
-                      onClaimed={() => {
-                        ambush.refresh();
-                        day.refresh();
-                      }}
+                <>
+                  <Animated.View style={heroStyle}>
+                    <HeroCard
+                      hero={hero}
+                      level={day.level}
+                      name={profile?.displayName ?? null}
+                      unset={isHeroUnset(profile?.hero)}
+                      onPress={() => router.push('/hero')}
+                      crystals={day.crystals}
+                      onShop={shopOn ? () => router.push('/shop') : undefined}
+                      heroPath={profile?.heroPath}
+                      titleId={displayedTitle(
+                        profile?.equippedTitle,
+                        day.level.level,
+                        profile?.earnedTitles ?? new Set(),
+                      )}
+                      cheer={day.cheer}
+                      freshItems={freshItems}
+                      aside={<DayRing progress={day.progress} label={ringLabel} size={48} />}
+                      compact
                     />
-                  )}
-                  <BossBanner
-                    id={boss.id}
-                    name={bossTitle(boss, bossRankNow, locale)}
-                    rank={bossRankNow}
-                    hits={day.cheer}
-                    onPress={() => router.push('/challenges')}
-                  />
-                  </>
-                ) : null
+                  </Animated.View>
+                  <TodayQuickActions />
+                </>
               }
               missions={day.missions}
               weakness={weakness}
+              multiArea={multiAreaOn}
               progress={day.progress}
               level={day.level}
               xpTable={day.xpTable}
@@ -373,6 +428,12 @@ function RealToday() {
               onToggle={day.toggle}
               countOf={day.countOf}
               onCount={day.changeCount}
+              onFocus={
+                focusOn && choice === 'today'
+                  ? (habitId) => router.push({ pathname: '/focus', params: { habit: habitId } })
+                  : undefined
+              }
+              focusRunningFor={focusOn ? (focusSession?.habitId ?? null) : null}
               empty={
                 day.vacation ? (
                   <VacationNotice
@@ -401,6 +462,42 @@ function RealToday() {
                 )
               }
             />
+            {day.hasHabits && challengesOn && (
+              <>
+                {ambushOn && ambush.data && (
+                  <AmbushCard
+                    ambush={ambush.data}
+                    habits={habitsByArea}
+                    logged={day.logged}
+                    today={today}
+                    hits={day.cheer}
+                    onClaimed={() => {
+                      ambush.refresh();
+                      day.refresh();
+                    }}
+                  />
+                )}
+                <BossBanner
+                  state={boss}
+                  name={bossTitle(boss.boss, bossRankNow.rank, locale)}
+                  rank={bossRankNow.rank}
+                  hits={day.cheer}
+                  onPress={() => router.push('/challenges')}
+                />
+              </>
+            )}
+            {invitesOn && <FriendInviteCard />}
+            {pushOn && profile && <PushPromptCard userId={profile.id} />}
+            {duoOn && duos.data && (
+              <DuoQuestsCard
+                quests={duos.data}
+                today={today}
+                onChanged={() => {
+                  duos.refresh();
+                  day.refresh();
+                }}
+              />
+            )}
             {moodOn && <MoodCheckIn date={day.date} isToday={choice === 'today'} />}
           </>
         )}
@@ -420,10 +517,12 @@ function DayView({
   onToggle,
   countOf,
   onCount,
+  onFocus,
+  focusRunningFor = null,
   empty,
   top,
-  beforeMissions,
   weakness = null,
+  multiArea = false,
 }: {
   missions: Mission[];
   progress: DayProgress;
@@ -436,13 +535,16 @@ function DayView({
   /** Contagem do dia (hábitos contador). */
   countOf?: (habitId: string) => number;
   onCount?: (habitId: string, delta: number) => void;
+  onFocus?: (habitId: string) => void;
+  /** Missão com uma batalha de foco em andamento. */
+  focusRunningFor?: string | null;
   empty?: ReactNode;
   /** Cabeçalho no lugar da barra de XP simples (ex.: o cartão do herói). */
   top?: ReactNode;
-  /** Entre o cabeçalho e a lista de missões (ex.: o chefe da semana). */
-  beforeMissions?: ReactNode;
   /** Fraqueza do chefe da semana: missões dessa área ganham o selo ×2. */
   weakness?: ObjectiveCategory | null;
+  /** Áreas extras das missões contam para o selo ×2 (feature_multi_area). */
+  multiArea?: boolean;
 }) {
   const { t } = useT();
   const bonus = xpTable?.perfectDayBonus ?? 20;
@@ -453,8 +555,6 @@ function DayView({
           <XpBar progress={level} />
         </View>
       )}
-
-      {beforeMissions}
 
       <View style={styles.sectionHeader}>
         <Text style={typography.label}>{t('today.missions')}</Text>
@@ -477,7 +577,13 @@ function DayView({
           onToggle={() => onToggle(m.habit.id)}
           count={m.habit.kind === 'count' ? countOf?.(m.habit.id) : undefined}
           onCount={onCount ? (delta) => onCount(m.habit.id, delta) : undefined}
-          bossWeak={weakness !== null && m.habit.category === weakness}
+          onFocus={
+            m.habit.tool === 'focus' && !m.done && onFocus
+              ? () => onFocus(m.habit.id)
+              : undefined
+          }
+          focusRunning={focusRunningFor === m.habit.id}
+          bossWeak={missionDamage(m.habit.category, weakness, multiArea ? m.habit.extraAreas : []) === 2}
         />
       ))}
     </>

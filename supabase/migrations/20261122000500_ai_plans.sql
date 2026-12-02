@@ -2,9 +2,9 @@
 -- A Edge Function ai-plan grava o plano (service role); o app só decide por decide_ai_plan.
 -- A IA nunca cria hábito nem XP: hábitos nascem só quando o usuário aceita, e XP só por log_habit.
 --
--- Formato do payload (prompt_version plan-v1):
+-- Formato do payload (prompt_version plan-v2; cada sugestão inclui estimated_minutes):
 --   { "summary": text,
---     "habits": [ { "title", "difficulty", "schedule_days", "objective_title" | null,
+--     "habits": [ { "title", "difficulty", "estimated_minutes", "schedule_days", "objective_title" | null,
 --                   "objective_category", "rationale" } ] }
 
 -- ─────────────────────────────────────────────────────────────

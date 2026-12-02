@@ -149,6 +149,16 @@ export default function SocialScreen() {
   const doneToday = friends.friends.filter(
     (f) => f.todayTotal > 0 && f.todayDone >= f.todayTotal,
   ).length;
+  const initialOpenSection =
+    friends.incoming.length > 0
+      ? 'requests'
+      : friends.friends.length > 0
+        ? 'companions'
+        : duoOn && duos.length > 0
+          ? 'duo'
+          : groups.length > 0
+            ? 'bands'
+            : 'invite';
 
   return (
     <Screen title={t('social.title')} onRefresh={screen.refresh} refreshing={screen.refreshing}>
@@ -163,7 +173,7 @@ export default function SocialScreen() {
           color={colors.xp}
           title={t('campfire.requests', { count: friends.incoming.length })}
           summary={t('campfire.requestsSummary')}
-          defaultOpen
+          defaultOpen={initialOpenSection === 'requests'}
         >
           {friends.incoming.map((r) => (
             <FriendRow
@@ -205,7 +215,7 @@ export default function SocialScreen() {
         color={FIRE}
         title={t('campfire.companions')}
         summary={t('campfire.companionsSummary', { count: friends.friends.length })}
-        defaultOpen
+        defaultOpen={initialOpenSection === 'companions'}
       >
         {friends.friends.length === 0 ? (
           <Text style={typography.caption}>{t('social.noFriends')}</Text>
@@ -273,7 +283,7 @@ export default function SocialScreen() {
               ? t('duo.chapterSummaryCount', { count: duos.length })
               : t('duo.chapterSummary')
           }
-          defaultOpen={duos.length > 0}
+          defaultOpen={initialOpenSection === 'duo'}
         >
           {duos.length === 0 && <Text style={typography.caption}>{t('duo.empty')}</Text>}
           {sortDuoQuests(duos, today).map((q) => (
@@ -298,7 +308,7 @@ export default function SocialScreen() {
             ? t('social.groupsHint', { max: MAX_GROUP_MEMBERS })
             : t('campfire.bands', { count: groups.length })
         }
-        defaultOpen={groups.length > 0}
+        defaultOpen={initialOpenSection === 'bands'}
       >
         {groups.length === 0 && (
           <Text style={typography.caption}>{t('social.groupsHint', { max: MAX_GROUP_MEMBERS })}</Text>
@@ -330,6 +340,7 @@ export default function SocialScreen() {
         color={colors.accent}
         title={t('campfire.invite')}
         summary={t('campfire.inviteSummary', { code })}
+        defaultOpen={initialOpenSection === 'invite'}
       >
         <View style={styles.codeBox}>
           <Text style={typography.label}>{t('social.myCode')}</Text>

@@ -28,12 +28,31 @@ npm run check          # typecheck + lint + testes
 Rodar o app:
 
 ```powershell
-npm start              # abre o Metro; leia o QR code com o Expo Go (iPhone ou Android)
+npm start              # abre o Metro; no Android, leia o QR code com o Expo Go
 ```
+
+No iOS, os widgets e a Live Activity exigem um build nativo: o Expo Go não inclui
+o módulo `ExpoWidgets` e esses recursos ficam indisponíveis nele. No Mac, rode
+`npm run ios` para compilar e instalar o app no simulador e abra **Ascend!**.
+Após adicionar uma dependência nativa, gere um novo build; se o Metro já
+estava aberto durante a instalação, reinicie-o com `npm start -- --clear`.
+
+No Android, os widgets compacto (2×2) e horizontal (4×2) também exigem build nativo:
+rode `npm run android` com um emulador ou dispositivo conectado. A flag
+`feature_android_widgets` começa desligada; para testar localmente, acrescente-a a
+`EXPO_PUBLIC_DEV_FEATURES` em `.env.local` e reinicie o Metro. Abra Hoje para sincronizar
+e adicione o modelo pelo seletor de widgets do launcher. O widget mostra a data do último
+snapshot; não atualiza periodicamente com o app fechado. Veja os
+[controles da flag e limites](docs/feature-flags/README.md#widgets-no-android-feature_android_widgets).
+Abra o **Ascend! nativo** (ícone de escudo pixelado roxo e dourado), não o Expo Go.
+Estar conectado ao Metro pelo Expo Go não sincroniza os widgets do APK; o login também
+precisa ser feito no app nativo. Antes da primeira sincronização, os widgets ficam vazios.
 
 Sem `.env.local`, a tela **Hoje** roda em modo demonstração, com dados em memória.
 
-### Ligar o Supabase (projeto de desenvolvimento na nuvem)
+### Ligar o Supabase (projeto na nuvem)
+
+O projeto Supabase da equipe é o de **produção**: guarda as contas e o progresso de quem usa o app. Teste migrations antes (testes SQL locais e CI) e só rode `db push` nele com uma entrega aprovada. Para experimentar, use o modo demonstração ou um projeto seu.
 
 1. Crie um projeto em supabase.com (plano gratuito).
 2. Copie `apps/mobile/.env.example` para `apps/mobile/.env.local` e preencha a URL e a anon key.
@@ -77,6 +96,8 @@ npx supabase functions deploy ai-plan --use-api           # só se mudar o códi
      se houver o segredo `GROQ_API_KEY`. Uma chave da xAI (`xai-…`) nesse mesmo segredo usa o Grok no lugar do Groq.
 - Modelos trocáveis pelos segredos `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`, `GROQ_MODEL` e `XAI_MODEL`.
 - Limites: 3 planos iniciais por dia e 2 revisões por semana por usuário, e só com a permissão da IA ativa no Perfil.
+- Testes offline dos prompts e das restrições das respostas:
+  `deno test --config supabase/deno.json supabase/functions/ai-plan/` (usa dados sintéticos e não chama provedores de IA).
 
 ## Regras do projeto
 
@@ -91,20 +112,44 @@ npx supabase functions deploy ai-plan --use-api           # só se mudar o códi
 O projeto está ligado ao EAS (`@ericklnascimento/personal-evolution-rpg`). O `.env.local` não vai para o build
 (está no `.gitignore`): a URL e a chave publishable do Supabase ficam nas variáveis de ambiente do EAS
 (`development`, `preview` e `production`), lidas pelo perfil em `eas.json`.
+A `.easignore` mantém as exclusões do Git e deixa configurações locais de ferramentas e IDE
+fora do envio. Ao mudar os arquivos ignorados no Git, mantenha essas exclusões sincronizadas.
 
 ```powershell
 cd apps\mobile
 npx eas-cli@latest build --platform android --profile preview   # APK para instalar no Android
 ```
 
-No iPhone, um build exige uma conta Apple Developer paga; até lá, use o Expo Go.
+Para distribuir builds iOS pelo EAS, é necessária uma conta Apple Developer paga.
+Para testar widgets e Live Activities sem essa conta, use o simulador iOS no Mac
+com `npm run ios`; o Expo Go não suporta esses recursos.
 
 ## Migrar para o Mac
 
 1. Instale Xcode, Command Line Tools, Homebrew, CocoaPods (`brew install cocoapods`) e Node 22.
 2. `git clone` do repositório e `npm ci`.
 3. Copie o `apps/mobile/.env.local` manualmente (ele não está no git).
-4. Com o iPhone conectado: `cd apps/mobile && npx expo run:ios --device`. No Xcode, use o Personal Team (grátis, reinstala a cada 7 dias).
+4. Com o iPhone conectado: `cd apps/mobile && npx expo run:ios --device`. Escolha uma equipe Apple Developer paga para usar widgets.
+
+### iPhone com Personal Team gratuito
+
+Esse tipo de equipe não permite Push Notifications nem App Groups. O modo local
+`FREE_APPLE_TEAM=1` remove Push e a extensão de widgets; o restante do app, incluindo
+o timer de foco e os lembretes locais, continua disponível. Widgets e Live Activity
+continuam nos builds normais do simulador e da equipe paga; builds EAS ignoram esse modo.
+
+Ao trocar de modo, pare o Metro e regenere o projeto iOS para remover as capabilities
+e o target anteriores. **`--clean` substitui a pasta iOS gerada; preserve antes
+qualquer alteração nativa local.**
+
+```bash
+cd apps/mobile
+FREE_APPLE_TEAM=1 npx expo prebuild --platform ios --clean
+FREE_APPLE_TEAM=1 npx expo run:ios --device
+```
+
+Para voltar aos widgets, pare o Metro e repita os dois comandos sem `FREE_APPLE_TEAM=1`
+(no simulador, omita `--device`). Se iniciar o Metro separadamente, use o mesmo modo.
 
 ## Testes
 

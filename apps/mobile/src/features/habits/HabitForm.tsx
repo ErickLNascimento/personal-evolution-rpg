@@ -1,13 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import {
   DIFFICULTIES,
+  extraAreasToSave,
   DIFFICULTY_LABELS,
   FEATURES,
   HABIT_KIND_HINTS,
   HABIT_KIND_LABELS,
   HABIT_KINDS,
+  MAX_EXTRA_AREAS,
   OBJECTIVE_CATEGORIES,
   OBJECTIVE_CATEGORY_LABELS,
+  toggleExtraArea,
   toggleScheduleDay,
   validateHabitDraft,
   formatReminderTime,
@@ -21,6 +24,7 @@ import {
   type HabitDraft,
   type HabitDraftErrors,
   type HabitInput,
+  type HabitTool,
   type ObjectiveCategory,
 } from '@per/domain';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -35,6 +39,7 @@ import { createObjective, listObjectives, type ObjectiveRecord } from './api';
 import { useT } from '@/i18n';
 
 const NO_OBJECTIVE = '__none__';
+const NO_TOOL = '__none__';
 
 /** Opções dos seletores no idioma atual. */
 function useOptions() {
@@ -61,6 +66,7 @@ function useOptions() {
 export const EMPTY_DRAFT: HabitDraft = {
   title: '',
   kind: 'do',
+  tool: null,
   difficulty: 'easy',
   scheduleDays: [0, 1, 2, 3, 4, 5, 6],
   objectiveId: null,
@@ -83,12 +89,15 @@ export function HabitForm({
   onConsultOracle?: (title: string) => void;
 }) {
   const { t, locale } = useT();
+  const focusUnit = locale === 'en' ? 'sessions' : 'sessões';
   const options = useOptions();
   const [draft, setDraft] = useState<HabitDraft>(initial);
   // Objetivos ativos e a área da vida da missão (sem objetivo na área, um é criado ao salvar).
   const [objectives, setObjectives] = useState<ObjectiveRecord[]>([]);
   const [objectivesError, setObjectivesError] = useState<string | null>(null);
   const [area, setArea] = useState<ObjectiveCategory | null>(null);
+  // O usuário mexeu na área ou nas extras: só então salvar sem área pode limpar as extras.
+  const [extrasTouched, setExtrasTouched] = useState(false);
   useEffect(() => {
     let active = true;
     listObjectives().then((r) => {
@@ -113,11 +122,21 @@ export function HabitForm({
   const kind = draft.kind ?? 'do';
   // Desligado, some o seletor; hábitos que já são Evitar/Contar seguem editáveis.
   const kindsOn = useFeature(FEATURES.habitKinds) || (initial.kind ?? 'do') !== 'do';
+  const focusOn = useFeature(FEATURES.focus);
+  // Contar com foco: cada sessão soma 1, então a unidade é fixa ("sessões").
+  const focusUnitFixed = draft.tool === 'focus' && kind === 'count';
   // Lembretes ao longo do dia: com a flag, ou se o hábito já repete (para poder desligar).
   const repeatOn = useFeature(FEATURES.reminderRepeat) || Boolean(initial.reminderEveryMinutes);
+  // Várias áreas: desligado, o seletor some e as extras salvas ficam como estão.
+  const multiAreaOn = useFeature(FEATURES.multiArea);
+  const extraAreas = draft.extraAreas ?? [];
 
   async function submit() {
-    const result = validateHabitDraft(draft, locale);
+    const { extraAreas: _extras, ...base } = draft;
+    const result = validateHabitDraft(
+      multiAreaOn ? { ...base, extraAreas: extraAreasToSave(area, extraAreas, extrasTouched) } : base,
+      locale,
+    );
     if (!result.ok) {
       setErrors(result.errors);
       return;
@@ -168,8 +187,52 @@ export function HabitForm({
       {kindsOn && (
         <View style={styles.group}>
           <Text style={typography.label}>{t('habitForm.kind')}</Text>
-          <Chips options={options.kinds} selected={[kind]} onToggle={(v) => set('kind', v)} />
+          <Chips
+            options={options.kinds}
+            selected={[kind]}
+            onToggle={(v) =>
+              setDraft((d) => ({
+                ...d,
+                kind: v,
+                ...(v === 'avoid' ? { tool: null } : {}),
+                ...(d.tool === 'focus' && v === 'count' ? { unit: focusUnit } : {}),
+                ...(d.tool === 'focus' &&
+                d.kind === 'count' &&
+                v !== 'count' &&
+                d.unit === focusUnit
+                  ? { unit: '' }
+                  : {}),
+              }))
+            }
+          />
           <Text style={typography.caption}>{HABIT_KIND_HINTS[locale][kind]}</Text>
+        </View>
+      )}
+
+      {focusOn && kind !== 'avoid' && (
+        <View style={styles.group}>
+          <Text style={typography.label}>{t('habitForm.tool')}</Text>
+          <Chips
+            options={[
+              { value: NO_TOOL, label: t('habitForm.toolNone') },
+              { value: 'focus', label: t('habitForm.toolFocus') },
+            ]}
+            selected={[draft.tool ?? NO_TOOL]}
+            onToggle={(value) => {
+              const tool: HabitTool | null = value === NO_TOOL ? null : value;
+              setDraft((d) => ({
+                ...d,
+                tool,
+                ...(tool === 'focus' && kind === 'count'
+                  ? { unit: focusUnit }
+                  : tool === null && d.tool === 'focus' && kind === 'count' && d.unit === focusUnit
+                    ? { unit: '' }
+                  : {}),
+              }));
+            }}
+          />
+          <Text style={typography.caption}>{t('habitForm.toolHint')}</Text>
+          {errors.tool ? <Text style={styles.error}>{errors.tool}</Text> : null}
         </View>
       )}
 
@@ -229,8 +292,9 @@ export function HabitForm({
             <View style={styles.flex}>
               <Field
                 label={t('habitForm.unit')}
-                value={draft.unit}
+                value={focusUnitFixed ? focusUnit : draft.unit}
                 onChangeText={(v) => set('unit', v)}
+                editable={!focusUnitFixed}
                 placeholder={
                   kind === 'count'
                     ? t('habitForm.unitCountPlaceholder')
@@ -241,6 +305,9 @@ export function HabitForm({
               />
             </View>
           </View>
+          {focusUnitFixed ? (
+            <Text style={typography.caption}>{t('focus.unitFixed')}</Text>
+          ) : null}
           {kind === 'count' ? null : (
             <Pressable
               onPress={() => {
@@ -273,8 +340,15 @@ export function HabitForm({
         onChange={(id, a) => {
           set('objectiveId', id);
           setArea(a);
+          setExtrasTouched(true);
+          set('extraAreas', extraAreas.filter((x) => x !== a));
         }}
         onCreated={(o) => setObjectives((list) => [...list, o])}
+        extraAreas={multiAreaOn ? extraAreas : null}
+        onExtraAreasChange={(next) => {
+          setExtrasTouched(true);
+          set('extraAreas', next);
+        }}
       />
 
       <FormMessage text={error} />
@@ -482,6 +556,8 @@ function ObjectivePicker({
   loadError,
   onChange,
   onCreated,
+  extraAreas,
+  onExtraAreasChange,
 }: {
   value: string | null;
   area: ObjectiveCategory | null;
@@ -490,6 +566,9 @@ function ObjectivePicker({
   /** Objetivo (ou null) e área escolhidos. */
   onChange: (id: string | null, area: ObjectiveCategory | null) => void;
   onCreated: (o: ObjectiveRecord) => void;
+  /** Áreas extras da missão; `null` = seletor escondido (flag desligada). */
+  extraAreas: readonly ObjectiveCategory[] | null;
+  onExtraAreasChange: (next: ObjectiveCategory[]) => void;
 }) {
   const { t, locale } = useT();
   const categoryOptions = useOptions().categories;
@@ -536,6 +615,21 @@ function ObjectivePicker({
         }}
       />
       <FormMessage text={loadError} />
+
+      {area && extraAreas && (
+        <View style={styles.group}>
+          <Text style={typography.label}>{t('habitForm.extraAreas')}</Text>
+          <Text style={typography.caption}>
+            {t('habitForm.extraAreasHint', { max: MAX_EXTRA_AREAS })}
+          </Text>
+          <Chips
+            multiple
+            options={categoryOptions.filter((o) => o.value !== area)}
+            selected={extraAreas}
+            onToggle={(v) => onExtraAreasChange(toggleExtraArea(area, extraAreas, v))}
+          />
+        </View>
+      )}
 
       {area && (
         <View style={styles.panel}>

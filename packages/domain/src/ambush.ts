@@ -6,7 +6,7 @@
  */
 import { addDays, compareLocalDates, type LocalDate } from './dates';
 import type { Difficulty } from './xp';
-import type { ObjectiveCategory } from './habits';
+import { missionAreas, type ObjectiveCategory } from './habits';
 import { DEFAULT_LOCALE, type Bilingual, type Locale } from './i18n';
 import { dayProgress, missionsForDay, type Habit } from './schedule';
 
@@ -104,7 +104,7 @@ export function ambushProgress(
     }
     for (const h of habits) {
       if (!ids.has(h.id)) continue;
-      if (goal.category && h.category !== goal.category) continue;
+      if (goal.category && !missionAreas(h.category, h.extraAreas).includes(goal.category)) continue;
       if (goal.difficulty && h.difficulty !== goal.difficulty) continue;
       done += 1;
     }

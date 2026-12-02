@@ -1,4 +1,4 @@
-"""Herói em pixel art 48x48, em camadas: idle, celebrate e levelup.
+"""Herói em pixel art 48x48, em camadas: idle, walk, celebrate e levelup.
 
 Uso: python tools/sprites/gen_hero.py [pasta_de_preview]
 
@@ -517,7 +517,10 @@ def layer_body(pose, form, cls):
     if not robe:
         legs = Part()
         lw = 2 if g.fem else 3   # pernas mais finas na forma feminina
-        for x0 in ((19, 26) if g.fem else (18, 26)):
+        stride = pose.get("stride", 0)
+        for side, x0 in enumerate((19, 26) if g.fem else (18, 26)):
+            offset = stride if side == 0 else -stride
+            x0 += offset
             legs.rect(x0, g.hip, x0 + lw, g.feet, CLOTH_D)
             legs.rect(x0, g.feet - 2, x0 + lw, g.feet, LEATHER)
             legs.set(x0 - 1 if x0 < 24 else x0 + lw + 1, g.feet, LEATHER)
@@ -1073,6 +1076,15 @@ def idle():
     return [dict(breath=b, eyes="closed" if i == 10 else "open") for i, b in enumerate(breath)]
 
 
+def walk():
+    stride = [1, 1, 0, -1, -1, -1, 0, 1]   # passo curto: ±1 px por perna
+    lift = [0, 1, 1, 0, 0, 1, 1, 0]
+    return [
+        dict(stride=step, lift=lift[i], breath=1 if i % 4 == 1 else 0, eyes="focus")
+        for i, step in enumerate(stride)
+    ]
+
+
 def celebrate():
     return [
         dict(crouch=1),
@@ -1102,7 +1114,12 @@ def levelup():
     ]
 
 
-ANIMS = {"idle": (idle, 8, True), "celebrate": (celebrate, 12, False), "levelup": (levelup, 12, False)}
+ANIMS = {
+    "idle": (idle, 8, True),
+    "walk": (walk, 6, True),
+    "celebrate": (celebrate, 12, False),
+    "levelup": (levelup, 12, False),
+}
 
 
 def layers():

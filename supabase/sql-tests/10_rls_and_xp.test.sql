@@ -2775,6 +2775,285 @@ do $$ begin
 end $$;
 reset role;
 
+-- Widgets Android: leitura pública da flag, mas somente a equipe pode alterá-la.
+set local role authenticated;
+do $$ begin
+  perform pg_temp.check(
+    (select value from public.app_settings where key = 'feature_android_widgets') = 0,
+    'widgets Android começam desligados e o app consegue consultar a flag');
+  begin
+    update public.app_settings set value = 1 where key = 'feature_android_widgets';
+    raise exception 'FALHOU: usuário ativou os widgets Android para todos';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+update public.app_settings set value = 1 where key = 'feature_android_widgets';
+set local role authenticated;
+do $$ begin
+  perform pg_temp.check(
+    (select value from public.app_settings where key = 'feature_android_widgets') = 1,
+    'o app consegue consultar widgets Android habilitados pela equipe');
+end $$;
+reset role;
+update public.app_settings set value = 0 where key = 'feature_android_widgets';
+
+-- Pomodoro nos widgets: sem escrita própria; sessões continuam usando os RPCs de foco.
+set local role authenticated;
+do $$ begin
+  perform pg_temp.check(
+    (select value from public.app_settings where key = 'feature_widget_pomodoro') = 0,
+    'Pomodoro nos widgets começa desligado e a flag é legível');
+  begin
+    update public.app_settings set value = 1 where key = 'feature_widget_pomodoro';
+    raise exception 'FALHOU: usuário ativou Pomodoro nos widgets para todos';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+update public.app_settings set value = 1 where key = 'feature_widget_pomodoro';
+set local role authenticated;
+do $$ begin
+  perform pg_temp.check(
+    (select value from public.app_settings where key = 'feature_widget_pomodoro') = 1,
+    'o app lê Pomodoro nos widgets habilitado pela equipe');
+end $$;
+reset role;
+update public.app_settings set value = 0 where key = 'feature_widget_pomodoro';
+
+-- Refresh do widget: somente leitura local; a equipe controla a disponibilidade.
+set local role authenticated;
+do $$ begin
+  perform pg_temp.check(
+    (select value from public.app_settings where key = 'feature_widget_focus_refresh') = 0,
+    'refresh do widget começa desligado e a flag é legível');
+  begin
+    update public.app_settings set value = 1 where key = 'feature_widget_focus_refresh';
+    raise exception 'FALHOU: usuário ativou refresh do widget para todos';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+update public.app_settings set value = 1 where key = 'feature_widget_focus_refresh';
+set local role authenticated;
+do $$ begin
+  perform pg_temp.check(
+    (select value from public.app_settings where key = 'feature_widget_focus_refresh') = 1,
+    'o app lê refresh do widget habilitado pela equipe');
+end $$;
+reset role;
+update public.app_settings set value = 0 where key = 'feature_widget_focus_refresh';
+
+-- Arte nova e visual oficial: todos leem as flags; só a equipe as liga.
+set local role authenticated;
+do $$ begin
+  perform pg_temp.check(
+    (select value from public.app_settings where key = 'feature_new_boss_art') = 0,
+    'arte nova dos monstros: começa desligada e a flag é legível');
+  begin
+    update public.app_settings set value = 1 where key = 'feature_new_boss_art';
+    raise exception 'FALHOU: usuário ligou feature_new_boss_art para todos';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+update public.app_settings set value = 1 where key = 'feature_new_boss_art';
+set local role authenticated;
+do $$ begin
+  perform pg_temp.check(
+    (select value from public.app_settings where key = 'feature_new_boss_art') = 1,
+    'arte nova dos monstros: o app lê a flag ligada pela equipe');
+end $$;
+reset role;
+update public.app_settings set value = 0 where key = 'feature_new_boss_art';
+
+set local role authenticated;
+do $$ begin
+  perform pg_temp.check(
+    (select value from public.app_settings where key = 'feature_new_hero_art') = 0,
+    'arte nova do herói: começa desligada e a flag é legível');
+  begin
+    update public.app_settings set value = 1 where key = 'feature_new_hero_art';
+    raise exception 'FALHOU: usuário ligou feature_new_hero_art para todos';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+update public.app_settings set value = 1 where key = 'feature_new_hero_art';
+set local role authenticated;
+do $$ begin
+  perform pg_temp.check(
+    (select value from public.app_settings where key = 'feature_new_hero_art') = 1,
+    'arte nova do herói: o app lê a flag ligada pela equipe');
+end $$;
+reset role;
+update public.app_settings set value = 0 where key = 'feature_new_hero_art';
+
+set local role authenticated;
+do $$ begin
+  perform pg_temp.check(
+    (select value from public.app_settings where key = 'feature_official_look') = 0,
+    'visual oficial: começa desligada e a flag é legível');
+  begin
+    update public.app_settings set value = 1 where key = 'feature_official_look';
+    raise exception 'FALHOU: usuário ligou feature_official_look para todos';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+update public.app_settings set value = 1 where key = 'feature_official_look';
+set local role authenticated;
+do $$ begin
+  perform pg_temp.check(
+    (select value from public.app_settings where key = 'feature_official_look') = 1,
+    'visual oficial: o app lê a flag ligada pela equipe');
+end $$;
+reset role;
+update public.app_settings set value = 0 where key = 'feature_official_look';
+
+-- Visual oficial: com a flag desligada, ninguém muda para a cor da classe, mas quem já a usa edita o resto.
+reset role;
+update public.app_settings set value = 0 where key = 'feature_official_look';
+update public.profiles set hero = '{"outfit":"carmesim"}'
+  where id = '11111111-1111-1111-1111-111111111111';
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', true);
+do $$ begin
+  begin
+    update public.profiles set hero = '{"outfit":"oficial"}'
+      where id = '11111111-1111-1111-1111-111111111111';
+    raise exception 'FALHOU: mudou para o visual oficial com a flag desligada';
+  exception when sqlstate 'PR050' then null;
+  end;
+  perform pg_temp.check(
+    (select hero->>'outfit' from public.profiles where id = '11111111-1111-1111-1111-111111111111') = 'carmesim',
+    'visual oficial desligado: a roupa anterior continua');
+end $$;
+reset role;
+update public.app_settings set value = 1 where key = 'feature_official_look';
+set local role authenticated;
+do $$ begin
+  update public.profiles set hero = '{"outfit":"oficial"}'
+    where id = '11111111-1111-1111-1111-111111111111';
+  perform pg_temp.check(
+    (select hero->>'outfit' from public.profiles where id = '11111111-1111-1111-1111-111111111111') = 'oficial',
+    'visual oficial ligado: a mudança é aceita');
+end $$;
+reset role;
+update public.app_settings set value = 0 where key = 'feature_official_look';
+set local role authenticated;
+do $$ begin
+  update public.profiles set hero = '{"outfit":"oficial","hair":"longo"}'
+    where id = '11111111-1111-1111-1111-111111111111';
+  perform pg_temp.check(
+    (select hero->>'hair' from public.profiles where id = '11111111-1111-1111-1111-111111111111') = 'longo',
+    'visual oficial desligado de novo: quem já usa edita o resto');
+  update public.profiles set hero = '{"outfit":"anil"}'
+    where id = '11111111-1111-1111-1111-111111111111';
+  perform pg_temp.check(
+    (select hero->>'outfit' from public.profiles where id = '11111111-1111-1111-1111-111111111111') = 'anil',
+    'visual oficial desligado de novo: dá para sair dele');
+  begin
+    update public.profiles set hero = '{"outfit":"oficial"}'
+      where id = '11111111-1111-1111-1111-111111111111';
+    raise exception 'FALHOU: voltou ao visual oficial com a flag desligada';
+  exception when sqlstate 'PR050' then null;
+  end;
+end $$;
+reset role;
+
+-- ── Missão em mais de uma área (feature_multi_area) ─────────
+-- Uma missão com área principal fora da fraqueza do chefe e extras [fraqueza, Bem-estar].
+reset role;
+insert into auth.users (id, email) values ('abababab-1111-1111-1111-111111111111', 'multi@teste.dev');
+update public.profiles set timezone = 'America/Manaus' where id = 'abababab-1111-1111-1111-111111111111';
+create temp table multi_area (weak text, main text, obj uuid, habit uuid);
+grant all on multi_area to authenticated;
+insert into multi_area (weak) select public.boss_weakness(public.boss_for_week(date_trunc('week', pg_temp.today())::date));
+update multi_area set main = case when weak = 'career' then 'finance' else 'career' end;
+insert into public.objectives (user_id, title, category)
+select 'abababab-1111-1111-1111-111111111111', 'Principal', main from multi_area;
+update multi_area set obj = (select id from public.objectives where user_id = 'abababab-1111-1111-1111-111111111111');
+select set_config('request.jwt.claim.sub', 'abababab-1111-1111-1111-111111111111', true);
+set local role authenticated;
+do $$
+declare m multi_area;
+begin
+  select * into m from multi_area;
+  perform pg_temp.check((select value from public.app_settings where key = 'feature_multi_area') = 0,
+    'várias áreas começam desligadas');
+  begin
+    insert into public.habits (title, objective_id, start_date, extra_areas)
+    values ('Caminhar', m.obj, pg_temp.today() - 1, array['wellbeing']);
+    raise exception 'FALHOU: criou missão com área extra com a flag desligada';
+  exception when sqlstate 'PR050' then null;
+  end;
+  insert into public.habits (title, objective_id, start_date)
+  values ('Caminhar', m.obj, pg_temp.today() - 1) returning id into m.habit;
+  update multi_area set habit = m.habit;
+  begin
+    update public.habits set extra_areas = array['wellbeing'] where id = m.habit;
+    raise exception 'FALHOU: acrescentou área extra com a flag desligada';
+  exception when sqlstate 'PR050' then null;
+  end;
+end $$;
+reset role;
+update public.app_settings set value = 1 where key = 'feature_multi_area';
+update public.app_settings set value = 1 where key = 'feature_boss_weakness';
+set local role authenticated;
+do $$
+declare m multi_area;
+begin
+  select * into m from multi_area;
+  begin
+    update public.habits set extra_areas = array['health', 'knowledge', 'relationships'] where id = m.habit;
+    raise exception 'FALHOU: aceitou 4 áreas na missão';
+  exception when check_violation then null;
+  end;
+  update public.habits set extra_areas = array[m.weak, m.main, 'wellbeing', m.weak] where id = m.habit;
+  perform pg_temp.check((select extra_areas from public.habits where id = m.habit)
+      = case when m.weak = 'wellbeing' then array['wellbeing'] else array[m.weak, 'wellbeing'] end,
+    'extras sem repetir e sem a área do objetivo');
+  perform public.log_habit(m.habit, pg_temp.today());
+  perform pg_temp.check((select xp from public.my_attribute_xp() where category = m.main) = 10
+      and (select xp from public.my_attribute_xp() where category = m.weak) = 10
+      and (select xp from public.my_attribute_xp() where category = 'wellbeing') = 10,
+    'XP cheio em cada área da missão');
+end $$;
+reset role;
+do $$
+declare
+  m multi_area;
+  monday date := date_trunc('week', pg_temp.today())::date;
+  u uuid := 'abababab-1111-1111-1111-111111111111';
+begin
+  select * into m from multi_area;
+  perform pg_temp.check(public.area_missions(u, array['wellbeing']) = 1, 'caminho: conta pela área extra');
+  perform pg_temp.check(public.duo_done(u, monday, 'wellbeing', 7) = 1, 'dupla: conta pela área extra');
+  perform pg_temp.check((select done from public.ambush_progress(u, 'diabrete', pg_temp.today())) = 1,
+    'emboscada de Bem-estar: conta pela área extra');
+  perform pg_temp.check((select damage from public.weekly_boss_status(u, monday)) = 2,
+    'chefe: golpe dobrado pela área extra');
+
+  update public.app_settings set value = 0 where key = 'feature_multi_area';
+  perform pg_temp.check(public.area_missions(u, array['wellbeing']) = 0, 'desligada: extras não contam no caminho');
+  perform pg_temp.check((select damage from public.weekly_boss_status(u, monday)) = 1, 'desligada: golpe simples');
+end $$;
+set local role authenticated;
+do $$
+declare m multi_area;
+begin
+  select * into m from multi_area;
+  perform pg_temp.check(not exists (select 1 from public.my_attribute_xp() where category = 'wellbeing'),
+    'desligada: atributos só da área do objetivo');
+  update public.habits set extra_areas = '{}' where id = m.habit;
+  perform pg_temp.check((select extra_areas from public.habits where id = m.habit) = '{}',
+    'desligada: ainda dá para tirar as extras');
+end $$;
+reset role;
+update public.app_settings set value = 0 where key = 'feature_boss_weakness';
+delete from auth.users where id = 'abababab-1111-1111-1111-111111111111';
+
 -- Excluir a conta apaga tudo em cascata, mesmo hábitos com registros
 reset role;
 delete from auth.users where id = '11111111-1111-1111-1111-111111111111';

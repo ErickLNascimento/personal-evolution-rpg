@@ -56,6 +56,11 @@ coverage/
 # Python (gerador de sprites)
 __pycache__/
 tools/sprites/out/
+tools/opentoonz/out/
+tools/blender/out/
 
 # Skia no web: copiado de canvaskit-wasm pelo postinstall (8 MB)
 apps/mobile/public/canvaskit.wasm
+
+# Android Studio / JetBrains
+.idea/

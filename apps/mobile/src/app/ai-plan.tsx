@@ -35,6 +35,7 @@ import { CRYSTAL } from '@/components/crystals/Crystals';
 import { Button, Field, FormMessage } from '@/components/Form';
 import { OracleHeader } from '@/components/oracle/OracleHeader';
 import { FeatureGate } from '@/components/FeatureGate';
+import { Chapter } from '@/components/profile/Chapter';
 import { StackScreen } from '@/components/Screen';
 import {
   decidePlan,
@@ -229,11 +230,48 @@ function AiPlanScreen() {
       ? t('aiPlan.saysPlan')
       : t('aiPlan.saysIdle');
 
+  const primaryAction =
+    pending && !generating && plan ? (
+      <Button
+        title={
+          plan.suggestions.length === 0
+            ? t('aiPlan.ok')
+            : selected.size === 0
+              ? t('aiPlan.selectOne')
+              : t(selected.size === 1 ? 'aiPlan.addOne' : 'aiPlan.addMany', {
+                  count: selected.size,
+                })
+        }
+        onPress={() => void decide(plan, true)}
+        loading={busy === 'decide'}
+        disabled={
+          (plan.suggestions.length > 0 && selected.size === 0) ||
+          (busy !== null && busy !== 'decide')
+        }
+      />
+    ) : !pending && !generating ? (
+      <Button
+        title={t('aiPlan.reveal')}
+        onPress={() => void generate('initial')}
+        disabled={busy !== null}
+      />
+    ) : null;
+
   return (
-    <StackScreen>
+    <StackScreen
+      footer={
+        primaryAction ? (
+          <>
+            <FormMessage text={error} />
+            {!pending ? <Text style={typography.caption}>{t('aiPlan.revealHint')}</Text> : null}
+            {primaryAction}
+          </>
+        ) : undefined
+      }
+    >
       <OracleHeader says={oracleSays} />
       <FormMessage text={notice} tone="info" />
-      <FormMessage text={error} />
+      <FormMessage text={primaryAction ? null : error} />
 
       {generating && (
         <View style={styles.thinking} accessibilityLiveRegion="polite">
@@ -262,13 +300,31 @@ function AiPlanScreen() {
           {plan.suggestions.length === 0 ? (
             <Text style={typography.caption}>{t('aiPlan.noNew')}</Text>
           ) : (
-            <Text style={typography.caption}>
-              {swapsLeft > 0
-                ? t(swapsLeft === 1 ? 'aiPlan.chooseSwapOne' : 'aiPlan.chooseSwapMany', {
-                    count: swapsLeft,
-                  })
-                : t('aiPlan.choose')}
-            </Text>
+            <>
+              <View style={styles.selectionProgress}>
+                <Text style={typography.label}>
+                  {t('aiPlan.selectionCount', {
+                    selected: selected.size,
+                    total: plan.suggestions.length,
+                  })}
+                </Text>
+                <View style={styles.progressTrack}>
+                  <View
+                    style={[
+                      styles.progressFill,
+                      { width: `${(selected.size / plan.suggestions.length) * 100}%` },
+                    ]}
+                  />
+                </View>
+              </View>
+              <Text style={typography.caption}>
+                {swapsLeft > 0
+                  ? t(swapsLeft === 1 ? 'aiPlan.chooseSwapOne' : 'aiPlan.chooseSwapMany', {
+                      count: swapsLeft,
+                    })
+                  : t('aiPlan.choose')}
+              </Text>
+            </>
           )}
           {plan.suggestions.map((s) => (
             <SuggestionRow
@@ -307,23 +363,6 @@ function AiPlanScreen() {
               onSwap={() => void swap(plan, s.index)}
             />
           ))}
-          <Button
-            title={
-              plan.suggestions.length === 0
-                ? t('aiPlan.ok')
-                : selected.size === 0
-                  ? t('aiPlan.selectOne')
-                  : t(selected.size === 1 ? 'aiPlan.addOne' : 'aiPlan.addMany', {
-                      count: selected.size,
-                    })
-            }
-            onPress={() => decide(plan, true)}
-            loading={busy === 'decide'}
-            disabled={
-              (plan.suggestions.length > 0 && selected.size === 0) ||
-              (busy !== null && busy !== 'decide')
-            }
-          />
           {plan.suggestions.length > 0 && (
             <Button
               title={t('aiPlan.reject')}
@@ -337,41 +376,50 @@ function AiPlanScreen() {
 
       {!pending && !generating && (
         <View style={styles.actions}>
-          <Text style={typography.label}>{t('aiPlan.tellUs')}</Text>
-          <Text style={typography.caption}>{t('aiPlan.tellUsHint')}</Text>
-          <Field
-            label={t('aiPlan.goalLabel')}
-            value={goal}
-            onChangeText={setGoal}
-            placeholder={t('aiPlan.goalPlaceholder')}
-            maxLength={PLAN_GOAL_MAX}
-            multiline
-          />
-          <Text style={typography.label}>{t('aiPlan.timePerDay')}</Text>
-          <Chips options={minuteOptions} selected={[minutes]} onToggle={setMinutes} />
-          <Text style={typography.label}>{t('aiPlan.freeDays')}</Text>
-          <Chips
-            multiple
-            options={dayOptions(locale)}
-            selected={freeDays}
-            onToggle={(d) => setFreeDays((cur) => toggleScheduleDay(cur, d))}
-          />
-          <Field
-            label={t('aiPlan.pastLabel')}
-            value={past}
-            onChangeText={setPast}
-            placeholder={t('aiPlan.pastPlaceholder')}
-            maxLength={PLAN_PAST_MAX}
-            multiline
-          />
-
+          <View style={styles.goalPanel}>
+            <View style={styles.goalHeading}>
+              <Ionicons name="sparkles-outline" size={20} color={colors.accent} />
+              <Text style={styles.goalTitle}>{t('aiPlan.tellUs')}</Text>
+            </View>
+            <Text style={typography.caption}>{t('aiPlan.tellUsHint')}</Text>
+            <Field
+              label={t('aiPlan.goalLabel')}
+              value={goal}
+              onChangeText={setGoal}
+              placeholder={t('aiPlan.goalPlaceholder')}
+              maxLength={PLAN_GOAL_MAX}
+              multiline
+              style={styles.goalInput}
+            />
+            <Text style={styles.goalCount}>
+              {t('aiPlan.goalCount', { count: goal.length, max: PLAN_GOAL_MAX })}
+            </Text>
+          </View>
+          <Chapter
+            icon="options-outline"
+            color={colors.accent}
+            title={t('aiPlan.preferencesTitle')}
+            summary={t('aiPlan.preferencesSummary')}
+          >
+            <Text style={typography.label}>{t('aiPlan.timePerDay')}</Text>
+            <Chips options={minuteOptions} selected={[minutes]} onToggle={setMinutes} />
+            <Text style={typography.label}>{t('aiPlan.freeDays')}</Text>
+            <Chips
+              multiple
+              options={dayOptions(locale)}
+              selected={freeDays}
+              onToggle={(d) => setFreeDays((cur) => toggleScheduleDay(cur, d))}
+            />
+            <Field
+              label={t('aiPlan.pastLabel')}
+              value={past}
+              onChangeText={setPast}
+              placeholder={t('aiPlan.pastPlaceholder')}
+              maxLength={PLAN_PAST_MAX}
+              multiline
+            />
+          </Chapter>
           <Text style={[typography.label, styles.spaced]}>{t('aiPlan.consult')}</Text>
-          <Button
-            title={t('aiPlan.reveal')}
-            onPress={() => generate('initial')}
-            disabled={busy !== null}
-          />
-          <Text style={typography.caption}>{t('aiPlan.revealHint')}</Text>
           <Button
             title={t('aiPlan.review')}
             onPress={() => generate('weekly')}
@@ -525,6 +573,35 @@ const styles = StyleSheet.create({
   },
   thinking: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   actions: { gap: spacing.sm },
+  goalPanel: {
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  goalHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  goalTitle: { ...typography.heading, fontSize: 18 },
+  goalInput: { minHeight: 112, paddingTop: spacing.md, textAlignVertical: 'top' },
+  goalCount: { ...typography.caption, alignSelf: 'flex-end' },
+  selectionProgress: {
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceRaised,
+  },
+  progressTrack: {
+    height: 6,
+    borderRadius: radius.pill,
+    backgroundColor: colors.border,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary,
+  },
   row: {
     gap: spacing.sm,
     padding: spacing.md,
@@ -533,7 +610,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  rowChecked: { borderColor: colors.primary },
+  rowChecked: { borderColor: colors.primary, backgroundColor: colors.surfaceRaised },
   rowMain: {
     flexDirection: 'row',
     alignItems: 'flex-start',

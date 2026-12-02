@@ -10,9 +10,11 @@
     "start": "npm run start --workspace apps/mobile",
     "android": "npm run android --workspace apps/mobile",
     "ios": "npm run ios --workspace apps/mobile",
-    "test": "npm run test --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present && npm run test:app-extra",
+    "test:app-extra": "cd apps/mobile && node --test src/components/challenges/bossSheets.test.js src/components/hero/heroAtlasCache.test.js src/components/hero/heroArtVersion.test.js src/features/profile/profileErrors.test.js src/features/focus/ambient.test.js src/features/focus/fauna.test.js",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
+    "postinstall": "patch-package --error-on-fail",
     "check": "npm run typecheck && npm run lint && npm run test",
     "test:db": "bash scripts/db-test.sh"
   },
@@ -22,5 +24,8 @@
   "overrides": {
     "react-native-reanimated": "4.7.1",
     "react-native-worklets": "0.13.0"
+  },
+  "devDependencies": {
+    "patch-package": "8.0.1"
   }
 }

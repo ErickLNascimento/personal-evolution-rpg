@@ -13,5 +13,6 @@ run supabase/sql-tests/00_supabase_stub.sql
 for f in supabase/migrations/*.sql; do echo "→ $f"; run "$f"; done
 echo "== testes =="
 run supabase/sql-tests/10_rls_and_xp.test.sql
+run supabase/sql-tests/20_focus_battle.test.sql
 docker rm -f per-pg >/dev/null
 echo "== OK =="

@@ -35,6 +35,834 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: 49,
+    date: '2026-12-02',
+    items: [{
+      icon: 'git-branch-outline',
+      title: 'Missão em mais de uma área',
+      text: 'Ao criar ou editar uma missão, escolha até 2 áreas a mais (ex.: Saúde e Bem-estar). Ela conta cheia em todas: atributos, caminho, chefes e emboscadas.',
+      summary: 'Uma missão pode contar em até 3 áreas da vida, como Saúde e Bem-estar.',
+      route: '/habit/new',
+      flag: 'feature_multi_area',
+      en: {
+        title: 'Missions in more than one area',
+        text: 'When creating or editing a mission, pick up to 2 more areas (e.g. Health and Well-being). It counts in full for each: attributes, path, bosses and ambushes.',
+        summary: 'A mission can count toward up to 3 life areas, like Health and Well-being.',
+      },
+    }],
+  },
+  {
+    version: 48,
+    date: '2026-12-02',
+    items: [{
+      icon: 'leaf-outline',
+      title: 'Jornada de Foco mais viva',
+      text: 'Ao mudar de capítulo, o cenário novo surge aos poucos, em pixels, enquanto o herói segue viagem, em vez de trocar de repente.',
+      summary: 'A troca de cenário na Jornada de Foco agora é suave, sem corte seco.',
+      route: '/focus',
+      flag: 'feature_focus_living_world',
+      en: {
+        title: 'A livelier Focus Journey',
+        text: 'When the chapter changes, the new scenery fades in pixel by pixel while your hero keeps travelling, instead of cutting abruptly.',
+        summary: 'Scenery changes in the Focus Journey are now smooth instead of a hard cut.',
+      },
+    }, {
+      icon: 'sparkles-outline',
+      title: 'Cada cenário com sua atmosfera',
+      text: 'Vaga-lumes na grama, folhas caindo, neve, brasas da lava, esporos e brilhos na água: detalhes discretos para quem parar para olhar.',
+      summary: 'Vaga-lumes, folhas, neve e brasas dão vida discreta a cada cenário da Jornada.',
+      route: '/focus',
+      flag: 'feature_focus_living_world',
+      en: {
+        title: 'Every scene has its own atmosphere',
+        text: 'Fireflies in the grass, falling leaves, snow, lava embers, spores and glints on the water: quiet details for anyone who stops to look.',
+        summary: 'Fireflies, leaves, snow and embers quietly bring each Journey scene to life.',
+      },
+    }, {
+      icon: 'paw-outline',
+      title: 'Encontros pelo caminho',
+      text: 'De vez em quando, um bando de pássaros levanta voo, um coelho espia da floresta, um peixe salta do rio ou um gavião plana sobre o deserto.',
+      summary: 'Pássaros, coelhos, peixes e gaviões aparecem de vez em quando pela Jornada.',
+      route: '/focus',
+      flag: 'feature_focus_living_world',
+      en: {
+        title: 'Encounters along the way',
+        text: 'Every now and then a flock takes flight, a rabbit peeks out of the forest, a fish leaps from the river or a hawk glides over the desert.',
+        summary: 'Birds, rabbits, fish and hawks show up now and then along the Journey.',
+      },
+    }, {
+      icon: 'flash-outline',
+      title: 'Pequenas batalhas',
+      text: 'Durante o foco, às vezes um slime cruza o caminho: o herói o derrota com um golpe, recolhe uma moedinha e segue viagem.',
+      summary: 'Durante o foco, o herói às vezes derrota um slime pelo caminho.',
+      route: '/focus',
+      flag: 'feature_focus_living_world',
+      en: {
+        title: 'Small battles',
+        text: 'During focus, a slime sometimes crosses the path: your hero defeats it with one strike, picks up a coin and keeps going.',
+        summary: 'During focus, your hero sometimes defeats a slime along the way.',
+      },
+    }, {
+      // O prêmio tem flag própria (o ranking pode estar ligado sem ele): o anúncio é separado.
+      icon: 'trophy-outline',
+      title: 'Prêmio do ranking de foco',
+      text: 'Quem termina a semana em 1º no ranking de foco entre amigos ganha Cristais.',
+      summary: 'O 1º lugar da semana no ranking de foco entre amigos ganha Cristais.',
+      route: '/focus-ranking',
+      flag: 'feature_focus_rewards',
+      en: {
+        title: 'Focus ranking prize',
+        text: 'Finish the week in 1st place in the focus ranking among friends and earn Crystals.',
+        summary: '1st place of the week in the focus ranking among friends earns Crystals.',
+      },
+    }, {
+      kind: 'fix',
+      icon: 'lock-closed-outline',
+      title: 'Foco estrito',
+      text: 'Uma sessão estrita já cumprida não é mais perdida se o app fechar antes de confirmar a conclusão.',
+      flag: 'feature_focus_strict',
+      en: {
+        title: 'Strict focus',
+        text: 'A strict session you already finished is no longer lost if the app closes before saving it.',
+      },
+    }, {
+      kind: 'fix',
+      icon: 'flash-outline',
+      title: 'Duelo de foco',
+      text: 'Dá para desafiar de novo o amigo da semana passada, e convites entre fusos diferentes não expiram antes da hora.',
+      flag: 'feature_focus_duel',
+      en: {
+        title: 'Focus duel',
+        text: "You can challenge last week's friend again, and invites across time zones no longer expire early.",
+      },
+    }, {
+      kind: 'fix',
+      icon: 'footsteps-outline',
+      title: 'Passo do herói',
+      text: 'O herói marcha com passos mais curtos e naturais, sem abrir demais as pernas.',
+      en: {
+        title: 'Hero stride',
+        text: 'Your hero now marches with shorter, more natural steps instead of spreading the legs too wide.',
+      },
+    }],
+  },
+  {
+    version: 47,
+    date: '2026-12-01',
+    items: [{
+      icon: 'sparkles-outline',
+      title: 'Relicário do Herói',
+      text: 'O lugar onde o herói muda de aparência virou o Relicário do Herói, com altar rúnico, poses no pedestal, vitrines de relíquias e progresso detalhado da próxima promoção na árvore do caminho.',
+      summary: 'Novo Relicário do Herói com altar rúnico, vitrines e progresso da próxima promoção.',
+      route: '/hero',
+      en: {
+        title: "Hero's Reliquary",
+        text: "Your hero's customization hall is now the Hero's Reliquary, featuring a runic altar, stance controls, relic showcases and detailed next-promotion progress on the path tree.",
+        summary: "New Hero's Reliquary with a runic altar, showcases and next-promotion progress.",
+      },
+    }],
+  },
+  {
+    version: 46,
+    date: '2026-12-01',
+    items: [{
+      icon: 'skull-outline',
+      title: 'Monstros redesenhados',
+      text: 'Os chefes dos desafios e as emboscadas ganharam arte nova, com mais detalhes e animação.',
+      summary: 'Os chefes e as emboscadas ganharam arte nova e animações mais vivas.',
+      route: '/challenges',
+      flag: 'feature_new_boss_art',
+      en: {
+        title: 'Redesigned monsters',
+        text: 'Challenge bosses and ambushes have new art, with more detail and animation.',
+        summary: 'Bosses and ambushes have new art and livelier animations.',
+      },
+    }, {
+      icon: 'person-outline',
+      title: 'Heróis redesenhados',
+      text: 'Seu herói ganhou arte nova, com mais diferença entre as formas masculina e feminina.',
+      summary: 'Seu herói ganhou arte nova, com formas masculina e feminina mais distintas.',
+      route: '/hero',
+      flag: 'feature_new_hero_art',
+      en: {
+        title: 'Redesigned heroes',
+        text: 'Your hero has new art, with clearer differences between the male and female forms.',
+        summary: 'Your hero has new art, with more distinct male and female forms.',
+      },
+    }, {
+      icon: 'shirt-outline',
+      title: 'Visual oficial da classe',
+      text: 'No guarda-roupa do herói, toque em Usar visual da classe para vestir as cores oficiais da sua classe.',
+      summary: 'Vista o herói com as cores oficiais da sua classe no guarda-roupa.',
+      route: '/hero',
+      flag: 'feature_official_look',
+      en: {
+        title: 'Official class look',
+        text: "In your hero's wardrobe, tap Use class look to wear your class's official colors.",
+        summary: "Dress your hero in your class's official colors from the wardrobe.",
+      },
+    }],
+  },
+  {
+    version: 45,
+    date: '2026-12-01',
+    items: [{
+      kind: 'fix',
+      icon: 'color-palette-outline',
+      title: 'Cores do herói no iPhone',
+      text: 'No iPhone, o herói agora aparece com as cores que você escolheu.',
+      en: {
+        title: 'Hero colors on iPhone',
+        text: 'On iPhone, your hero now shows the colors you picked.',
+      },
+    }],
+  },
+  {
+    version: 44,
+    date: '2026-12-01',
+    items: [{
+      kind: 'fix',
+      icon: 'walk-outline',
+      title: 'Foco e descanso',
+      text: 'A tela de descanso não aparece mais durante um foco em andamento.',
+      flag: 'feature_focus',
+      en: {
+        title: 'Focus and breaks',
+        text: 'The break screen no longer shows up while a focus session is running.',
+      },
+    }],
+  },
+  {
+    version: 43,
+    date: '2026-12-01',
+    items: [{
+      kind: 'fix',
+      icon: 'lock-closed-outline',
+      title: 'Foco estrito mais confiável',
+      text: 'A tela fica acesa no foco estrito, e uma sessão perdida sem internet é encerrada quando a conexão volta.',
+      flag: 'feature_focus_strict',
+      en: {
+        title: 'More reliable strict focus',
+        text: 'The screen stays on in strict focus, and a session lost offline ends once you reconnect.',
+      },
+    }, {
+      kind: 'fix',
+      icon: 'timer-outline',
+      title: 'Cronômetro do foco',
+      text: 'O cronômetro começa e termina na hora certa mesmo se o relógio do aparelho estiver errado.',
+      flag: 'feature_focus',
+      en: {
+        title: 'Focus timer',
+        text: 'The timer starts and ends on time even if your device clock is wrong.',
+      },
+    }, {
+      kind: 'fix',
+      icon: 'shield-checkmark-outline',
+      title: 'Privacidade nos duelos',
+      text: 'Sair do ranking ou desfazer a amizade encerra o duelo e esconde seus minutos.',
+      flag: 'feature_focus_duel',
+      en: {
+        title: 'Duel privacy',
+        text: 'Leaving the ranking or removing a friend ends the duel and hides your minutes.',
+      },
+    }, {
+      kind: 'fix',
+      icon: 'phone-portrait-outline',
+      title: 'Widget Android ao abrir o app',
+      text: 'O widget Android não fica mais vazio quando você abre o app sem internet.',
+      flag: 'feature_android_widgets',
+      en: {
+        title: 'Android widget on app launch',
+        text: 'The Android widget no longer goes blank when you open the app offline.',
+      },
+    }, {
+      kind: 'fix',
+      icon: 'phone-portrait-outline',
+      title: 'Widget e foco no iPhone',
+      text: 'O widget não some sem internet, e o timer na tela bloqueada para quando a sessão acaba.',
+      flag: 'feature_ios_widgets',
+      en: {
+        title: 'iPhone widget and focus',
+        text: 'The widget stays put offline, and the Lock Screen timer stops when the session ends.',
+      },
+    }, {
+      kind: 'fix',
+      icon: 'checkmark-done-outline',
+      title: 'Missões na tela Hoje',
+      text: 'Marcar uma missão enquanto a tela atualiza não desfaz mais a mudança.',
+      en: {
+        title: 'Missions on Today',
+        text: 'Updating a mission while the screen refreshes no longer undoes the change.',
+      },
+    }, {
+      kind: 'fix',
+      icon: 'sparkles-outline',
+      title: 'Oráculo',
+      text: 'O Oráculo aproveita as sugestões boas em vez de recusar o plano inteiro por uma só.',
+      flag: 'feature_oracle',
+      en: {
+        title: 'Oracle',
+        text: 'The Oracle keeps good suggestions instead of rejecting the whole plan over one.',
+      },
+    }],
+  },
+  {
+    version: 42,
+    date: '2026-12-01',
+    items: [{
+      icon: 'refresh-outline',
+      title: 'Atualize o cenário pelo widget',
+      text: 'Durante o foco, toque em Atualizar no widget Android para rever a etapa atual sem abrir o app.',
+      summary: 'Atualize o cenário do foco no widget Android sem abrir o app.',
+      flag: 'feature_widget_focus_refresh',
+      en: {
+        title: 'Refresh the scene from your widget',
+        text: 'During focus, tap Refresh in your Android widget to show the current stage without opening the app.',
+        summary: 'Refresh the focus scene in your Android widget without opening the app.',
+      },
+    }],
+  },
+  {
+    version: 41,
+    date: '2026-11-30',
+    items: [{
+      kind: 'fix',
+      icon: 'hourglass-outline',
+      title: 'Jornada no widget Android',
+      text: 'Os widgets Android acompanham as etapas do foco com o app fechado e abrem o Pomodoro ao tocar.',
+      flag: 'feature_widget_pomodoro',
+      en: {
+        title: 'Journey in Android widgets',
+        text: 'Android widgets follow focus stages with the app closed and open Pomodoro when tapped.',
+      },
+    }],
+  },
+  {
+    version: 40,
+    date: '2026-11-30',
+    items: [{
+      icon: 'hourglass-outline',
+      title: 'Sua Jornada nos widgets',
+      text: 'Acompanhe o cenário do foco e o acampamento das pausas no widget. Toque para voltar ao Pomodoro.',
+      summary: 'Cenários da Jornada e pausas do Pomodoro nos widgets Android e iOS.',
+      flag: 'feature_widget_pomodoro',
+      route: '/focus',
+      en: {
+        title: 'Your journey in widgets',
+        text: 'Follow focus landscapes and break-time camp in your widget. Tap to return to Pomodoro.',
+        summary: 'Journey landscapes and Pomodoro breaks in Android and iOS widgets.',
+      },
+    }],
+  },
+  {
+    version: 39,
+    date: '2026-11-30',
+    items: [
+      {
+        icon: 'open-outline',
+        title: 'Suas missões a um toque',
+        text: 'Toque no widget Android para abrir a tela Hoje, mesmo com o app fechado.',
+        summary: 'Abra suas missões tocando no widget Android.',
+        flag: 'feature_android_widgets',
+        en: {
+          title: 'Your missions, one tap away',
+          text: 'Tap the Android widget to open Today, even when the app is closed.',
+          summary: 'Open your missions by tapping the Android widget.',
+        },
+      },
+    ],
+  },
+  {
+    version: 38,
+    date: '2026-11-30',
+    items: [
+      {
+        kind: 'fix',
+        icon: 'grid',
+        title: 'Widgets Android melhor distribuídos',
+        text: 'Os widgets Android aproveitam melhor o espaço, com herói adaptável e progresso no rodapé.',
+        flag: 'feature_android_widgets',
+        en: {
+          title: 'Better Android widget layouts',
+          text: 'Android widgets make better use of space, with an adaptive hero portrait and progress at the bottom.',
+        },
+      },
+    ],
+  },
+  {
+    version: 37,
+    date: '2026-11-30',
+    items: [
+      {
+        icon: 'phone-portrait',
+        title: 'Seu herói também no Android',
+        text: 'Adicione o widget compacto ou horizontal para acompanhar seu herói, nível e progresso das missões.',
+        summary: 'Seu herói e as missões em widgets compacto e horizontal no Android.',
+        flag: 'feature_android_widgets',
+        en: {
+          title: 'Your hero on Android too',
+          text: 'Add the compact or wide widget to follow your hero, level, and mission progress.',
+          summary: 'Your hero and missions in compact and wide Android widgets.',
+        },
+      },
+    ],
+  },
+  {
+    version: 36,
+    date: '2026-11-30',
+    items: [
+      {
+        icon: 'color-palette',
+        title: 'Widgets com a cara do Ascend!',
+        text: 'Seu herói em pixel art e as cores da sua jornada chegam aos widgets e ao timer de foco do iOS.',
+        summary: 'Herói em pixel art, roxo e dourado nos widgets e no timer de foco do iOS.',
+        flag: 'feature_ios_widgets',
+        en: {
+          title: 'Widgets with the Ascend! look',
+          text: 'Your pixel-art hero and the colors of your journey come to iOS widgets and the focus timer.',
+          summary: 'A pixel-art hero, purple and gold in iOS widgets and the focus timer.',
+        },
+      },
+    ],
+  },
+  {
+    version: 35,
+    date: '2026-11-30',
+    items: [
+      {
+        kind: 'fix',
+        icon: 'timer',
+        title: 'Dynamic Island mais compacta',
+        text: 'O timer de foco ocupa apenas o espaço necessário na Dynamic Island, com dígitos de largura estável.',
+        flag: 'feature_ios_widgets',
+        en: {
+          title: 'A more compact Dynamic Island',
+          text: 'The focus timer uses only the space it needs in the Dynamic Island, with stable-width digits.',
+        },
+      },
+    ],
+  },
+  {
+    version: 34,
+    date: '2026-11-30',
+    items: [
+      {
+        icon: 'phone-portrait',
+        title: 'Seu herói e o foco sempre por perto',
+        text: 'Veja seu nível e as missões de hoje no widget; acompanhe o timer de foco na Dynamic Island.',
+        summary: 'Acompanhe seu progresso no widget e o timer de foco na Dynamic Island.',
+        flag: 'feature_ios_widgets',
+        en: {
+          title: 'Your hero and focus, always close',
+          text: 'See your level and today’s missions in the widget; follow the focus timer in the Dynamic Island.',
+          summary: 'See your progress in a widget and the focus timer in the Dynamic Island.',
+        },
+        route: '/focus',
+      },
+    ],
+  },
+  {
+    version: 33,
+    date: '2026-11-30',
+    items: [
+      {
+        icon: 'sparkles',
+        title: 'Sugestões do Oráculo mais alinhadas',
+        text: 'Objetivo, rotina e tempo disponível orientam sugestões mais específicas e coerentes.',
+        summary: 'Veja sugestões alinhadas ao objetivo, à rotina e ao tempo disponível.',
+        flag: 'feature_oracle',
+        en: {
+          title: 'More relevant Oracle suggestions',
+          text: 'Your goal, routine, and available time guide more specific, relevant suggestions.',
+          summary: 'See suggestions shaped around your goal, routine, and available time.',
+        },
+        route: '/ai-plan',
+      },
+    ],
+  },
+  {
+    version: 32,
+    date: '2026-11-30',
+    items: [
+      {
+        kind: 'fix',
+        icon: 'cloud',
+        title: 'Jornada de foco mais tranquila',
+        text: 'Nuvem atravessa o cenário com calma, o capim balança mais devagar e a bússola saiu da jornada.',
+        en: {
+          title: 'A calmer Focus Journey',
+          text: 'A cloud drifts across the scene, the grass sways more slowly, and the compass is gone.',
+        },
+      },
+    ],
+  },
+  {
+    version: 31,
+    date: '2026-11-30',
+    items: [
+      {
+        icon: 'flash',
+        title: 'Ações principais sempre à mão',
+        text: 'O início do foco e a geração do Oráculo ficam fixos; as seções da Fogueira começam mais organizadas.',
+        summary: 'Acesse as ações do Foco e do Oráculo sem procurar pela tela.',
+        en: {
+          title: 'Key actions within reach',
+          text: 'Focus and Oracle actions stay within reach; Campfire sections start in a cleaner layout.',
+          summary: 'Reach Focus and Oracle actions without searching the screen.',
+        },
+        route: '/focus',
+      },
+    ],
+  },
+  {
+    version: 30,
+    date: '2026-11-30',
+    items: [
+      {
+        icon: 'list',
+        title: 'Missões em primeiro plano',
+        text: 'O resumo do herói ficou mais compacto, e as missões aparecem antes do chefe semanal e dos avisos secundários.',
+        summary: 'Veja seu progresso e chegue às missões com menos rolagem.',
+        en: {
+          title: 'Missions front and center',
+          text: 'The hero summary is more compact, and missions now appear before the weekly boss and secondary notices.',
+          summary: 'See your progress and reach missions with less scrolling.',
+        },
+      },
+    ],
+  },
+  {
+    version: 29,
+    date: '2026-11-30',
+    items: [
+      {
+        icon: 'flash',
+        title: 'Foco e Oráculo na tela Hoje',
+        text: 'Comece uma jornada Pomodoro ou peça um plano de missões ao Oráculo direto da tela Hoje.',
+        summary: 'Acesse o Pomodoro e o Oráculo direto da tela Hoje.',
+        en: {
+          title: 'Focus and Oracle on Today',
+          text: 'Start a Pomodoro journey or ask the Oracle for a mission plan right from Today.',
+          summary: 'Open Pomodoro focus and the Oracle directly from Today.',
+        },
+        route: '/focus',
+      },
+    ],
+  },
+  {
+    version: 28,
+    date: '2026-11-29',
+    items: [
+      {
+        icon: 'expand',
+        flag: 'feature_focus_expand',
+        title: 'Cenário em tela cheia',
+        text: 'Expanda o cenário da Jornada de foco para ver o herói e o relógio em tela cheia, com tudo em proporção.',
+        summary: 'Expanda o cenário da Jornada de foco em tela cheia.',
+        en: {
+          title: 'Full-screen scene',
+          text: 'Expand the Focus Journey scene to see the hero and the timer full screen, all in proportion.',
+          summary: 'Expand the Focus Journey scene to full screen.',
+        },
+        route: '/focus',
+      },
+    ],
+  },
+  {
+    version: 27,
+    date: '2026-11-29',
+    items: [
+      {
+        icon: 'shuffle',
+        flag: 'feature_focus_rotation',
+        title: 'Jornadas sempre diferentes',
+        text: 'A sessão começa na fogueira e sorteia cinco cenários por dia, mantendo a mesma jornada até a virada do dia.',
+        summary: 'Fogueira inicial e cinco cenários sorteados para cada dia.',
+        en: {
+          title: 'A new journey every day',
+          text: 'The session starts at the campfire and selects five landscapes per day, keeping the same journey until midnight.',
+          summary: 'Campfire start and five landscapes selected each day.',
+        },
+        route: '/focus',
+      },
+    ],
+  },
+  {
+    version: 26,
+    date: '2026-11-29',
+    items: [
+      {
+        icon: 'snow',
+        flag: 'feature_focus_snow_tundra',
+        title: 'Tundra de Neve',
+        text: 'A Jornada ganha uma tundra com lua, montanhas nevadas, pinheiros, cabana e rio congelado.',
+        summary: 'Tundra noturna com lua, neve, pinheiros, cabana e rio congelado.',
+        en: {
+          title: 'Snow Tundra',
+          text: 'The Journey gains a tundra with moonlight, snowy peaks, pines, a cabin and a frozen river.',
+          summary: 'A moonlit tundra with snow, pines, a cabin and frozen river.',
+        },
+        route: '/focus',
+      },
+    ],
+  },
+  {
+    version: 25,
+    date: '2026-11-29',
+    items: [
+      {
+        icon: 'moon',
+        flag: 'feature_focus_moonlit_beach',
+        title: 'Praia ao Luar',
+        text: 'A Jornada ganha uma praia noturna com farol, palmeiras, ondas e uma trilha prateada.',
+        summary: 'Praia noturna com farol, palmeiras, ondas e trilha prateada.',
+        en: {
+          title: 'Moonlit Beach',
+          text: 'The Journey gains a night beach with lighthouse, palms, waves and a silver path.',
+          summary: 'A night beach with a lighthouse, palms, waves and silver path.',
+        },
+        route: '/focus',
+      },
+    ],
+  },
+  {
+    version: 24,
+    date: '2026-11-29',
+    items: [
+      {
+        icon: 'leaf',
+        flag: 'feature_focus_bioluminescent_forest',
+        title: 'Floresta Bioluminescente',
+        text: 'A Jornada ganha uma floresta noturna com riacho luminoso, fungos, musgo e vaga-lumes.',
+        summary: 'Floresta noturna com riacho, fungos, musgo e vaga-lumes.',
+        en: {
+          title: 'Bioluminescent Forest',
+          text: 'The Journey gains a night forest with a glowing stream, fungi, moss and fireflies.',
+          summary: 'A night forest with a stream, fungi, moss and fireflies.',
+        },
+        route: '/focus',
+      },
+    ],
+  },
+  {
+    version: 23,
+    date: '2026-11-29',
+    items: [
+      {
+        icon: 'cloudy',
+        flag: 'feature_focus_cloud_realm',
+        title: 'Reino das Nuvens',
+        text: 'A Jornada ganha ilhas flutuantes, mar de nuvens, um templo solar e o portal do céu.',
+        summary: 'Novo reino aéreo com ilhas, templo solar e portal do céu.',
+        en: {
+          title: 'Cloud Realm',
+          text: 'The Journey gains floating islands, a sea of clouds, a sun temple and the sky portal.',
+          summary: 'A new sky realm with islands, a sun temple and portal.',
+        },
+        route: '/focus',
+      },
+    ],
+  },
+  {
+    version: 22,
+    date: '2026-11-29',
+    items: [
+      {
+        icon: 'podium',
+        title: 'Ranking de foco',
+        text: 'Compare seus minutos de foco de hoje e da semana com os amigos que entrarem.',
+        summary: 'Compare seus minutos de foco com os amigos, por dia e por semana.',
+        route: '/focus-ranking',
+        flag: 'feature_focus_competition',
+        en: {
+          title: 'Focus ranking',
+          text: 'Compare your focus minutes for today and the week with friends who join.',
+          summary: 'Compare your focus minutes with friends, daily and weekly.',
+        },
+      },
+      {
+        icon: 'lock-closed',
+        title: 'Foco estrito',
+        text: 'Ative na Batalha de foco: o app trava na sessão e sair do app por mais de 10 s a perde. Com o modo ligado, só sessões estritas contam no ranking.',
+        summary: 'Trave o app durante o foco; sair dele perde a sessão.',
+        route: '/focus',
+        flag: 'feature_focus_strict',
+        en: {
+          title: 'Strict focus',
+          text: 'Turn it on in the Focus battle: the app locks to the session and leaving the app for over 10 s loses it. With it on, only strict sessions count in the ranking.',
+          summary: 'Lock the app while focusing; leaving it loses the session.',
+        },
+      },
+      {
+        icon: 'flash',
+        title: 'Duelo de foco',
+        text: 'Desafie um amigo do ranking: vence quem focar mais minutos até domingo.',
+        summary: 'Desafie um amigo: vence quem focar mais minutos na semana.',
+        route: '/focus-ranking',
+        flag: 'feature_focus_duel',
+        en: {
+          title: 'Focus duel',
+          text: 'Challenge a friend from the ranking: whoever focuses more minutes by Sunday wins.',
+          summary: 'Challenge a friend: most focus minutes in the week wins.',
+        },
+      },
+    ],
+  },
+  {
+    version: 21,
+    date: '2026-11-29',
+    items: [
+      {
+        kind: 'fix',
+        icon: 'timer',
+        title: 'Sessão concluída sem travar',
+        text: 'O botão de concluir funciona mesmo quando o app ficou fechado por horas após o fim da sessão.',
+        en: {
+          title: 'Session completes without getting stuck',
+          text: 'The finish button now works even when the app stayed closed for hours after the session ended.',
+        },
+      },
+    ],
+  },
+  {
+    version: 20,
+    date: '2026-11-29',
+    items: [
+      {
+        kind: 'fix',
+        icon: 'expand',
+        title: 'Cenário sempre centralizado',
+        text: 'A cena da Jornada de Foco agora cobre todo o card sem barras laterais e mantém o caminho sob o herói.',
+        en: {
+          title: 'Scene always centered',
+          text: 'The Focus Journey scene now fills the card without side bars and keeps the path under the hero.',
+        },
+      },
+    ],
+  },
+  {
+    version: 19,
+    date: '2026-11-29',
+    items: [
+      {
+        icon: 'sunny',
+        flag: 'feature_focus',
+        title: 'Deserto das Dunas',
+        text: 'O primeiro trecho da Jornada de Foco ganhou dunas em camadas, ruínas, cactos e poeira animada em pixel art.',
+        summary: 'Primeiro trecho da jornada com ruínas, cactos e poeira animada.',
+        en: {
+          title: 'Dunes Desert',
+          text: 'The first part of the Focus Journey now has layered dunes, ruins, cacti and animated dust in pixel art.',
+          summary: 'The journey begins among ruins, cacti and animated dust.',
+        },
+        route: '/focus',
+      },
+      {
+        icon: 'snow',
+        flag: 'feature_focus_mountains',
+        title: 'Montanhas do Vento',
+        text: 'A Jornada de Foco ganha um capítulo alpino com picos nevados, capim ao vento e uma estrada antiga.',
+        summary: 'Novo capítulo alpino com neve, pinheiros, capim e estrada antiga.',
+        en: {
+          title: 'Windy Mountains',
+          text: 'The Focus Journey gains an alpine chapter with snowy peaks, windblown grass and an old mountain road.',
+          summary: 'A new alpine chapter with snow, pines, grass and an old road.',
+        },
+        route: '/focus',
+      },
+      {
+        icon: 'moon',
+        flag: 'feature_focus_swamp',
+        title: 'Pântano Luminoso',
+        text: 'A Jornada de Foco ganha um pântano com neblina, passarela, cogumelos e vaga-lumes.',
+        summary: 'Pântano animado com neblina, cogumelos e vaga-lumes.',
+        en: {
+          title: 'Luminous Swamp',
+          text: 'The Focus Journey gains a swamp with mist, a boardwalk, mushrooms and fireflies.',
+          summary: 'An animated swamp with mist, mushrooms and fireflies.',
+        },
+        route: '/focus',
+      },
+      {
+        icon: 'diamond',
+        flag: 'feature_focus_crystal_caves',
+        title: 'Cavernas de Cristal',
+        text: 'A jornada entra em uma caverna mineral com cristais facetados, luz distante e brilho suave.',
+        summary: 'Novo capítulo de caverna com cristais facetados e luz mineral.',
+        en: {
+          title: 'Crystal Caves',
+          text: 'The journey enters a mineral cave with faceted crystals, distant light and a soft glow.',
+          summary: 'A new cave chapter with faceted crystals and mineral light.',
+        },
+        route: '/focus',
+      },
+      {
+        icon: 'flame',
+        flag: 'feature_focus_lava_fields',
+        title: 'Campos de Lava',
+        text: 'O capítulo final ganha vulcões, fumaça, rios de lava, basalto e brasas animadas.',
+        summary: 'Capítulo vulcânico com fumaça, lava e brasas animadas.',
+        en: {
+          title: 'Lava Fields',
+          text: 'The final chapter gains volcanoes, smoke, lava rivers, basalt and animated embers.',
+          summary: 'A volcanic chapter with smoke, lava and animated embers.',
+        },
+        route: '/focus',
+      },
+    ],
+  },
+  {
+    version: 18,
+    date: '2026-11-29',
+    items: [
+      {
+        kind: 'fix',
+        icon: 'skull',
+        title: 'Chefe sempre sincronizado',
+        text: 'O chefe derrotado agora aparece como derrotado também na tela Hoje e na barra compacta.',
+        en: {
+          title: 'Boss stays in sync',
+          text: 'A defeated boss now also appears defeated on Today and in the compact bar.',
+        },
+      },
+    ],
+  },
+  {
+    version: 17,
+    date: '2026-11-28',
+    items: [
+      {
+        kind: 'fix',
+        icon: 'timer',
+        title: 'Cena de foco mais suave',
+        text: 'A jornada Pomodoro ficou mais natural, com grama, itens detalhados nos cenários, movimento do herói e relógio brilhante.',
+        en: {
+          title: 'Smoother focus scene',
+          text: 'The Pomodoro journey animation is now more natural, with detailed grass, scenic items, hero movement and a softly glowing clock.',
+        },
+      },
+    ],
+  },
+  {
+    version: 16,
+    date: '2026-11-28',
+    items: [
+      {
+        icon: 'timer',
+        flag: 'feature_focus',
+        title: 'Batalha de foco',
+        text: 'Reserve 15, 25 ou 50 minutos para uma missão. A aventura avança com um herói e pausas Pomodoro; ao fim, a missão é marcada.',
+        summary: 'Aventura de foco com timer editável, cenário animado e pausas Pomodoro.',
+        en: {
+          title: 'Focus battle',
+          text: 'Set aside 15, 25 or 50 minutes for a mission. An animated hero adventure advances through Pomodoro breaks; then the mission is done.',
+          summary: 'Focus adventure with an editable timer, animated world and Pomodoro breaks.',
+        },
+        route: '/focus',
+      },
+    ],
+  },
+  {
     version: 15,
     date: '2026-11-26',
     items: [

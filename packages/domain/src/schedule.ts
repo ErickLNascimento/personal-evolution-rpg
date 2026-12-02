@@ -8,6 +8,7 @@ export const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6] as const;
 export interface Habit {
   id: string;
   title: string;
+  tool?: 'focus' | null;
   difficulty: Difficulty;
   /** Dias da semana em que o hábito vale (0 = domingo … 6 = sábado). */
   scheduleDays: readonly number[];
@@ -22,6 +23,8 @@ export interface Habit {
   unit?: string | null;
   /** Área do objetivo do hábito (null = sem objetivo). Usada nas fraquezas dos chefes. */
   category?: ObjectiveCategory | null;
+  /** Áreas extras da missão (ver missionAreas); contam igual à do objetivo. */
+  extraAreas?: readonly ObjectiveCategory[] | null;
   /** Férias do usuário: nesses dias o hábito não fica agendado (ver withVacations). */
   vacations?: readonly Vacation[];
 }

@@ -31,6 +31,7 @@ function toDraft(h: HabitRecord): HabitDraft {
   return {
     title: h.title,
     kind: h.kind,
+    tool: h.tool,
     difficulty: h.difficulty,
     scheduleDays: h.scheduleDays,
     objectiveId: h.objectiveId,
@@ -39,6 +40,7 @@ function toDraft(h: HabitRecord): HabitDraft {
     reminderTime: h.reminderTime,
     reminderEveryMinutes: h.reminderEveryMinutes,
     reminderUntil: h.reminderUntil ? h.reminderUntil.slice(0, 5) : null,
+    extraAreas: h.extraAreas,
   };
 }
 

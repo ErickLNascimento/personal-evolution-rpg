@@ -51,6 +51,8 @@ jobs:
           done
       - name: Testes de RLS e XP
         run: psql -v ON_ERROR_STOP=1 -q -f supabase/sql-tests/10_rls_and_xp.test.sql
+      - name: Testes da batalha de foco
+        run: psql -v ON_ERROR_STOP=1 -q -f supabase/sql-tests/20_focus_battle.test.sql
 
   functions:
     name: Edge Functions (Deno)
@@ -63,3 +65,5 @@ jobs:
       - name: Checar tipos
         # Config própria: o tsconfig da raiz é do Expo e o package.json é do npm.
         run: deno check --config supabase/deno.json supabase/functions/*/index.ts
+      - name: Testar o Oráculo
+        run: deno test --config supabase/deno.json supabase/functions/ai-plan/

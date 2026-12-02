@@ -85,6 +85,7 @@ describe('fraquezas', () => {
     expect(missionDamage('career', 'health')).toBe(1);
     expect(missionDamage(null, 'health')).toBe(1);
     expect(missionDamage('health', null)).toBe(1);
+    expect(missionDamage('career', 'health', ['wellbeing', 'health'])).toBe(2);
   });
 
   it('o chefe cai mais cedo com missões da área fraca', () => {

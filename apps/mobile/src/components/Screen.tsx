@@ -136,15 +136,33 @@ export function Screen({
 }
 
 /** Tela empilhada (com cabeçalho do Stack): só rolagem e teclado, sem título próprio. */
-export function StackScreen({ children }: { children?: ReactNode }) {
+export function StackScreen({
+  children,
+  footer,
+}: {
+  children?: ReactNode;
+  footer?: ReactNode;
+}) {
   const ref = useRef<ScrollViewInstance>(null);
   const offset = useRef(0);
   const [getter] = useState(() => ({ get: () => offset.current }));
   const keyboard = useAndroidKeyboard(ref, getter);
+  const [keyboardVisible, setKeyboardVisible] = useState(() => Keyboard.isVisible());
+  const hasFooter = footer !== null && footer !== undefined;
+  useEffect(() => {
+    if (!hasFooter) return;
+    const show = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, [hasFooter]);
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
       <ScrollView
         ref={ref}
+        style={styles.flex}
         {...keyboardAware}
         onScroll={(e) => {
           offset.current = e.nativeEvent.contentOffset.y;
@@ -155,6 +173,7 @@ export function StackScreen({ children }: { children?: ReactNode }) {
         {children}
         {keyboard > 0 && <View style={{ height: keyboard }} />}
       </ScrollView>
+      {hasFooter && !keyboardVisible ? <View style={styles.footer}>{footer}</View> : null}
     </SafeAreaView>
   );
 }
@@ -172,6 +191,15 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { padding: spacing.lg, gap: spacing.lg },
   body: { gap: spacing.md },
+  footer: {
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    backgroundColor: colors.background,
+  },
   placeholder: {
     padding: spacing.lg,
     borderRadius: 12,

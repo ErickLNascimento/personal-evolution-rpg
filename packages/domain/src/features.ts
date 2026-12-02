@@ -37,6 +37,54 @@ export const FEATURES = {
   push: 'feature_push',
   /** Lembretes ao longo do dia nas missões de contar (ex.: beber água a cada 2 h). */
   reminderRepeat: 'feature_reminder_repeat',
+  /** Batalha de foco: sessões cronometradas ligadas às missões. */
+  focus: 'feature_focus',
+  /** Competição de foco: ranking diário e semanal entre amigos (opt-in). */
+  focusCompetition: 'feature_focus_competition',
+  /** Duelo de foco 1×1: desafio semanal de minutos entre dois amigos. */
+  focusDuel: 'feature_focus_duel',
+  /** Prêmio semanal do ranking de foco (Cristais para o 1º lugar entre amigos). */
+  focusRewards: 'feature_focus_rewards',
+  /** Foco estrito: trava a navegação na sessão e sair do app a perde; o ranking conta só essas. */
+  focusStrict: 'feature_focus_strict',
+  /** Montanhas do Vento como bioma opcional da Jornada de Foco. */
+  focusMountains: 'feature_focus_mountains',
+  /** Pântano Luminoso como bioma opcional da Jornada de Foco. */
+  focusSwamp: 'feature_focus_swamp',
+  /** Cavernas de Cristal como bioma opcional da Jornada de Foco. */
+  focusCrystalCaves: 'feature_focus_crystal_caves',
+  /** Campos de Lava como bioma opcional da Jornada de Foco. */
+  focusLavaFields: 'feature_focus_lava_fields',
+  /** Reino das Nuvens como bioma opcional da Jornada de Foco. */
+  focusCloudRealm: 'feature_focus_cloud_realm',
+  /** Floresta Bioluminescente como bioma opcional da Jornada de Foco. */
+  focusBioluminescentForest: 'feature_focus_bioluminescent_forest',
+  /** Praia ao Luar como bioma opcional da Jornada de Foco. */
+  focusMoonlitBeach: 'feature_focus_moonlit_beach',
+  /** Tundra de Neve como bioma opcional da Jornada de Foco. */
+  focusSnowTundra: 'feature_focus_snow_tundra',
+  /** Botão de expandir o cenário da Jornada de Foco em tela cheia. */
+  focusExpand: 'feature_focus_expand',
+  /** Rodízio diário de cenários, com a fogueira como ponto inicial. */
+  focusRotation: 'feature_focus_rotation',
+  /** Mundo vivo da Jornada de Foco: transição suave entre cenários (e, depois, fauna e atmosfera). */
+  focusLivingWorld: 'feature_focus_living_world',
+  /** Widget iOS de progresso e Live Activity do timer de foco. */
+  iosWidgets: 'feature_ios_widgets',
+  /** Widgets Android de herói e progresso das missões, somente leitura. */
+  androidWidgets: 'feature_android_widgets',
+  /** Jornada de foco e acampamento nos widgets Android e iOS. */
+  widgetPomodoro: 'feature_widget_pomodoro',
+  /** Atualização manual do cenário de foco diretamente nos widgets Android. */
+  widgetFocusRefresh: 'feature_widget_focus_refresh',
+  /** Arte nova dos chefes e minichefes. */
+  newBossArt: 'feature_new_boss_art',
+  /** Arte nova do herói, inclusive no retrato do widget. */
+  newHeroArt: 'feature_new_hero_art',
+  /** Visual oficial da classe no vestiário (cor de roupa que acompanha o kit). */
+  officialLook: 'feature_official_look',
+  /** Missões em mais de uma área da vida (até 3): contam em todas elas. */
+  multiArea: 'feature_multi_area',
   // Recursos anteriores à regra das flags (ligados por padrão; ver LEGACY_FEATURES).
   shop: 'feature_shop',
   challenges: 'feature_challenges',

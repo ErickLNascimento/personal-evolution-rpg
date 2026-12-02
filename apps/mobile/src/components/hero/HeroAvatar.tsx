@@ -20,12 +20,16 @@ export function HeroAvatar({
   hero,
   size = 120,
   animated = false,
+  animation = 'idle',
+  playbackRate = 1,
   cheer = 0,
   entrance,
 }: {
   hero: HeroLook;
   size?: number;
   animated?: boolean;
+  animation?: PixelHeroAnim;
+  playbackRate?: number;
   cheer?: number;
   entrance?: Exclude<PixelHeroAnim, 'idle'>;
 }) {
@@ -40,7 +44,8 @@ export function HeroAvatar({
   const height = size * BOX_ASPECT;
   // O pixel art é mais alto que largo: cabe pela altura e fica centralizado na largura.
   const heroWidth = Math.min(size, height / PIXEL_HERO_ASPECT);
-  const oneShot = anim !== 'idle';
+  const displayedAnim = anim === 'idle' && animation !== 'idle' ? animation : anim;
+  const oneShot = displayedAnim !== 'idle' && displayedAnim !== 'walk';
   return (
     <View
       style={{ width: size, height, alignItems: 'center', justifyContent: 'flex-end' }}
@@ -62,8 +67,9 @@ export function HeroAvatar({
         <PixelHero
           hero={hero}
           size={heroWidth}
-          anim={anim}
+          anim={displayedAnim}
           playing={animated || oneShot}
+          playbackRate={playbackRate}
           onEnd={() => setAnim('idle')}
         />
       </View>

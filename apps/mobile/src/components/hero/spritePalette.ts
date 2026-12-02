@@ -1,4 +1,4 @@
-import { findItem, type HeroLook } from '@per/domain';
+import { findItem, resolveOutfitColor, type HeroLook } from '@per/domain';
 
 /**
  * Paleta dos sprites pixel art do herói. Os PNGs guardam o ÍNDICE da cor
@@ -63,7 +63,7 @@ export function spritePalette(hero: HeroLook): Vec4[] {
   const skin = findItem('skin', hero.skin)?.color ?? '#E8B896';
   const hair = findItem('hairColor', hero.hairColor)?.color ?? '#5A3A22';
   const eyes = findItem('eyes', hero.eyes)?.color ?? '#7A4A2A';
-  const outfit = findItem('outfit', hero.outfit)?.color ?? '#B7343F';
+  const outfit = resolveOutfitColor(hero);
   const tier = Math.max(0, Math.min(5, hero.tier ?? 3));
   const aura = findItem('aura', hero.aura)?.color ?? (tier === 5 ? LEGENDARY_AURA : DEFAULT_MAGIC);
   const [metalD, metal, metalL] = METAL_BY_TIER[tier]!;

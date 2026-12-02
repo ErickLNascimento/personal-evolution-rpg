@@ -162,6 +162,8 @@ export const EYE_COLORS: readonly HeroItem[] = [
 ];
 
 export const OUTFIT_COLORS: readonly HeroItem[] = [
+  // Sem cor fixa: vem do kit (ver officialLook.ts)
+  { id: 'oficial', label: 'Cor da classe', level: 1 },
   { id: 'carmesim', label: 'Carmesim', level: 1, color: '#B7343F' },
   { id: 'anil', label: 'Anil', level: 1, color: '#3550A8' },
   { id: 'floresta', label: 'Floresta', level: 1, color: '#2F7A4F' },

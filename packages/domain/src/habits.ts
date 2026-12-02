@@ -21,6 +21,7 @@ export const DIFFICULTIES: readonly Difficulty[] = ['easy', 'medium', 'hard'];
  * - `count`: contador com meta inteira por dia; conclui ao bater a meta
  */
 export type HabitKind = 'do' | 'avoid' | 'count';
+export type HabitTool = 'focus';
 export const HABIT_KINDS: readonly HabitKind[] = ['do', 'avoid', 'count'];
 export const HABIT_KIND_LABELS: Bilingual<Record<HabitKind, string>> = {
   'pt-BR': { do: 'Fazer', avoid: 'Evitar', count: 'Contar' },
@@ -84,6 +85,47 @@ export const OBJECTIVE_CATEGORY_LABELS: Bilingual<Record<ObjectiveCategory, stri
 };
 export const OBJECTIVE_CATEGORY_LABEL = OBJECTIVE_CATEGORY_LABELS['pt-BR'];
 
+/** Áreas extras de uma missão, além da do objetivo (igual ao `check` de `habits.extra_areas`). */
+export const MAX_EXTRA_AREAS = 2;
+
+/**
+ * Áreas em que a missão conta: a do objetivo (null = sem objetivo) mais as extras, sem repetir.
+ * Mesma conta de `mission_areas` no banco.
+ */
+export function missionAreas(
+  category: ObjectiveCategory | null | undefined,
+  extraAreas: readonly ObjectiveCategory[] | null | undefined = [],
+): ObjectiveCategory[] {
+  const all = [category, ...(extraAreas ?? [])].filter((a): a is ObjectiveCategory => isObjectiveCategory(a));
+  return [...new Set(all)];
+}
+
+/** Liga ou desliga uma área extra; ignora a área principal e não passa de MAX_EXTRA_AREAS. */
+export function toggleExtraArea(
+  primary: ObjectiveCategory | null,
+  extras: readonly ObjectiveCategory[],
+  area: ObjectiveCategory,
+): ObjectiveCategory[] {
+  const clean = extras.filter((a) => a !== primary);
+  if (clean.includes(area)) return clean.filter((a) => a !== area);
+  if (area === primary || clean.length >= MAX_EXTRA_AREAS) return clean;
+  return [...clean, area];
+}
+
+/**
+ * Áreas extras a salvar ao enviar o formulário da missão. `undefined` = não mexe nas salvas.
+ * Enquanto a área principal não é conhecida (objetivos ainda carregando ou com erro), salvar não pode
+ * apagar as extras: só vale o que o usuário escolheu se ele mexeu na área ou no seletor.
+ */
+export function extraAreasToSave(
+  primary: ObjectiveCategory | null,
+  extras: readonly ObjectiveCategory[],
+  touched: boolean,
+): ObjectiveCategory[] | undefined {
+  if (primary) return extras.filter((a) => a !== primary);
+  return touched ? [] : undefined;
+}
+
 export const DIFFICULTY_LABELS: Bilingual<Record<Difficulty, string>> = {
   'pt-BR': { easy: 'Fácil', medium: 'Média', hard: 'Difícil' },
   en: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },
@@ -131,6 +173,7 @@ const FORM_MESSAGES = {
     unitNeedsTarget: 'Informe a meta para usar uma unidade.',
     badTime: 'Horário inválido.',
     repeatAfter: 'O fim da repetição precisa ser depois do primeiro lembrete.',
+    focusAvoid: 'Uma missão de foco não pode ser do tipo Evitar.',
     objectiveTitle: 'Dê um nome ao objetivo.',
   },
   en: {
@@ -143,6 +186,7 @@ const FORM_MESSAGES = {
     unitNeedsTarget: 'Set a target to use a unit.',
     badTime: 'Invalid time.',
     repeatAfter: 'The repeat must end after the first reminder.',
+    focusAvoid: 'A focus mission cannot be an Avoid habit.',
     objectiveTitle: 'Give the goal a name.',
   },
 } as const;
@@ -151,6 +195,7 @@ export interface HabitDraft {
   title: string;
   /** Padrão: `do`. */
   kind?: HabitKind;
+  tool?: HabitTool | null;
   difficulty: Difficulty;
   scheduleDays: readonly number[];
   objectiveId: string | null;
@@ -162,11 +207,14 @@ export interface HabitDraft {
   /** Repetir ao longo do dia (só missões de contar): intervalo em minutos e fim ("20:00"). */
   reminderEveryMinutes?: number | null;
   reminderUntil?: string | null;
+  /** Áreas extras da missão; ausente = não mexe nas que já existem. */
+  extraAreas?: readonly ObjectiveCategory[];
 }
 
 export interface HabitInput {
   title: string;
   kind: HabitKind;
+  tool: HabitTool | null;
   difficulty: Difficulty;
   scheduleDays: number[];
   objectiveId: string | null;
@@ -176,10 +224,12 @@ export interface HabitInput {
   reminderTime: string | null;
   reminderEveryMinutes: number | null;
   reminderUntil: string | null;
+  /** Áreas extras (sem repetir, até MAX_EXTRA_AREAS); ausente = não mexe nas que já existem. */
+  extraAreas?: ObjectiveCategory[];
 }
 
 export type HabitDraftErrors = Partial<
-  Record<'title' | 'scheduleDays' | 'targetQty' | 'unit' | 'reminderTime' | 'reminderUntil', string>
+  Record<'title' | 'scheduleDays' | 'targetQty' | 'unit' | 'reminderTime' | 'reminderUntil' | 'tool', string>
 >;
 
 /** Valida e converte o formulário de hábito. Mensagens em português. */
@@ -198,6 +248,8 @@ export function validateHabitDraft(
   if (scheduleDays.length === 0) errors.scheduleDays = m.noDays;
 
   const kind = draft.kind ?? 'do';
+  const tool = draft.tool ?? null;
+  if (tool !== null && kind === 'avoid') errors.tool = m.focusAvoid;
   // Hábito a evitar não tem meta.
   const qtyText = kind === 'avoid' ? '' : draft.targetQty.trim().replace(',', '.');
   let targetQty: number | null = null;
@@ -209,7 +261,14 @@ export function validateHabitDraft(
     else targetQty = n;
   } else if (kind === 'count') errors.targetQty = m.countRequired;
 
-  const unitText = kind === 'avoid' ? '' : draft.unit.trim();
+  const unitText =
+    kind === 'avoid'
+      ? ''
+      : tool === 'focus' && kind === 'count'
+        ? locale === 'en'
+          ? 'sessions'
+          : 'sessões'
+        : draft.unit.trim();
   if (unitText.length > UNIT_MAX) errors.unit = m.tooLong(UNIT_MAX);
   else if (unitText && !qtyText) errors.unit = m.unitNeedsTarget;
 
@@ -240,6 +299,7 @@ export function validateHabitDraft(
     value: {
       title,
       kind,
+      tool,
       difficulty: draft.difficulty,
       scheduleDays,
       objectiveId: draft.objectiveId,
@@ -248,6 +308,9 @@ export function validateHabitDraft(
       reminderTime,
       reminderEveryMinutes,
       reminderUntil,
+      ...(draft.extraAreas !== undefined && {
+        extraAreas: missionAreas(null, draft.extraAreas).slice(0, MAX_EXTRA_AREAS),
+      }),
     },
   };
 }

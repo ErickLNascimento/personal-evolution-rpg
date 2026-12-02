@@ -7,6 +7,7 @@ import {
   LOGGABLE_DAYS_BACK,
   missionsForDay,
   recentDays,
+  startOfWeek,
   type LocalDate,
   type XpTable,
 } from '@per/domain';
@@ -26,6 +27,7 @@ import {
   type LogOutcome,
 } from './api';
 import { t } from '@/i18n';
+import { createMutationGuard } from './mutationGuard';
 
 export type DayChoice = 'today' | 'yesterday';
 
@@ -42,14 +44,29 @@ export function useDay(choice: DayChoice) {
   const yesterday = addDays(today, -1);
   const date: LocalDate = choice === 'today' ? today : yesterday;
 
+  // Uma busca que coincide com um registro é refeita, para não trazer dados antigos de volta.
+  const [guard] = useState(createMutationGuard);
+
   const load = useCallback(
-    () => fetchDay(Array.from({ length: LOGGABLE_DAYS }, (_, i) => addDays(today, -i))),
-    [today],
+    async () => {
+      const loggableDates = Array.from({ length: LOGGABLE_DAYS }, (_, i) =>
+        addDays(today, -i),
+      );
+      const weekStart = startOfWeek(today);
+      const weekDates = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+      const result = await guard.load(() =>
+        fetchDay([...new Set([...weekDates, ...loggableDates])]),
+      );
+      return result.error !== null
+        ? result
+        : { data: { ...result.data, loadedForDate: today }, error: null };
+    },
+    [today, guard],
   );
   const { data, setData, error, setError, loading, failed, refreshing, refresh } =
-    useFocusLoad<DayData>(load, ready);
+    useFocusLoad<DayData & { loadedForDate: LocalDate }>(load, ready);
   // Missão relâmpago de hoje (o banco sorteia na primeira consulta do dia). Falhar aqui não trava a tela.
-  const flashLoad = useCallback(() => fetchFlashMission(), []);
+  const flashLoad = useCallback(() => guard.load(fetchFlashMission), [guard]);
   const flash = useFocusLoad<FlashMission | null>(flashLoad, ready);
   const { celebrateLevelUp, celebrateTitles, askFeedback } = useCelebration();
   const [notice, setNotice] = useState<string | null>(null);
@@ -91,11 +108,13 @@ export function useDay(choice: DayChoice) {
     setError(null);
     setNotice(null);
 
-    const r = wasDone ? await undoHabitLog(habitId, date) : await logHabit(habitId, date);
-    if (r.error !== null) {
-      setLogged(habitId, wasDone);
-      setError(r.error);
-    } else applyOutcome(habitId, wasDone, r.data);
+    await guard.mutate(async () => {
+      const r = wasDone ? await undoHabitLog(habitId, date) : await logHabit(habitId, date);
+      if (r.error !== null) {
+        setLogged(habitId, wasDone);
+        setError(r.error);
+      } else applyOutcome(habitId, wasDone, r.data);
+    });
 
     pendingRef.current.delete(habitId);
     setPending(new Set(pendingRef.current));
@@ -138,14 +157,16 @@ export function useDay(choice: DayChoice) {
     setError(null);
     setNotice(null);
 
-    const r = await setHabitCount(habitId, date, next);
-    if (r.error !== null) {
-      setCountLocal(habitId, before);
-      setLogged(habitId, wasDone);
-      setError(r.error);
-    } else if (r.data.change) {
-      applyOutcome(habitId, r.data.change.kind === 'undone', r.data.change.outcome);
-    }
+    await guard.mutate(async () => {
+      const r = await setHabitCount(habitId, date, next);
+      if (r.error !== null) {
+        setCountLocal(habitId, before);
+        setLogged(habitId, wasDone);
+        setError(r.error);
+      } else if (r.data.change) {
+        applyOutcome(habitId, r.data.change.kind === 'undone', r.data.change.outcome);
+      }
+    });
 
     pendingRef.current.delete(habitId);
     setPending(new Set(pendingRef.current));
@@ -191,6 +212,8 @@ export function useDay(choice: DayChoice) {
 
   return {
     date,
+    /** Não publica dados anteriores como se tivessem sido consultados no novo dia. */
+    confirmedForToday: data?.loadedForDate === today && !refreshing && pending.size === 0 && error === null,
     loading,
     /** Falhou antes de carregar qualquer coisa: a tela mostra só o erro e "Tentar de novo". */
     failed,
@@ -200,7 +223,7 @@ export function useDay(choice: DayChoice) {
       flash.refresh();
     },
     hasHabits: (data?.habits.length ?? 0) > 0,
-    /** Hábitos e registros de ontem e hoje (para as emboscadas, que duram 2 dias). */
+    /** Hábitos e registros da semana atual, incluindo hoje e ontem quando necessário. */
     habits: data?.habits ?? [],
     logged: data?.logged ?? new Map<LocalDate, Set<string>>(),
     /** Férias que cobrem a data escolhida (as missões somem nesses dias), ou null. */

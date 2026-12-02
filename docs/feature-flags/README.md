@@ -100,6 +100,358 @@ update public.app_settings set value = 1 where key = 'feature_reminder_repeat';
 update public.app_settings set value = 0 where key = 'feature_reminder_repeat';
 ```
 
+### Batalha de foco: `feature_focus`
+
+Timer Pomodoro de 15, 25 ou 50 minutos, ligado a uma missão ou como jornada livre. A duração pode
+ser trocada antes de iniciar ou durante a sessão, com confirmação de reinício e descarte do
+progresso anterior. Enquanto roda, um cenário RPG com herói e grama animados avança por capítulos.
+Depois do foco, uma pausa curta de 5 minutos inicia o acampamento; a cada 4 jornadas, a pausa longa
+é de 15 minutos. Os descansos ficam neste aparelho, podem ser pulados e não geram registros ou XP.
+Ao concluir o foco, a missão Fazer usa `log_habit`; a missão Contar avança pelo contador existente.
+O servidor valida o tempo de sessão e evita duplicar registros ou XP. O app tenta agendar uma
+notificação local para o fim do timer; isso
+requer permissão de notificações. A tabela privada `focus_sessions` guarda as sessões. Desligada, a
+tela e a associação de ferramenta somem e `start_focus_session`/`finish_focus_session` recusam com
+`PR050`; abandonar uma sessão continua permitido para limpeza. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus';
+```
+
+### Widgets e Live Activity no iOS: `feature_ios_widgets`
+
+Widget da tela inicial com nível do herói e missões concluídas hoje, além da Live Activity do foco
+na Dynamic Island e na tela bloqueada. O widget é somente de leitura; tocar na Live Activity abre
+a jornada de foco no app. **Começa desligada.** Requer um build nativo com `expo-widgets`.
+Os tamanhos pequeno e médio usam o herói personalizado em pixel art e a paleta escura, roxa e dourada
+do app. O retrato é gerado no app e salvo no App Group para a extensão, sem rede ou animação no widget.
+O timer usa as mesmas cores, mantendo a largura compacta na Dynamic Island.
+No iPhone com `FREE_APPLE_TEAM=1`, a extensão não é incluída e esses recursos ficam
+indisponíveis mesmo com a flag ligada. Veja o [build local gratuito](../../README.md#iphone-com-personal-team-gratuito).
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_ios_widgets';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_ios_widgets';
+```
+
+### Widgets no Android: `feature_android_widgets`
+
+Dois widgets de tela inicial: compacto (alvo 2×2) e horizontal (alvo 4×2), com herói em pixel art,
+nível, missões concluídas e barra roxa. **Começa desligada.** Requer um novo build Android com
+`expo-widgets`; não funciona no Expo Go nem apenas com EAS Update sobre um build sem os providers.
+O app nativo e o Expo Go não compartilham sessão nem snapshots. Para a primeira sincronização,
+entre no Ascend! nativo e carregue Hoje; até isso acontecer, os widgets ficam vazios.
+Os tamanhos exatos dependem do launcher; o redimensionamento horizontal mantém o modelo escolhido.
+Os dois modelos ancoram marca e nível no cabeçalho, data e progresso no rodapé e adaptam o retrato
+à área central. O compacto centraliza o contador no rodapé; o horizontal reserva a lateral
+direita para o contador e o rótulo das missões.
+
+São snapshots locais, somente leitura, sem novos RPCs ou escrita de XP. A tela Hoje publica depois
+da confirmação ou reversão do registro de missão e atualiza ao voltar ao app. Consultar Ontem não
+substitui o snapshot de Hoje. O rótulo mostra a data consultada, não promete dados de “hoje” enquanto
+o app estiver fechado: o progresso diário não tem atualização periódica nem virada exata à meia-noite.
+Retratos são gerados no app, sem rede no widget. Logout, troca de conta e flag desligada limpam
+os snapshots quando o app observa a mudança, inclusive invalidando renderizações pendentes.
+Com a flag desligada, widgets existentes ficam vazios e sem ação ao toque; o launcher ainda pode listar
+os providers instalados pelo build. Com a flag ligada, tocar em qualquer parte abre Hoje pelo Expo Router
+(ou Foco quando a flag complementar de Pomodoro estiver ligada e houver um timer ativo),
+inclusive com o app fechado. O toque exige um novo APK com o patch nativo de `expo-widgets`;
+não pode ser adicionado aos APKs antigos apenas por OTA. Não há ação de concluir missão nem notificação
+de foco nesta etapa.
+
+O suporte a `widgetURL` e `focusTimeline` nas props Android e `widgetWidth` no environment é local:
+[`expo-widgets+58.0.30.patch`](../../patches/expo-widgets+58.0.30.patch), aplicado pelo
+`postinstall` com `patch-package`. Usa um `PendingIntent` direto para a Activity, sem depender
+de um listener JavaScript em execução. Ao atualizar `expo-widgets`, revise o patch; falhas de
+aplicação interrompem a instalação em vez de gerar um APK sem a ação.
+
+### Ativação dos widgets Android em builds EAS
+
+Em builds EAS (`preview`/`production`), `EXPO_PUBLIC_DEV_FEATURES` é ignorada. Aplique a
+[migração Android](../../supabase/migrations/20261130000200_android_widgets.sql) no Supabase usado
+pelo build antes de ligar a flag: sem o registro, o `update` abaixo não altera nenhuma linha
+e o widget continua vazio. Após ativar, encerre completamente o app, reabra e carregue Hoje
+para reler a flag e sincronizar.
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_android_widgets';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_android_widgets';
+```
+
+### Pomodoro nos widgets — `feature_widget_pomodoro`
+
+Default **off**, na migration `20261130000300_widget_pomodoro.sql`. Requer também
+`feature_focus` e a flag da plataforma (`feature_android_widgets` ou `feature_ios_widgets`).
+
+```sql
+update public.app_settings set value = 1 where key = 'feature_widget_pomodoro'; -- ligar
+update public.app_settings set value = 0 where key = 'feature_widget_pomodoro'; -- desligar
+```
+
+Os widgets pequeno/compacto e médio/horizontal mostram o mesmo herói e os mesmos biomas
+da Jornada, respeitando o rodízio e as flags de cenários. No descanso confirmado pelo app,
+mostram o acampamento. Missões e data continuam no rodapé; tocar abre `/focus` durante
+o timer e Hoje fora dele. O término restaura o widget normal, sem concluir sessões ou
+conceder XP: isso continua sendo responsabilidade dos RPCs existentes.
+O cenário e o herói são camadas separadas: só o fundo é recortado, nunca o personagem.
+Durante o Pomodoro, o compacto Android passa à composição lateral a partir de 280 dp de largura.
+
+No iOS, a timeline agenda os cenários e o texto nativo faz a contagem regressiva.
+No Android, o horário de término (`Até HH:mm`) evita um contador congelado quando o app
+é suspenso; o patch agenda as trocas de cenário pelo WorkManager sem depender do Metro
+ou de JavaScript em segundo plano. São snapshots estáticos, não animações. O sistema
+pode atrasar atualizações (especialmente em economia de bateria); não há garantia de
+troca no segundo exato. Não são solicitados alarmes exatos nem serviço em primeiro plano.
+
+Desligar a flag restaura o widget normal; logout, troca de conta ou desligar a flag da
+plataforma esvaziam o widget e invalidam trabalho pendente. **Exige um novo APK Android**;
+OTA não adiciona o agendamento nativo. A flag não cria tabela de dados pessoais nem RPC
+de escrita próprio. Aplique a migration antes dos comandos; reinicie o app para reler flags.
+
+### Refresh do cenário no widget Android — `feature_widget_focus_refresh`
+
+Default **off**, na migration `20261201000100_widget_focus_refresh.sql`. Requer também
+`feature_android_widgets`, `feature_widget_pomodoro` e `feature_focus`.
+
+```sql
+update public.app_settings set value = 1 where key = 'feature_widget_focus_refresh'; -- ligar
+update public.app_settings set value = 0 where key = 'feature_widget_focus_refresh'; -- desligar
+```
+
+Exibe um pequeno botão **↻ Atualizar** nos dois tamanhos Android somente durante o foco,
+nunca no descanso ou no widget normal. O botão usa a interação nativa de `expo-widgets`
+para solicitar uma nova renderização local, sem abrir a Activity do app. A timeline já
+persistida determina o cenário pelo horário atual; não sorteia nem adianta etapas.
+Se a etapa ainda for a mesma, a imagem também será. Ao terminar o tempo, restaura o widget
+normal. Não consulta o servidor, não altera a sessão e não concede XP.
+
+Não adiciona código nativo: pode ser entregue por OTA compatível ao APK que já contém o
+patch da timeline do Pomodoro. APKs anteriores ainda precisam daquela atualização nativa.
+Aplique a migration antes de ligar a flag; reabra o app para atualizar os flags e o snapshot.
+Não há tabela pessoal ou RPC de escrita novo. Desligar a flag remove o botão no próximo
+snapshot; o restante do widget e o toque para abrir o Pomodoro continuam iguais.
+
+### Competição de foco: `feature_focus_competition`
+
+Ranking de minutos de foco do dia e da semana entre amigos, aberto pela Batalha de foco (exige
+também `feature_focus`). É opt-in: só aparecem você e os amigos que entraram (`join_focus_ranking`).
+Conta só sessões concluídas, com teto de 12 h por dia; não dá XP nem Cristais. Desligada, o botão
+e a tela somem e `join_focus_ranking`/`focus_leaderboard` recusam com `PR050`; sair do ranking
+continua permitido. Com `feature_push` ligada, quem é ultrapassado no ranking do dia recebe um aviso. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_competition';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_competition';
+```
+
+### Foco estrito: `feature_focus_strict`
+
+Opção "Foco estrito" ao iniciar uma sessão na Batalha de foco (exige `feature_focus`). Durante a
+sessão o app não deixa navegar para outras telas (voltar fica desativado) até concluir ou desistir.
+A tela fica acesa até o tempo acabar. Ficar mais de 10 s em segundo plano (inclusive com a tela
+bloqueada) ou fechar o app encerra a sessão como abandonada ao voltar; sair depois do fim do tempo
+não a perde. Sem internet, a perda fica salva no aparelho, impede a conclusão e é reenviada até o
+servidor confirmar.
+Quem aplica o bloqueio é o app; o servidor só guarda `focus_sessions.strict`
+(`start_strict_focus_session`). Com a flag ligada, o ranking de `feature_focus_competition` conta só
+sessões estritas. Desligada, a opção some e `start_strict_focus_session` recusa com `PR050`.
+**Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_strict';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_strict';
+```
+
+### Prêmio do ranking de foco: `feature_focus_rewards`
+
+Complementa `feature_focus_competition`. Quem fica em 1º lugar da semana passada entre os amigos do
+ranking (mínimo 60 min e ao menos um amigo com foco) resgata 50 Cristais, pelo prazo de até 7 dias
+depois do fim da semana; o resgate é idempotente (`claim_focus_weekly_reward`, só `coin_transactions`,
+sem XP). Desligada, o cartão some e `focus_weekly_reward_status` /
+`claim_focus_weekly_reward` recusam com `PR050`. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_rewards';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_rewards';
+```
+
+### Duelo de foco 1×1: `feature_focus_duel`
+
+Dentro do ranking de foco (exige `feature_focus` e `feature_focus_competition`). Um amigo que está
+no ranking desafia outro: vence quem somar mais minutos de foco concluídos na semana de quem
+desafiou (segunda a domingo). Convite, aceite, recusa e cancelamento; um duelo por dupla por semana
+e até 3 por pessoa. Sem prêmio. Só os minutos aparecem para o outro. Sair do ranking ou desfazer a
+amizade encerra os duelos e esconde os minutos. Com `feature_push` ligada, o
+convite e o aceite geram aviso. Desligada, a seção some e `my_focus_duels`, `create_focus_duel`,
+`respond_focus_duel` e `cancel_focus_duel` recusam com `PR050`. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_duel';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_duel';
+```
+
+### Montanhas do Vento: `feature_focus_mountains`
+
+Adiciona um bioma alpino opcional ao segundo capítulo da Jornada de Foco, com cumes nevados,
+pinheiros, abrigo de pedra, capim e estrada antiga. Com a flag desligada, o capítulo usa a floresta
+existente. A Batalha de foco também precisa estar ligada. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_mountains';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_mountains';
+```
+
+### Pântano Luminoso: `feature_focus_swamp`
+
+Substitui a Ponte no terceiro capítulo da Jornada de Foco por um pântano com neblina, água,
+passarela, cogumelos e vaga-lumes. Com a flag desligada, o capítulo usa a Ponte existente.
+**Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_swamp';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_swamp';
+```
+
+### Cavernas de Cristal: `feature_focus_crystal_caves`
+
+Substitui as Ruínas no quarto capítulo da Jornada de Foco por uma caverna mineral com cristais,
+abertura luminosa, ponte de pedra e partículas lentas. Com a flag desligada, usa as Ruínas.
+**Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_crystal_caves';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_crystal_caves';
+```
+
+### Campos de Lava: `feature_focus_lava_fields`
+
+Substitui a Alvorada no capítulo final da Jornada de Foco por um campo vulcânico com crateras,
+fumaça, lava, basalto e brasas. Com a flag desligada, usa a Alvorada. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_lava_fields';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_lava_fields';
+```
+
+### Reino das Nuvens: `feature_focus_cloud_realm`
+
+Substitui o Deserto no primeiro capítulo da Jornada de Foco por ilhas flutuantes, templo solar,
+mar de nuvens, ponte suspensa e portal luminoso. Com a flag desligada, usa o Deserto. **Começa
+desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_cloud_realm';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_cloud_realm';
+```
+
+### Floresta Bioluminescente: `feature_focus_bioluminescent_forest`
+
+Substitui o segundo capítulo da Jornada de Foco por uma floresta noturna com riacho luminoso,
+fungos, musgo e vaga-lumes. Se a flag das Montanhas também estiver ligada, esta floresta tem
+prioridade no capítulo. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_bioluminescent_forest';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_bioluminescent_forest';
+```
+
+### Praia ao Luar: `feature_focus_moonlit_beach`
+
+Adiciona ao terceiro capítulo uma praia noturna com farol, palmeiras, ondas e trilha central.
+Se o Pântano também estiver ligado, ele mantém prioridade nesse capítulo. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_moonlit_beach';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_moonlit_beach';
+```
+
+### Tundra de Neve: `feature_focus_snow_tundra`
+
+Adiciona ao segundo capítulo uma tundra noturna com lua, estrelas, montanhas nevadas, pinheiros,
+cabana e rio congelado. Tem prioridade sobre as alternativas do segundo capítulo quando ligada.
+**Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_snow_tundra';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_snow_tundra';
+```
+
+### Mundo vivo da Jornada: `feature_focus_living_world`
+
+A troca de capítulo na Jornada de Foco deixa de ser um corte seco: o cenário novo surge por um
+dissolve em pixels com leve parallax (fade curto com "reduzir movimento"). Cada cenário ganha
+atmosfera discreta (vaga-lumes, folhas, neve, brasas, esporos, brilhos na água), fora da área do
+relógio e do herói; com "reduzir movimento", metade das partículas e bem mais lentas. Floresta,
+ponte e deserto têm fauna rara (pássaros, coelho, peixe, lagarto, gavião): um evento por vez, a
+cada ~50–140 s, nenhum com "reduzir movimento". Durante o foco (nunca na pausa), cerca de uma
+janela em quatro vira um encontro: um slime vem até o herói, que avança e o derrota com um golpe.
+Não grava nada no banco.
+**Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_living_world';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_living_world';
+```
+
+### Rodízio diário de cenários: `feature_focus_rotation`
+
+Antes de iniciar uma sessão, a Jornada começa sempre na fogueira. A aventura sorteia cinco cenários
+por usuário e por dia local, sem repetição enquanto houver opções, mantendo a mesma ordem durante
+o dia. Cenários opcionais só entram no sorteio quando suas próprias flags estão ligadas. **Começa
+desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_rotation';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_rotation';
+```
+
+### Cenário em tela cheia: `feature_focus_expand`
+
+Botão de expandir o cenário da Jornada de Foco em tela cheia. Desligada, o botão some e o cenário
+fica só no cartão. Não há RPC envolvida. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_expand';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_expand';
+```
+
 ### Push de verdade: `feature_push`
 
 Avisos com o app fechado (plano completo em `docs/push/README.md`): Fogueira (convites, missões em
@@ -306,6 +658,61 @@ idioma em que foram escritos.
 update public.app_settings set value = 1 where key = 'feature_english';
 -- desligar
 update public.app_settings set value = 0 where key = 'feature_english';
+```
+
+### Arte nova dos monstros: `feature_new_boss_art`
+
+Mostra a arte nova dos 12 chefes e dos 5 minichefes. O app leva as duas versões: desligada, volta a
+arte antiga na próxima leitura do perfil. Só muda o desenho, sem escrita no banco. Publique o
+anúncio das Novidades logo antes de ligar. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_new_boss_art';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_new_boss_art';
+```
+
+### Arte nova do herói: `feature_new_hero_art`
+
+Mostra a arte nova do herói em todo o app e no retrato do widget, que muda quando a tela Hoje
+sincroniza. As escolhas de cada pessoa continuam iguais. Desligada, a arte antiga volta na próxima
+leitura do perfil. Publique o anúncio das Novidades logo antes de ligar. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_new_hero_art';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_new_hero_art';
+```
+
+### Visual oficial da classe: `feature_official_look`
+
+Botão "Usar visual da classe" e opção "Cor da classe" no vestiário. Desligada, ninguém pode mudar
+para a cor da classe (`PR050`), mas quem já a usa continua com ela e pode editar o resto do herói.
+Versões antigas do app mostram essa cor como carmesim: **ligue só quando todos os testers estiverem
+na versão nova**. Publique o anúncio das Novidades logo antes de ligar. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_official_look';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_official_look';
+```
+
+### Missão em várias áreas: `feature_multi_area`
+
+Seletor "Também conta em" no formulário da missão: até 2 áreas extras além da do objetivo (3 no
+total). A missão conta cheia em todas: XP dos atributos, missões e Cristais do caminho, fraquezas
+dos chefes, emboscadas, missões em dupla e o título Equilíbrio Perfeito. Desligada, o seletor some,
+acrescentar área extra é recusado (`PR050`) e as extras já salvas deixam de contar (voltam ao religar).
+**Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_multi_area';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_multi_area';
 ```
 
 ### Loja: `feature_shop`

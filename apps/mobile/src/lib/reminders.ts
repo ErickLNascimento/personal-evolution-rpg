@@ -56,9 +56,20 @@ export async function ensureReminderPermission(): Promise<boolean> {
   return asked.granted;
 }
 
-/** Apaga os lembretes deste aparelho (ex.: ao sair da conta). */
-export async function clearReminders(): Promise<void> {
-  await Notifications.cancelAllScheduledNotificationsAsync();
+/** Apaga os lembretes deste aparelho; a sincronização preserva uma batalha de foco ativa. */
+export async function clearReminders(options: { preserveFocus?: boolean } = {}): Promise<void> {
+  if (!options.preserveFocus) {
+    await Notifications.cancelAllScheduledNotificationsAsync();
+    return;
+  }
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  await Promise.all(
+    scheduled
+      .filter((notification) => notification.content.data?.kind !== 'focus')
+      .map((notification) =>
+        Notifications.cancelScheduledNotificationAsync(notification.identifier),
+      ),
+  );
 }
 
 /**
@@ -80,7 +91,7 @@ async function runSync(): Promise<SyncResult> {
   const habits = await listHabits();
   if (habits.error !== null) return null;
 
-  await clearReminders();
+  await clearReminders({ preserveFocus: true });
   const permission = await Notifications.getPermissionsAsync();
   if (!permission.granted) return { scheduled: 0, truncated: false };
 

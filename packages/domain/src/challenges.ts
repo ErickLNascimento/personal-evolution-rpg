@@ -13,7 +13,7 @@
 import { addDays, compareLocalDates, startOfWeek, type LocalDate } from './dates';
 import { isHabitScheduledOn, LOGGABLE_DAYS_BACK, type Habit } from './schedule';
 import { BOSS_EN } from './contentEn';
-import type { ObjectiveCategory } from './habits';
+import { missionAreas, type ObjectiveCategory } from './habits';
 import { DEFAULT_LOCALE, type Locale } from './i18n';
 
 export const JOURNEY_LENGTHS = [21, 66] as const;
@@ -197,9 +197,13 @@ export const BOSS_WEAKNESS: Record<string, ObjectiveCategory> = {
   medusa: 'finance',
 };
 
-/** Golpes que uma missão conta contra o chefe: 2 na área fraca, 1 nas outras. */
-export function missionDamage(category: ObjectiveCategory | null | undefined, weakness: ObjectiveCategory | null): number {
-  return weakness !== null && category === weakness ? 2 : 1;
+/** Golpes que uma missão conta contra o chefe: 2 se alguma área dela for a fraca, 1 nas outras. */
+export function missionDamage(
+  category: ObjectiveCategory | null | undefined,
+  weakness: ObjectiveCategory | null,
+  extraAreas: readonly ObjectiveCategory[] | null | undefined = [],
+): number {
+  return weakness !== null && missionAreas(category, extraAreas).includes(weakness) ? 2 : 1;
 }
 
 /** Nome e provocação do chefe no idioma. */
@@ -254,7 +258,7 @@ export function weeklyBoss(
     for (const h of habits) {
       if (!isHabitScheduledOn(h, d)) continue;
       scheduled += 1;
-      if (done?.has(h.id)) damage += missionDamage(h.category, weakness);
+      if (done?.has(h.id)) damage += missionDamage(h.category, weakness, h.extraAreas);
     }
   }
   const maxHp = Math.ceil((scheduled * hpPct) / 100);

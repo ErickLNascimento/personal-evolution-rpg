@@ -37,6 +37,8 @@ export function MissionCard({
   flash,
   count,
   onCount,
+  onFocus,
+  focusRunning = false,
   bossWeak = false,
 }: {
   mission: Mission;
@@ -52,6 +54,10 @@ export function MissionCard({
   count?: number;
   /** Soma ao contador (+1 / −1). */
   onCount?: (delta: number) => void;
+  /** Abre a batalha de foco vinculada a esta missão. */
+  onFocus?: () => void;
+  /** Há uma batalha de foco desta missão em andamento. */
+  focusRunning?: boolean;
   /** A missão é da área fraca do chefe da semana: tira 2 de vida dele. */
   bossWeak?: boolean;
 }) {
@@ -109,8 +115,9 @@ export function MissionCard({
   }));
 
   return (
-    <Animated.View style={cardStyle}>
-      <Pressable
+    <View style={styles.wrapper}>
+      <Animated.View style={cardStyle}>
+        <Pressable
         onPress={counter ? () => onCount(1) : onToggle}
         disabled={busy}
         accessibilityRole={counter ? 'adjustable' : 'checkbox'}
@@ -210,8 +217,20 @@ export function MissionCard({
             </View>
           ) : null}
         </View>
-      </Pressable>
-    </Animated.View>
+        </Pressable>
+      </Animated.View>
+      {onFocus ? (
+        <Pressable
+          onPress={onFocus}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.focusButton, pressed && styles.pressed]}
+        >
+          <Ionicons name="timer-outline" size={17} color={colors.primary} />
+          <Text style={styles.focusText}>{focusRunning ? t('mission.focusContinue') : t('mission.focusStart')}</Text>
+          <Ionicons name="chevron-forward" size={17} color={colors.textSecondary} />
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
@@ -245,6 +264,19 @@ function StepButton({
 }
 
 const styles = StyleSheet.create({
+  wrapper: { gap: spacing.xs },
+  focusButton: {
+    minHeight: MIN_TOUCH,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  focusText: { ...typography.caption, color: colors.primary, fontWeight: '700', flex: 1 },
   weak: {
     flexDirection: 'row',
     alignItems: 'center',
