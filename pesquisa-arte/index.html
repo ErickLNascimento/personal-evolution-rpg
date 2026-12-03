@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pesquisa com Testers — Heróis & Cenários | Personal Evolution RPG</title>
+  <style>
+    :root {
+      --bg: #101116;
+      --surface: #1A1D25;
+      --surface-raised: #232733;
+      --border: #2C3140;
+      --primary: #8B5CF6;
+      --primary-soft: rgba(139, 92, 246, 0.16);
+      --accent: #16C79A;
+      --accent-soft: rgba(22, 199, 154, 0.15);
+      --xp: #F5B942;
+      --xp-soft: rgba(245, 185, 66, 0.16);
+      --danger: #F2617A;
+      --text: #F4F4F5;
+      --muted: #A1A1AA;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: radial-gradient(circle at 50% 0%, #1d1830 0%, var(--bg) 42%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      line-height: 1.55;
+      padding-bottom: 80px;
+    }
+
+    .pixel {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Barra fixa de progresso */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(16, 17, 22, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+    }
+    .topbar-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--xp);
+    }
+    .nav-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .nav-pill {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: all 0.15s ease;
+    }
+    .nav-pill:hover {
+      color: var(--text);
+      border-color: var(--primary);
+    }
+    .progress-wrap {
+      width: 100%;
+      height: 5px;
+      background: var(--surface-raised);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary), var(--accent), var(--xp));
+      transition: width 0.25s ease;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 24px auto 0;
+      padding: 0 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    /* Cabeçalho */
+    .hero-banner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
+    }
+    .hero-banner img {
+      width: 100%;
+      max-height: 360px;
+      object-fit: cover;
+      object-position: center 25%;
+      display: block;
+      border-bottom: 1px solid var(--border);
+      cursor: zoom-in;
+    }
+    .hero-copy {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .eyebrow {
+      color: var(--xp);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    h1 {
+      font-size: clamp(22px, 4vw, 30px);
+      line-height: 1.2;
+    }
+    .lead {
+      color: var(--muted);
+      font-size: 15px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .badge.gold { background: var(--xp-soft); border-color: rgba(245, 185, 66, 0.4); color: var(--xp); }
+
+    /* Seções */
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+    .section-header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+    }
+    .section-step {
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+    h2 {
+      font-size: 21px;
+      margin-top: 4px;
+    }
+    .section-desc {
+      color: var(--muted);
+      font-size: 14px;
+      margin-top: 4px;
+    }
+
+    /* Perguntas */
+    .question {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .q-title {
+      font-size: 16px;
+      font-weight: 600;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .q-req {
+      color: var(--xp);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .q-hint {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: -6px;
+    }
+
+    /* Vitrines de imagem */
+    .showcase-pair {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+    .media-box {
+      background: #13151d;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .media-box img {
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      display: block;
+      cursor: zoom-in;
+    }
+    .media-caption {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* Escala 1..5 */
+    .scale-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .scale-btn {
+      position: relative;
+      cursor: pointer;
+    }
+    .scale-btn input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .scale-face {
+      min-height: 56px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface-raised);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 8px 4px;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+    .scale-num { font-size: 18px; font-weight: 700; }
+    .scale-sub { font-size: 11px; color: var(--muted); }
+    .scale-btn input:checked + .scale-face {
+      background: var(--xp-soft);
+      border-color: var(--xp);
+      box-shadow: 0 0 0 1px var(--xp);
+    }
+    .scale-btn input:checked + .scale-face .scale-num,
+    .scale-btn input:checked + .scale-face .scale-sub {
+      color: var(--xp);
+    }
+
+    /* Grade de cartões selecionáveis com GIF (Heróis e Cenários) */
+    .gif-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 14px;
+    }
+    .gif-card {
+      position: relative;
+      background: var(--surface-raised);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+      display: flex;
+      flex-direction: column;
+    }
+    .gif-card:hover {
+      transform: translateY(-2px);
+      border-color: #454d66;
+    }
+    .gif-card input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .gif-card.selected {
+      border-color: var(--accent);
+      background: rgba(22, 199, 154, 0.08);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .gif-card img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-bottom: 1px solid var(--border);
+    }
+    .gif-card-body {
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .gif-card-title {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .gif-card-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .check-pill {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: transparent;
+      flex-shrink: 0;
+    }
+    .gif-card.selected .check-pill {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #071b14;
+    }
+    .zoom-chip {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(16, 17, 22, 0.82);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 11px;
+      padding: 3px 7px;
+      border-radius: 6px;
+      cursor: zoom-in;
+      z-index: 3;
+    }
+    .zoom-chip:hover { border-color: var(--xp); color: var(--xp); }
+
+    /* Avaliação rápida Antes x Depois das grandes reformas */
+    .reform-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .reform-item {
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: grid;
+      grid-template-columns: minmax(240px, 340px) 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+    @media (max-width: 680px) {
+      .reform-item { grid-template-columns: 1fr; }
+    }
+    .reform-item img {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      cursor: zoom-in;
+    }
+    .verdict-group {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .verdict-opt { position: relative; cursor: pointer; }
+    .verdict-opt input { position: absolute; opacity: 0; pointer-events: none; }
+    .verdict-face {
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 13px;
+      font-weight: 500;
+      text-align: center;
+      transition: all 0.14s ease;
+    }
+    .verdict-opt input:checked + .verdict-face {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: #d8c8ff;
+      font-weight: 600;
+    }
+
+    /* Opções de rádio / texto */
+    .radio-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .radio-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: border-color 0.14s ease;
+    }
+    .radio-row:hover { border-color: #464e68; }
+    .radio-row input { margin-top: 3px; accent-color: var(--primary); }
+    .radio-title { font-size: 14px; font-weight: 600; }
+    .radio-sub { font-size: 12px; color: var(--muted); }
+
+    input[type="text"], textarea {
+      width: 100%;
+      background: #13151d;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+    }
+    input[type="text"]:focus, textarea:focus {
+      border-color: var(--primary);
+    }
+
+    .counter-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      color: var(--accent);
+    }
+
+    .submit-bar {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      text-align: center;
+      padding: 24px;
+      background: linear-gradient(180deg, var(--surface) 0%, #161424 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), #6d3df0);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 14px 32px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(139, 92, 246, 0.35);
+      transition: transform 0.14s ease;
+    }
+    .btn-primary:hover { transform: translateY(-1px); }
+
+    /* Resultado demonstrativo */
+    #resultModal, #lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 9, 14, 0.86);
+      backdrop-filter: blur(6px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    #resultModal.open, #lightbox.open { display: flex; }
+    .modal-card {
+      max-width: 640px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--xp);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    pre {
+      background: #0d0f14;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 12px;
+      color: #b9f6df;
+      overflow-x: auto;
+    }
+    #lightbox img {
+      max-width: 95vw;
+      max-height: 88vh;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #2b1d2e;
+      border: 1px solid var(--xp);
+      color: var(--xp);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 90;
+      display: none;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">⚔️ Personal Evolution RPG · Feedback dos Testers</div>
+      <nav class="nav-pills">
+        <a class="nav-pill" href="#sec-herois">1. Heróis</a>
+        <a class="nav-pill" href="#sec-cenarios">2. Cenários & Guilda</a>
+        <a class="nav-pill" href="#sec-mundo-vivo">3. Mundo Vivo</a>
+        <a class="nav-pill" href="#sec-novos">4. Novos Cenários</a>
+      </nav>
+      <div class="progress-wrap"><div class="progress-fill" id="progressBar"></div></div>
+    </div>
+  </header>
+
+  <form class="container" id="testerForm">
+    <!-- CAPA -->
+    <section class="hero-banner">
+      <img class="pixel zoomable" src="00_todos_os_16_cenarios.png" alt="Visão geral dos 16 cenários da Jornada de Foco" />
+      <div class="hero-copy">
+        <span class="eyebrow">Pesquisa Oficial de Arte · Modo Foco & Heróis</span>
+        <h1>Evolução Visual do RPG: Antes × Depois</h1>
+        <p class="lead">
+          Redesenhamos os <strong>Heróis das 9 classes</strong> e refinamos todos os <strong>Cenários da Jornada de Foco (Pomodoro)</strong> — incluindo o novo <strong>Salão da Guilda</strong>, animais raros e slimes elementais! Queremos ouvir sua opinião sincera em menos de 3 minutos.
+        </p>
+        <div class="meta-badges">
+          <span class="badge gold">⏱️ ~3 min</span>
+          <span class="badge">🔍 Clique na lupa de qualquer GIF para ampliar</span>
+          <span class="badge">🛡️ Pesquisa Oficial de Testers</span>
+        </div>
+        <div style="margin-top: 10px;">
+          <input type="text" name="tester_name" placeholder="Seu apelido / nome de tester no jogo (opcional)" />
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 1: HERÓIS ANTES x DEPOIS -->
+    <section class="section-card" id="sec-herois">
+      <div class="section-header">
+        <div class="section-step">Capítulo 1 de 4</div>
+        <h2>Antes × Depois: Heróis (v1 × v2)</h2>
+        <p class="section-desc">Compare a arte clássica à esquerda (<strong>ANTES · v1</strong>) com os novos sprites feitos quadro a quadro à direita (<strong>DEPOIS · v2</strong>).</p>
+      </div>
+
+      <div class="showcase-pair">
+        <div class="media-box">
+          <img class="pixel zoomable" src="herois_antes_depois/00_herois_9_classes_antes_depois.gif" alt="9 classes Antes x Depois" />
+          <div class="media-caption">As 9 classes lado a lado (Esquerda: Antes v1 · Direita: Depois v2)</div>
+        </div>
+        <div class="media-box">
+          <img class="pixel zoomable" src="herois_antes_depois/01_heroi_4_animacoes_antes_depois.gif" alt="4 estados de animação Antes x Depois" />
+          <div class="media-caption">Os 4 estados de animação: Repouso, Caminhada, Vitória e Level Up</div>
+        </div>
+      </div>
+
+      <div class="question">
+        <div class="q-title">
+          <span>1. De forma geral, como você avalia a evolução dos Heróis do Antes (v1) para o Depois (v2)?</span>
+          <span class="q-req">Obrigatória</span>
+        </div>
+        <div class="scale-row">
+          <label class="scale-btn"><input type="radio" name="hero_rating" value="1" required /><div class="scale-face"><span class="scale-num">1</span><span class="scale-sub">Preferia v1</span></div></label>
+          <label class="scale-btn"><input type="radio" name="hero_rating" value="2" /><div class="scale-face"><span class="scale-num">2</span><span class="scale-sub">Pouca melhora</span></div></label>
+          <label class="scale-btn"><input type="radio" name="hero_rating" value="3" /><div class="scale-face"><span class="scale-num">3</span><span class="scale-sub">Ficou legal</span></div></label>
+          <label class="scale-btn"><input type="radio" name="hero_rating" value="4" /><div class="scale-face"><span class="scale-num">4</span><span class="scale-sub">Muito melhor</span></div></label>
+          <label class="scale-btn"><input type="radio" name="hero_rating" value="5" /><div class="scale-face"><span class="scale-num">5</span><span class="scale-sub">Incrível!</span></div></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <div class="q-title">
+          <span>2. Quais classes ficaram mais bonitas na nova versão (Depois)?</span>
+          <span class="counter-pill" id="heroCountPill">0 selecionadas</span>
+        </div>
+        <p class="q-hint">Toque nos cartões para marcar quantas quiser (em cada GIF: repouso + caminhada Antes × Depois).</p>
+        <div class="gif-grid" id="heroGrid"></div>
+      </div>
+
+      <div class="question">
+        <div class="q-title"><span>3. Algum detalhe de classe, arma, roupa ou animação do herói que você ajustaria?</span></div>
+        <input type="text" name="hero_comment" placeholder="Ex.: gostei muito da capa do Guerreiro, mudaria o cajado..." />
+      </div>
+    </section>
+
+    <!-- SEÇÃO 2: CENÁRIOS ANTES x DEPOIS -->
+    <section class="section-card" id="sec-cenarios">
+      <div class="section-header">
+        <div class="section-step">Capítulo 2 de 4</div>
+        <h2>Antes × Depois: Salão da Guilda & Cenários da Jornada</h2>
+        <p class="section-desc">Refinamos céus, montanhas, estradas próprias por bioma, marcos de RPG, nuvens contínuas lentas e criamos o <strong>Salão da Guilda</strong>.</p>
+      </div>
+
+      <div class="showcase-pair">
+        <div class="media-box">
+          <img class="pixel zoomable" src="cenarios_antes_depois/antes_depois_01_salao_da_guilda.gif" alt="Novo Salão da Guilda" />
+          <div class="media-caption">Preparação + Pausa Longa (15m): agora começam e terminam no Salão da Guilda!</div>
+        </div>
+        <div class="media-box">
+          <img class="pixel zoomable" src="cenarios_antes_depois/antes_depois_02_acampamento.gif" alt="Acampamento nas pausas curtas" />
+          <div class="media-caption">Pausas Curtas (5m): descanso ao ar livre no Acampamento</div>
+        </div>
+      </div>
+
+      <div class="question">
+        <div class="q-title">
+          <span>4. O que achou dessa jornada no Pomodoro (sair da Guilda → acampar nas pausas curtas → voltar à Guilda na pausa longa de 15 min)?</span>
+          <span class="q-req">Obrigatória</span>
+        </div>
+        <div class="scale-row">
+          <label class="scale-btn"><input type="radio" name="guild_loop_rating" value="1" required /><div class="scale-face"><span class="scale-num">1</span><span class="scale-sub">Prefiro só 1</span></div></label>
+          <label class="scale-btn"><input type="radio" name="guild_loop_rating" value="2" /><div class="scale-face"><span class="scale-num">2</span><span class="scale-sub">Tanto faz</span></div></label>
+          <label class="scale-btn"><input type="radio" name="guild_loop_rating" value="3" /><div class="scale-face"><span class="scale-num">3</span><span class="scale-sub">Boa ideia</span></div></label>
+          <label class="scale-btn"><input type="radio" name="guild_loop_rating" value="4" /><div class="scale-face"><span class="scale-num">4</span><span class="scale-sub">Curti muito</span></div></label>
+          <label class="scale-btn"><input type="radio" name="guild_loop_rating" value="5" /><div class="scale-face"><span class="scale-num">5</span><span class="scale-sub">Puro RPG!</span></div></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <div class="q-title">
+          <span>5. Avalie o Antes × Depois dos 6 cenários que passaram pelas maiores reformas:</span>
+          <span class="q-req">Obrigatória</span>
+        </div>
+        <div class="reform-list" id="reformList"></div>
+      </div>
+
+      <div class="question">
+        <div class="q-title">
+          <span>6. Entre TODOS os 14 biomas da Jornada, escolha até 5 favoritos para focar:</span>
+          <span class="counter-pill" id="sceneCountPill">0 / 5 escolhidos</span>
+        </div>
+        <p class="q-hint">Compare o Antes × Depois em cada cartão e marque seus preferidos (máximo de 5).</p>
+        <div class="gif-grid" id="sceneGrid"></div>
+      </div>
+
+      <div class="question">
+        <div class="q-title"><span>7. O movimento lento e contínuo das nuvens e da água passa tranquilidade durante o foco?</span></div>
+        <div class="radio-stack">
+          <label class="radio-row"><input type="radio" name="calm_pace" value="ideal" checked /><div><div class="radio-title">Sim, o ritmo está sereno e na medida certa</div><div class="radio-sub">Dá vida ao mundo sem distrair do cronômetro.</div></div></label>
+          <label class="radio-row"><input type="radio" name="calm_pace" value="mais_lento" /><div><div class="radio-title">Deixaria ainda mais calmo / menos movimento</div></div></label>
+          <label class="radio-row"><input type="radio" name="calm_pace" value="mais_vivo" /><div><div class="radio-title">Gostaria de um pouco mais de movimento na tela</div></div></label>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 3: MUNDO VIVO -->
+    <section class="section-card" id="sec-mundo-vivo">
+      <div class="section-header">
+        <div class="section-step">Capítulo 3 de 4</div>
+        <h2>Mundo Vivo: Fauna Rara & Slimes por Bioma</h2>
+        <p class="section-desc">Cada cenário agora recebe visitantes raros próprios e Slimes nas cores elementais do terreno.</p>
+      </div>
+
+      <div class="showcase-pair">
+        <div class="media-box">
+          <img class="pixel zoomable" src="mundo_vivo/fauna_snowTundra_fox.gif" alt="Raposa do Ártico na Tundra" />
+          <div class="media-caption">Exemplo de fauna rara: Raposa-do-ártico visitando a Tundra de Neve</div>
+        </div>
+        <div class="media-box">
+          <img class="pixel zoomable" src="mundo_vivo/fauna_moonlitBeach_crab.gif" alt="Caranguejo na Praia ao Luar" />
+          <div class="media-caption">Caranguejo na Praia ao Luar (também há coruja, sapo, morcegos, borboletas...)</div>
+        </div>
+      </div>
+      <div class="media-box">
+        <img class="pixel zoomable" src="mundo_vivo/04_biome_variants.png" alt="7 variantes elementais de Slime" />
+        <div class="media-caption">7 paletas elementais de Slime conforme o bioma (Água, Mata, Gelo, Magma, Pântano, Dunas e Cristal)</div>
+      </div>
+
+      <div class="question">
+        <div class="q-title"><span>8. O que você acha dessas pequenas aparições de animais e encontros rápidos com Slimes durante o foco?</span></div>
+        <div class="radio-stack">
+          <label class="radio-row"><input type="radio" name="living_world" value="adoro_ambos" checked /><div><div class="radio-title">Adoro ambos! Faz o mundo parecer vivo sem atrapalhar</div></div></label>
+          <label class="radio-row"><input type="radio" name="living_world" value="so_animais" /><div><div class="radio-title">Prefiro só os animais tranquilos (sem as mini-batalhas de Slime)</div></div></label>
+          <label class="radio-row"><input type="radio" name="living_world" value="so_paisagem" /><div><div class="radio-title">Prefiro só a paisagem com vento, água e partículas</div></div></label>
+          <label class="radio-row"><input type="radio" name="living_world" value="quero_mais" /><div><div class="radio-title">Quero ainda mais criaturas e eventos surpresa!</div></div></label>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 4: PRÓXIMOS CENÁRIOS -->
+    <section class="section-card" id="sec-novos">
+      <div class="section-header">
+        <div class="section-step">Capítulo 4 de 4</div>
+        <h2>Vote nos Próximos Cenários!</h2>
+        <p class="section-desc">Ajude a escolher quais lugares inéditos entrarão nas próximas atualizações da Jornada de Foco.</p>
+      </div>
+
+      <div class="question">
+        <div class="q-title">
+          <span>9. Se pudéssemos criar 2 novos cenários agora, quais você escolheria?</span>
+          <span class="counter-pill" id="newScenePill">0 / 2 votos</span>
+        </div>
+        <div class="radio-stack" id="newScenesStack">
+          <label class="radio-row"><input type="checkbox" name="next_scenes" value="biblioteca_arcana" /><div><div class="radio-title">📚 Biblioteca Arcana</div><div class="radio-sub">Estantes gigantes de grimórios, velas flutuantes, vitrais altos e poeira mágica — clima perfeito de estudo!</div></div></label>
+          <label class="radio-row"><input type="checkbox" name="next_scenes" value="bosque_cerejeiras" /><div><div class="radio-title">🌸 Bosque de Cerejeiras / Outono Oriental</div><div class="radio-sub">Pétalas caindo lentamente sobre pontes de madeira vermelha, riacho calmo e lanternas de pedra.</div></div></label>
+          <label class="radio-row"><input type="checkbox" name="next_scenes" value="ruinas_submersas" /><div><div class="radio-title">🫧 Ruínas Submersas (Atlântida)</div><div class="radio-sub">Passarela em cúpula de vidro ancestral no fundo do mar, com corais bioluminescentes e cardumes lentos.</div></div></label>
+          <label class="radio-row"><input type="checkbox" name="next_scenes" value="observatorio_astral" /><div><div class="radio-title">🔭 Observatório Astral</div><div class="radio-sub">Ponte estelar cercada por grandes astrolábios dourados girando devagar sob constelações e nebulosas.</div></div></label>
+          <label class="radio-row"><input type="checkbox" name="next_scenes" value="forja_ana" /><div><div class="radio-title">⚒️ Forja Anã Subterrânea</div><div class="radio-sub">Salão esculpido na montanha com canais de brasa quente, engrenagens lentas e lanternas de bronze.</div></div></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <div class="q-title"><span>10. Sugestão livre: tem outro cenário dos sonhos ou algo que gostaria de comentar sobre a arte?</span></div>
+        <textarea name="open_feedback" rows="3" placeholder="Conte sua ideia ou qualquer detalhe que chamou sua atenção..."></textarea>
+      </div>
+    </section>
+
+    <div class="submit-bar">
+      <button type="submit" class="btn-primary">✨ Enviar Avaliação de Tester</button>
+      <span style="font-size: 12px; color: var(--muted);">Suas respostas são salvas diretamente para a equipe do Personal Evolution RPG.</span>
+    </div>
+  </form>
+
+  <!-- Lightbox para dar zoom em qualquer GIF -->
+  <div id="lightbox" onclick="this.classList.remove('open')">
+    <img id="lightboxImg" class="pixel" src="" alt="Ampliado" />
+  </div>
+
+  <!-- Modal de confirmação -->
+  <div id="resultModal">
+    <div class="modal-card" style="text-align: center; align-items: center;">
+      <span class="eyebrow">🎉 +XP de Guardião Beta!</span>
+      <h2>Avaliação enviada com sucesso!</h2>
+      <p style="font-size: 15px; color: var(--muted);">
+        Muito obrigado! Seus votos nos <strong>Heróis</strong> e nos <strong>Cenários da Jornada de Foco</strong> já foram registrados e vão guiar as próximas atualizações do jogo. Pode voltar ao app!
+      </p>
+      <button type="button" class="btn-primary" onclick="document.getElementById('resultModal').classList.remove('open')">Concluir e fechar</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const HEROES = [
+      ["guerreiro", "Guerreiro", "Armadura de aço, escudo e espada", "herois_antes_depois/heroi_01_guerreiro.gif"],
+      ["maga", "Maga", "Manto arcano e cajado", "herois_antes_depois/heroi_02_maga.gif"],
+      ["arqueiro", "Arqueiro", "Capuz florestal e arco", "herois_antes_depois/heroi_03_arqueiro.gif"],
+      ["monja", "Monja", "Túnica marcial e faixa", "herois_antes_depois/heroi_04_monja.gif"],
+      ["paladino", "Paladino", "Armadura sagrada azul-dourada", "herois_antes_depois/heroi_05_paladino.gif"],
+      ["ladina", "Ladina", "Traje furtivo e adagas", "herois_antes_depois/heroi_06_ladina.gif"],
+      ["bardo", "Bardo", "Túnica púrpura e alaúde", "herois_antes_depois/heroi_07_bardo.gif"],
+      ["druida", "Druida", "Manto natural da floresta", "herois_antes_depois/heroi_08_druida.gif"],
+      ["necromante", "Necromante", "Manto sombrio e chama verde", "herois_antes_depois/heroi_09_necromante.gif"],
+    ];
+
+    const REFORMS = [
+      ["ponte", "A Ponte", "Nova ponte em perspectiva central sobre o rio + lanterna acesa e reflexo na água", "cenarios_antes_depois/antes_depois_06_ponte.gif"],
+      ["ruinas", "Ruínas Antigas", "Novo santuário ao luar com colunas caneladas, espada no altar e espelho d'água", "cenarios_antes_depois/antes_depois_07_ruinas.gif"],
+      ["lava", "Campos de Lava", "Calçada de basalto harmonizada ao vale vulcânico, cascatas de magma e fumaça", "cenarios_antes_depois/antes_depois_15_campos_de_lava.gif"],
+      ["praia", "Praia ao Luar", "Horizonte limpo, facho suave do farol, trilha na areia e espuma na enseada", "cenarios_antes_depois/antes_depois_12_praia_ao_luar.gif"],
+      ["pantano", "Pântano Luminoso", "Copas em clusters, raízes arqueadas na água, cipós e passarela com estacas", "cenarios_antes_depois/antes_depois_10_pantano.gif"],
+      ["montanhas", "Montanhas do Vento", "Picos alpinos esculpidos, trilha sinuosa em S e marco rúnico iluminado", "cenarios_antes_depois/antes_depois_09_montanhas.gif"],
+    ];
+
+    const SCENES = [
+      ["prado", "Prado", "Colinas pastorais, borboletas e placa de madeira", "cenarios_antes_depois/antes_depois_03_prado.gif"],
+      ["alvorada", "Alvorada", "Lajes antigas banhadas pelo sol nascente", "cenarios_antes_depois/antes_depois_04_alvorada.gif"],
+      ["floresta", "Floresta", "Trilha entre raízes, folhas de outono e vaga-lumes", "cenarios_antes_depois/antes_depois_05_floresta.gif"],
+      ["ponte", "A Ponte", "Travessia sobre o rio ao luar com lanterna", "cenarios_antes_depois/antes_depois_06_ponte.gif"],
+      ["ruinas", "Ruínas Antigas", "Santuário musgoso com espada ancestral", "cenarios_antes_depois/antes_depois_07_ruinas.gif"],
+      ["deserto", "Deserto", "Blocos de arenito cobertos por dunas e pirâmides", "cenarios_antes_depois/antes_depois_08_deserto.gif"],
+      ["montanhas", "Montanhas do Vento", "Cordilheira nevada e marco rúnico", "cenarios_antes_depois/antes_depois_09_montanhas.gif"],
+      ["pantano", "Pântano Luminoso", "Passarela sobre águas escuras e vaga-lumes", "cenarios_antes_depois/antes_depois_10_pantano.gif"],
+      ["bio", "Floresta Bioluminescente", "Cogumelos gigantes azuis, cipós e esporos", "cenarios_antes_depois/antes_depois_11_floresta_bioluminescente.gif"],
+      ["praia", "Praia ao Luar", "Enseada noturna com farol e espuma", "cenarios_antes_depois/antes_depois_12_praia_ao_luar.gif"],
+      ["tundra", "Tundra de Neve", "Trilha na neve rumo à cabana aquecida", "cenarios_antes_depois/antes_depois_13_tundra_de_neve.gif"],
+      ["cristal", "Cavernas de Cristal", "Geodos brilhantes e lajes subterrâneas", "cenarios_antes_depois/antes_depois_14_cavernas_de_cristal.gif"],
+      ["lava", "Campos de Lava", "Passarela de basalto entre rios de magma", "cenarios_antes_depois/antes_depois_15_campos_de_lava.gif"],
+      ["nuvens", "Reino das Nuvens", "Ilhas celestes e estrada de mármore dourado", "cenarios_antes_depois/antes_depois_16_reino_das_nuvens.gif"],
+    ];
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+    }
+
+    function openZoom(src, e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      document.getElementById("lightboxImg").src = src;
+      document.getElementById("lightbox").classList.add("open");
+    }
+
+    // Monta cartões de Heróis
+    const heroGrid = document.getElementById("heroGrid");
+    HEROES.forEach(([id, title, desc, src]) => {
+      const lbl = document.createElement("label");
+      lbl.className = "gif-card";
+      lbl.innerHTML = `
+        <span class="zoom-chip" onclick="openZoom('${src}', event)">🔍 Ampliar</span>
+        <input type="checkbox" name="fav_heroes" value="${id}" />
+        <img class="pixel" src="${src}" alt="${title}" />
+        <div class="gif-card-body">
+          <div><div class="gif-card-title">${title}</div><div class="gif-card-desc">${desc}</div></div>
+          <div class="check-pill">✓</div>
+        </div>
+      `;
+      const inp = lbl.querySelector("input");
+      inp.addEventListener("change", () => {
+        lbl.classList.toggle("selected", inp.checked);
+        const n = document.querySelectorAll('input[name="fav_heroes"]:checked').length;
+        document.getElementById("heroCountPill").textContent = `${n} selecionada${n === 1 ? "" : "s"}`;
+        updateProgress();
+      });
+      heroGrid.appendChild(lbl);
+    });
+
+    // Monta lista de Reformas Antes x Depois
+    const reformList = document.getElementById("reformList");
+    REFORMS.forEach(([id, title, desc, src]) => {
+      const div = document.createElement("div");
+      div.className = "reform-item";
+      div.innerHTML = `
+        <img class="pixel" src="${src}" alt="${title}" onclick="openZoom('${src}', event)" />
+        <div>
+          <div style="font-size:15px;font-weight:700;">${title}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;">${desc}</div>
+          <div class="verdict-group">
+            <label class="verdict-opt"><input type="radio" name="reform_${id}" value="preferia_antes" required /><div class="verdict-face">Preferia o Antes</div></label>
+            <label class="verdict-opt"><input type="radio" name="reform_${id}" value="parecido" /><div class="verdict-face">Ficou parecido</div></label>
+            <label class="verdict-opt"><input type="radio" name="reform_${id}" value="melhorou" /><div class="verdict-face">Melhorou bastante</div></label>
+            <label class="verdict-opt"><input type="radio" name="reform_${id}" value="incrivel" checked /><div class="verdict-face">Ficou incrível! ✨</div></label>
+          </div>
+        </div>
+      `;
+      reformList.appendChild(div);
+    });
+
+    // Monta grade dos 14 Cenários com limite de 5
+    const sceneGrid = document.getElementById("sceneGrid");
+    SCENES.forEach(([id, title, desc, src]) => {
+      const lbl = document.createElement("label");
+      lbl.className = "gif-card";
+      lbl.innerHTML = `
+        <span class="zoom-chip" onclick="openZoom('${src}', event)">🔍 Ampliar</span>
+        <input type="checkbox" name="fav_scenes" value="${id}" />
+        <img class="pixel" src="${src}" alt="${title}" />
+        <div class="gif-card-body">
+          <div><div class="gif-card-title">${title}</div><div class="gif-card-desc">${desc}</div></div>
+          <div class="check-pill">✓</div>
+        </div>
+      `;
+      const inp = lbl.querySelector("input");
+      inp.addEventListener("change", () => {
+        const checked = document.querySelectorAll('input[name="fav_scenes"]:checked');
+        if (checked.length > 5) {
+          inp.checked = false;
+          showToast("Escolha no máximo 5 cenários favoritos!");
+          return;
+        }
+        lbl.classList.toggle("selected", inp.checked);
+        document.getElementById("sceneCountPill").textContent = `${checked.length} / 5 escolhidos`;
+        updateProgress();
+      });
+      sceneGrid.appendChild(lbl);
+    });
+
+    // Limite de 2 votos nos novos cenários
+    document.querySelectorAll('input[name="next_scenes"]').forEach((inp) => {
+      inp.addEventListener("change", () => {
+        const checked = document.querySelectorAll('input[name="next_scenes"]:checked');
+        if (checked.length > 2) {
+          inp.checked = false;
+          showToast("Vote em até 2 novos cenários!");
+          return;
+        }
+        document.getElementById("newScenePill").textContent = `${checked.length} / 2 votos`;
+        updateProgress();
+      });
+    });
+
+    // Zoom nas imagens estáticas/vitrines
+    document.querySelectorAll(".zoomable").forEach((img) => {
+      img.addEventListener("click", (e) => openZoom(img.getAttribute("src"), e));
+    });
+
+    function updateProgress() {
+      let score = 0;
+      if (document.querySelector('input[name="hero_rating"]:checked')) score++;
+      if (document.querySelectorAll('input[name="fav_heroes"]:checked').length > 0) score++;
+      if (document.querySelector('input[name="guild_loop_rating"]:checked')) score++;
+      if (document.querySelectorAll('input[name="fav_scenes"]:checked').length > 0) score++;
+      if (document.querySelectorAll('input[name="next_scenes"]:checked').length > 0) score++;
+      document.getElementById("progressBar").style.width = `${Math.min(100, Math.round((score / 5) * 100))}%`;
+    }
+    document.getElementById("testerForm").addEventListener("change", updateProgress);
+
+    // Preenche o apelido automaticamente se vier do app (?tester=...)
+    const urlParams = new URLSearchParams(window.location.search);
+    const prefillTester = urlParams.get("tester");
+    if (prefillTester) {
+      const nameInp = document.querySelector('input[name="tester_name"]');
+      if (nameInp && !nameInp.value) nameInp.value = prefillTester.slice(0, 80);
+    }
+
+    const SB_URL = 'https://xkpvisagvqiqtmwihwac.supabase.co';
+    const SB_KEY = 'sb_publishable_Efd-N_PW0jfCDK7SMp0imA_oK6UQr87';
+
+    document.getElementById("testerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button[type="submit"]');
+      const originalLabel = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "⏳ Enviando sua avaliação...";
+
+      const fd = new FormData(e.target);
+      const rpcBody = {
+        p_hero_rating: Number(fd.get("hero_rating")),
+        p_guild_loop_rating: Number(fd.get("guild_loop_rating")),
+        p_calm_pace: String(fd.get("calm_pace") || "ideal"),
+        p_living_world: String(fd.get("living_world") || "adoro_ambos"),
+        p_tester_name: String(fd.get("tester_name") || "").trim() || null,
+        p_fav_heroes: fd.getAll("fav_heroes"),
+        p_hero_comment: String(fd.get("hero_comment") || "").trim() || null,
+        p_reform_ratings: Object.fromEntries(REFORMS.map(([id]) => [id, fd.get(`reform_${id}`)])),
+        p_fav_scenes: fd.getAll("fav_scenes"),
+        p_next_scenes: fd.getAll("next_scenes"),
+        p_open_feedback: String(fd.get("open_feedback") || "").trim() || null,
+      };
+
+      try {
+        const res = await fetch(`${SB_URL}/rest/v1/rpc/submit_art_survey`, {
+          method: "POST",
+          headers: {
+            "apikey": SB_KEY,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(rpcBody),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.message || `Erro HTTP ${res.status}`);
+        }
+        try { localStorage.setItem("per_art_survey_sent_v1", "1"); } catch (_) {}
+        document.getElementById("resultModal").classList.add("open");
+        btn.textContent = "✅ Avaliação enviada!";
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = originalLabel;
+        showToast("Não foi possível enviar: " + (err.message || "tente novamente"));
+      }
+    });
+  </script>
+</body>
+</html>
