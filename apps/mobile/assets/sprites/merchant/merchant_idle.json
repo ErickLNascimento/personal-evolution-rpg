@@ -1,0 +1,8 @@
+{
+  "image": "merchant_idle.png",
+  "frameWidth": 48,
+  "frameHeight": 48,
+  "frameCount": 8,
+  "fps": 8,
+  "loop": true
+}

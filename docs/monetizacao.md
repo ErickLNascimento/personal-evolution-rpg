@@ -21,12 +21,11 @@ chefes. O Premium dá **mais**, sem tirar o que o gratuito tem e sem vender vant
 | **Estatísticas** | Últimos 30 dias | Histórico completo, humor × missões por área |
 | **Visuais** | Loja com Cristais | + coleção lendária exclusiva (auras, roupas) e um visual novo por mês |
 | **Selo no herói** | — | Moldura dourada visível para os amigos na Fogueira |
-| **Recompensas personalizadas** | Até 5 | Ilimitadas |
 
 O Oráculo é o recurso que tem custo real por uso (chamadas de IA), então é o limite que mais pesa.
 Os demais são extras de quem já usa muito.
 
-**Quem já usa hoje não perde nada:** grupos, recompensas e jornadas que já existem acima do limite
+**Quem já usa hoje não perde nada:** grupos e jornadas que já existem acima do limite
 continuam; o limite só vale para criar novos.
 
 ## Preço sugerido (Brasil)

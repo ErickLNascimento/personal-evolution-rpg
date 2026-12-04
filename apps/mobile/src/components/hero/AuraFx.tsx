@@ -21,6 +21,9 @@ const STYLE: Record<string, number> = {
   'loja-aura-esmeralda': 0,
   'loja-aura-sakura': 5,
   'loja-aura-sombra': 6,
+  'loja-aura-astral': 3,
+  'loja-aura-fenix': 0,
+  'loja-aura-celestial': 4,
 };
 
 /** Aura do estágio lendário, quando nenhuma foi escolhida. */
