@@ -858,7 +858,8 @@ update public.app_settings set value = 0 where key = 'feature_streak_milestones'
 ### Comemorações novas: `feature_new_celebrations`
 
 Missão concluída com toque firme, brilho no cartão e `+XP` curto (sem o balão flutuante do herói);
-a barra de XP enche animada e brilha com o ganho; o dia perfeito vira um selo dourado com o herói em
+a barra de XP enche animada e brilha com o ganho; o ganho de Cristais aparece no selo de Cristais
+do herói (pulso e "+N"), no lugar do aviso que empurrava a lista; o dia perfeito vira um selo dourado com o herói em
 pose de vitória, e o anel do dia pulsa uma vez. Se o dia perfeito vier junto com nível novo, marco de
 sequência ou pedido de feedback, essas cenas esperam o selo terminar. Com movimento reduzido no
 aparelho, só há trocas suaves. Desligada, ficam as animações antigas. Sem função do banco.

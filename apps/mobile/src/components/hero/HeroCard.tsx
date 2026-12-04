@@ -43,7 +43,10 @@ export function HeroCard({
   freshItems = 0,
   compact = false,
   animateXp = false,
+  crystalGain,
 }: {
+  /** Último ganho de Cristais: o selo pulsa e mostra "+N" (feature_new_celebrations). */
+  crystalGain?: { amount: number; key: number } | null;
   /** A barra de XP anima o ganho (feature_new_celebrations). */
   animateXp?: boolean;
   /** Peças liberadas que a pessoa ainda não viu no vestiário. */
@@ -114,7 +117,7 @@ export function HeroCard({
           )}
           {crystals !== undefined && (
             <View style={styles.wallet}>
-              <CrystalBadge amount={crystals} />
+              <CrystalBadge amount={crystals} gain={crystalGain} />
               {onShop && (
                 <Pressable
                   onPress={onShop}

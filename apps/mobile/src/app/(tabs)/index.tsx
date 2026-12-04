@@ -468,7 +468,8 @@ function RealToday() {
                 }
               />
             )}
-            <CrystalToast gain={day.crystalGain} />
+            {/* Comemoração nova: o ganho aparece no selo de Cristais do herói, sem empurrar a lista. */}
+            {celebrationsOn ? null : <CrystalToast gain={day.crystalGain} />}
             {day.notice ? (
               celebrationsOn ? (
                 <PerfectDaySeal text={day.notice} hero={hero} />
@@ -507,6 +508,7 @@ function RealToday() {
                         />
                       }
                       animateXp={celebrationsOn}
+                      crystalGain={celebrationsOn ? day.crystalGain : null}
                       compact
                     />
                     </View>
