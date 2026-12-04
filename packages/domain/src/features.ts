@@ -105,6 +105,8 @@ export const FEATURES = {
   minGoal: 'feature_min_goal',
   /** Sequência em dupla com um amigo, com cutucada (aviso na tela Hoje do amigo). */
   duoStreak: 'feature_duo_streak',
+  /** Comemorações novas: missão concluída, XP na barra, selo de dia perfeito e cenas em sequência. */
+  newCelebrations: 'feature_new_celebrations',
   // Recursos anteriores à regra das flags (ligados por padrão; ver LEGACY_FEATURES).
   shop: 'feature_shop',
   challenges: 'feature_challenges',

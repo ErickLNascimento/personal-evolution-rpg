@@ -855,6 +855,22 @@ update public.app_settings set value = 1 where key = 'feature_streak_milestones'
 update public.app_settings set value = 0 where key = 'feature_streak_milestones';
 ```
 
+### Comemorações novas: `feature_new_celebrations`
+
+Missão concluída com toque firme, brilho no cartão e `+XP` curto (sem o balão flutuante do herói);
+a barra de XP enche animada e brilha com o ganho; o dia perfeito vira um selo dourado com o herói em
+pose de vitória, e o anel do dia pulsa uma vez. Se o dia perfeito vier junto com nível novo, marco de
+sequência ou pedido de feedback, essas cenas esperam o selo terminar. Com movimento reduzido no
+aparelho, só há trocas suaves. Desligada, ficam as animações antigas. Sem função do banco.
+**Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_new_celebrations';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_new_celebrations';
+```
+
 ### Horário inteligente: `feature_smart_timing`
 
 O aviso de sequência em risco chega 1h30 depois da hora em que a pessoa costuma concluir as missões

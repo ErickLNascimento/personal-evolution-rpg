@@ -51,6 +51,7 @@ describe('feature flags', () => {
     [FEATURES.newBossArt, 'feature_new_boss_art'],
     [FEATURES.newHeroArt, 'feature_new_hero_art'],
     [FEATURES.officialLook, 'feature_official_look'],
+    [FEATURES.newCelebrations, 'feature_new_celebrations'],
   ])('%s só liga com valor 1', (key, name) => {
     expect(key).toBe(name);
     expect(enabledFeatures([]).has(key)).toBe(false);

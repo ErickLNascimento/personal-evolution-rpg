@@ -62,7 +62,7 @@ import { DayRing } from '@/components/today/DayRing';
 import { DaySwitch } from '@/components/today/DaySwitch';
 import { XpBar } from '@/components/XpBar';
 import { PerfectDayBanner } from '@/components/celebration/PerfectDayBanner';
-import { CrystalToast } from '@/components/crystals/Crystals';
+import { PerfectDaySeal, PerfectDaySealPop } from '@/components/celebration/PerfectDaySeal';
 import { HeroCard } from '@/components/hero/HeroCard';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { fetchHeroPath, type HeroPathInfo } from '@/features/hero/pathApi';
@@ -152,6 +152,7 @@ function RealToday() {
   const challengesOn = useFeature(FEATURES.challenges);
   const vacationOn = useFeature(FEATURES.vacation);
   const artSurveyOn = useFeature(FEATURES.artSurvey);
+  const celebrationsOn = useFeature(FEATURES.newCelebrations);
   // Só teste (EXPO_PUBLIC_DEV_FEATURES=dev_skip_news): sem o modal, para validar telas no simulador.
   const showNews =
     Boolean(profile) && !showTour && news.length > 0 && (profile?.tourSeenVersion ?? 0) > 0 &&
@@ -392,8 +393,15 @@ function RealToday() {
                 cheer={day.cheer}
                 bossState={day.hasHabits && challengesOn ? boss : null}
                 bossRank={bossRankNow.rank}
+                animateXp={celebrationsOn}
               />
-              <HeroCheerPop hero={hero} cheer={day.cheer} scrollY={scrollY} />
+              {celebrationsOn ? (
+                day.notice ? (
+                  <PerfectDaySealPop key={day.notice} text={day.notice} hero={hero} scrollY={scrollY} />
+                ) : null
+              ) : (
+                <HeroCheerPop hero={hero} cheer={day.cheer} scrollY={scrollY} />
+              )}
             </>
           ) : undefined
         }
@@ -459,8 +467,13 @@ function RealToday() {
                 }
               />
             )}
-            <CrystalToast gain={day.crystalGain} />
-            {day.notice ? <PerfectDayBanner text={day.notice} /> : null}
+            {day.notice ? (
+              celebrationsOn ? (
+                <PerfectDaySeal text={day.notice} hero={hero} />
+              ) : (
+                <PerfectDayBanner text={day.notice} />
+              )
+            ) : null}
             <FormMessage text={day.error} />
             <DayView
               top={
@@ -483,7 +496,16 @@ function RealToday() {
                       )}
                       cheer={day.cheer}
                       freshItems={freshItems}
-                      aside={<DayRing progress={day.progress} label={ringLabel} size={48} />}
+                      aside={
+                        <DayRing
+                          progress={day.progress}
+                          label={ringLabel}
+                          size={48}
+                          celebrate={celebrationsOn}
+                        />
+                      }
+                      animateXp={celebrationsOn}
+                      crystalGain={day.crystalGain}
                       compact
                     />
                     </View>
@@ -505,6 +527,7 @@ function RealToday() {
               weakness={weakness}
               multiArea={multiAreaOn}
               minGoalOn={minGoalOn}
+              newCelebration={celebrationsOn}
               progress={day.progress}
               level={day.level}
               xpTable={day.xpTable}
@@ -613,6 +636,7 @@ function DayView({
   weakness = null,
   multiArea = false,
   minGoalOn = false,
+  newCelebration = false,
 }: {
   missions: Mission[];
   progress: DayProgress;
@@ -637,6 +661,8 @@ function DayView({
   multiArea?: boolean;
   /** Meta mínima da sequência (feature_min_goal): mostra quantas missões bastam. */
   minGoalOn?: boolean;
+  /** Comemoração nova nas missões (feature_new_celebrations). */
+  newCelebration?: boolean;
 }) {
   const { t } = useT();
   const bonus = xpTable?.perfectDayBonus ?? 20;
@@ -683,6 +709,7 @@ function DayView({
           }
           focusRunning={focusRunningFor === m.habit.id}
           bossWeak={missionDamage(m.habit.category, weakness, multiArea ? m.habit.extraAreas : []) === 2}
+          newCelebration={newCelebration}
         />
       ))}
     </>

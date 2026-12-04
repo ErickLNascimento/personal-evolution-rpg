@@ -3066,6 +3066,28 @@ update public.app_settings set value = 0 where key = 'feature_new_hero_art';
 set local role authenticated;
 do $$ begin
   perform pg_temp.check(
+    (select value from public.app_settings where key = 'feature_new_celebrations') = 0,
+    'comemorações novas: começa desligada e a flag é legível');
+  begin
+    update public.app_settings set value = 1 where key = 'feature_new_celebrations';
+    raise exception 'FALHOU: usuário ligou feature_new_celebrations para todos';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+update public.app_settings set value = 1 where key = 'feature_new_celebrations';
+set local role authenticated;
+do $$ begin
+  perform pg_temp.check(
+    (select value from public.app_settings where key = 'feature_new_celebrations') = 1,
+    'comemorações novas: o app lê a flag ligada pela equipe');
+end $$;
+reset role;
+update public.app_settings set value = 0 where key = 'feature_new_celebrations';
+
+set local role authenticated;
+do $$ begin
+  perform pg_temp.check(
     (select value from public.app_settings where key = 'feature_official_look') = 0,
     'visual oficial: começa desligada e a flag é legível');
   begin

@@ -11,7 +11,15 @@ import {
   type FeedbackMoment,
   type TitleId,
 } from '@per/domain';
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { FeedbackPromptModal } from '@/components/feedback/FeedbackPromptModal';
 import {
   fetchFeedbackUsage,
@@ -44,6 +52,11 @@ interface CelebrationState {
    * feedback entra no fim da fila, depois das cenas de recompensa.
    */
   askFeedback: (moment: FeedbackMoment) => void;
+  /**
+   * Segura a fila por `ms` (ex.: enquanto o selo de dia perfeito entra): as cenas pedidas nesse
+   * intervalo aparecem depois, na ordem.
+   */
+  holdCelebrations: (ms: number) => void;
 }
 
 const CelebrationContext = createContext<CelebrationState>({
@@ -51,6 +64,7 @@ const CelebrationContext = createContext<CelebrationState>({
   celebrateTitles: () => undefined,
   celebrateStreak: () => undefined,
   askFeedback: () => undefined,
+  holdCelebrations: () => undefined,
 });
 
 /**
@@ -106,13 +120,36 @@ export function CelebrationProvider({ children }: { children: ReactNode }) {
     [profile],
   );
 
-  const current = queue[0];
+  const [held, setHeld] = useState(false);
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Fila já em exibição: não esconde a cena aberta; as novas já entram depois dela.
+  const showing = useRef(false);
+  useEffect(() => {
+    showing.current = queue.length > 0 && !held;
+  }, [queue.length, held]);
+  const holdCelebrations = useCallback((ms: number) => {
+    if (showing.current) return;
+    if (holdTimer.current) clearTimeout(holdTimer.current);
+    setHeld(true);
+    holdTimer.current = setTimeout(() => {
+      holdTimer.current = null;
+      setHeld(false);
+    }, ms);
+  }, []);
+  useEffect(
+    () => () => {
+      if (holdTimer.current) clearTimeout(holdTimer.current);
+    },
+    [],
+  );
+
+  const current = held ? undefined : queue[0];
   const next = () => setQueue((q) => q.slice(1));
   const level = current?.kind === 'level' ? current.to : 1;
   const hero = profile ? heroLook(profile.hero, level, profile.heroPath, profile.race, profile.cosmetics) : DEFAULT_HERO;
 
   return (
-    <CelebrationContext.Provider value={{ celebrateLevelUp, celebrateTitles, celebrateStreak, askFeedback }}>
+    <CelebrationContext.Provider value={{ celebrateLevelUp, celebrateTitles, celebrateStreak, askFeedback, holdCelebrations }}>
       {children}
       {current?.kind === 'level' && (
         <LevelUpOverlay visible fromLevel={current.from} toLevel={current.to} hero={hero} onClose={next} />

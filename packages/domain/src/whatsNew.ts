@@ -35,6 +35,40 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: 53,
+    date: '2026-12-04',
+    items: [{
+      icon: 'star-outline',
+      title: 'Comemorações renovadas',
+      text: 'Concluir uma missão ficou mais rápido e satisfatório, o XP enche a barra na hora e o dia perfeito ganha um selo dourado com o seu herói em pose de vitória.',
+      summary: 'Missões com toque mais firme, XP enchendo a barra e selo de dia perfeito.',
+      flag: 'feature_new_celebrations',
+      en: {
+        title: 'Refreshed celebrations',
+        text: 'Completing a mission now feels snappier and more satisfying, XP fills the bar right away, and a perfect day earns a golden seal with your hero striking a victory pose.',
+        summary: 'Snappier missions, XP filling the bar and a perfect-day seal.',
+      },
+    }, {
+      kind: 'fix',
+      icon: 'bug-outline',
+      title: 'Dia perfeito no dia certo',
+      text: 'O aviso de dia perfeito de ontem não aparece mais nas missões de hoje.',
+      en: {
+        title: 'Perfect day on the right day',
+        text: 'Yesterday’s perfect-day notice no longer shows up on today’s missions.',
+      },
+    }, {
+      kind: 'fix',
+      icon: 'diamond-outline',
+      title: 'Cristais sem pulo na tela',
+      text: 'Ganhar Cristais não empurra mais a lista: o ganho aparece no selo de Cristais do herói.',
+      en: {
+        title: 'Crystals without the jump',
+        text: 'Earning Crystals no longer pushes the list down: the gain shows on the hero’s Crystal badge.',
+      },
+    }],
+  },
+  {
     version: 52,
     date: '2026-12-03',
     items: [{
