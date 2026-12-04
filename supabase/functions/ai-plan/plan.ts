@@ -56,6 +56,9 @@ export async function requestValidPlan(options: {
       (issues.includes("reuse_off_topic")
         ? "A missão reaproveitada é de outra área: crie uma missão nova que pratique diretamente o objetivo. "
         : "") +
+      (issues.includes("time_underused")
+        ? "A missão é curta demais: ela precisa ocupar o tempo por dia que a pessoa escolheu. "
+        : "") +
       "Responda de novo, corrigindo todos eles.";
   }
 }
