@@ -27,7 +27,6 @@ export const HABIT_KIND_LABELS: Bilingual<Record<HabitKind, string>> = {
   'pt-BR': { do: 'Fazer', avoid: 'Evitar', count: 'Contar' },
   en: { do: 'Do', avoid: 'Avoid', count: 'Count' },
 };
-export const HABIT_KIND_LABEL = HABIT_KIND_LABELS['pt-BR'];
 export const HABIT_KIND_HINTS: Bilingual<Record<HabitKind, string>> = {
   'pt-BR': {
     do: 'Um toque conclui a missão do dia.',
@@ -40,7 +39,6 @@ export const HABIT_KIND_HINTS: Bilingual<Record<HabitKind, string>> = {
     count: 'Add up through the day. The mission completes when you hit the target.',
   },
 };
-export const HABIT_KIND_HINT = HABIT_KIND_HINTS['pt-BR'];
 /** Maior meta de um contador (igual ao banco). */
 export const COUNT_TARGET_MAX = 1000;
 
@@ -137,7 +135,6 @@ export const WEEKDAY_SHORTS: Bilingual<readonly string[]> = {
   'pt-BR': ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'],
   en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
 };
-export const WEEKDAY_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] as const;
 
 /** Dias únicos, válidos e em ordem. */
 export function normalizeScheduleDays(days: readonly number[]): number[] {

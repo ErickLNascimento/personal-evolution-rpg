@@ -62,14 +62,6 @@ export const CLASS_CATALOG: Record<
   necromante: { tier: 3, minLevel: 10, price: 800, area: 'knowledge', areaPct: 20, perk: '+3 Cristais por missão concluída depois das 20h' },
 };
 
-export const CLASS_TIER_LABEL: Record<number, string> = {
-  1: 'Inicial',
-  2: 'Especialista',
-  3: 'Avançada',
-  4: 'Rara',
-  5: 'Lendária',
-};
-
 /** A classe é usável: grátis ou já comprada. */
 export function ownsClass(heroClass: HeroClass, owned: ReadonlySet<string>): boolean {
   return CLASS_CATALOG[heroClass].price === 0 || owned.has(heroClass);
