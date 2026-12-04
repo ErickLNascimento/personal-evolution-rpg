@@ -145,6 +145,7 @@ function RootNavigator() {
         />
         <Stack.Screen name="path" options={{ ...formHeader, title: t('screens.path') }} />
         <Stack.Screen name="focus-ranking" options={{ ...formHeader, title: t('screens.focusRanking') }} />
+        <Stack.Screen name="amigo" options={{ ...formHeader, title: t('screens.addFriend') }} />
         <Stack.Screen name="duo-new" options={{ ...formHeader, title: t('screens.duo') }} />
         <Stack.Screen
           name="promotion"

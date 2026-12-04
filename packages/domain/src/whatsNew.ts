@@ -35,6 +35,171 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: 52,
+    date: '2026-12-03',
+    items: [{
+      icon: 'bed-outline',
+      title: 'Seu herói sente sua falta',
+      text: 'Ficou uns dias sem missões? O herói fica cansado e depois adormece. Ao voltar, você ganha Cristais de boas-vindas, e avisos suaves lembram de você sem insistir.',
+      summary: 'Herói cansado, bônus de volta em Cristais e avisos suaves depois de dias parado.',
+      flag: 'feature_comeback',
+      en: {
+        title: 'Your hero misses you',
+        text: 'A few days without missions? Your hero gets tired and then falls asleep. When you return you get welcome-back Crystals, and gentle reminders nudge you without nagging.',
+        summary: 'Tired hero, welcome-back Crystals and gentle reminders after days away.',
+      },
+    }, {
+      icon: 'chatbubble-ellipses-outline',
+      title: 'O herói fala com você',
+      text: 'Os avisos de sequência em risco agora vêm na voz do seu herói, de acordo com o caminho que ele segue.',
+      summary: 'Avisos de sequência na voz do herói, de acordo com o caminho dele.',
+      flag: 'feature_hero_voice',
+      en: {
+        title: 'Your hero talks to you',
+        text: 'Streak-at-risk reminders now come in your hero’s voice, matching the path they follow.',
+        summary: 'Streak reminders in your hero’s voice, matching their path.',
+      },
+    }, {
+      icon: 'flame-outline',
+      title: 'Marcos de sequência',
+      text: 'Chegou a 7, 30, 100 ou 365 dias seguidos? O app comemora com uma cena especial.',
+      summary: 'Comemoração ao chegar a 7, 30, 100 e 365 dias seguidos.',
+      flag: 'feature_streak_milestones',
+      en: {
+        title: 'Streak milestones',
+        text: 'Reached 7, 30, 100 or 365 days in a row? The app celebrates with a special scene.',
+        summary: 'A celebration at 7, 30, 100 and 365 days in a row.',
+      },
+    }, {
+      icon: 'time-outline',
+      title: 'Aviso no seu horário',
+      text: 'O aviso de sequência em risco passa a chegar depois do horário em que você costuma concluir as missões.',
+      summary: 'O aviso de sequência em risco chega perto do seu horário de costume.',
+      flag: 'feature_smart_timing',
+      en: {
+        title: 'Reminders on your schedule',
+        text: 'The streak-at-risk reminder now arrives after the time you usually finish your missions.',
+        summary: 'The streak-at-risk reminder arrives near your usual time.',
+      },
+    }, {
+      icon: 'trending-down-outline',
+      title: 'Meta de sequência mais leve',
+      text: 'Dia corrido? Fazer metade das missões do dia (arredondando para cima) já mantém sua sequência. Completar todas continua dando o bônus de dia perfeito.',
+      summary: 'Metade das missões do dia já mantém a sequência; todas dão o bônus.',
+      flag: 'feature_min_goal',
+      en: {
+        title: 'A lighter streak goal',
+        text: 'Busy day? Doing half of the day’s missions (rounded up) keeps your streak. Finishing all of them still earns the perfect-day bonus.',
+        summary: 'Half of the day’s missions keeps your streak; all of them earn the bonus.',
+      },
+    }, {
+      icon: 'people-outline',
+      title: 'Sequência em dupla',
+      text: 'Escolha um amigo e mantenham uma sequência juntos: o dia conta quando os dois cumprem a meta. Esqueceu o amigo? Dá para cutucar! Também dá para convidar amigos por um link.',
+      summary: 'Sequência com um amigo, cutucada e convite por link.',
+      flag: 'feature_duo_streak',
+      en: {
+        title: 'Duo streak',
+        text: 'Pick a friend and keep a streak together: the day counts when you both reach the goal. Friend forgot? Give them a nudge! You can also invite friends with a link.',
+        summary: 'A streak with a friend, nudges and invite links.',
+      },
+    }],
+  },
+  {
+    version: 51,
+    date: '2026-12-03',
+    items: [{
+      icon: 'storefront-outline',
+      title: 'Novo Mercado Arcano',
+      text: 'A Loja foi reconstruída do zero: prove relíquias em tempo real no seu herói ao lado do Mercador, filtre por categoria e compre Escudos de Sequência no mesmo lugar.',
+      summary: 'Nova Loja com provador em tempo real, Mercador em pixel art e Escudos de Sequência.',
+      route: '/shop',
+      flag: 'feature_shop',
+      en: {
+        title: 'New Arcane Market',
+        text: 'The Shop has been rebuilt from the ground up: try relics live on your hero beside the Merchant, filter by category and stock up on Streak Shields.',
+        summary: 'Rebuilt Shop with live hero fitting room, pixel-art Merchant and Streak Shields.',
+      },
+    }, {
+      icon: 'diamond-outline',
+      title: 'Olhos místicos, novas auras e títulos',
+      text: 'Chegaram cores místicas de olhos, novas auras, vestes e 4 Títulos de Honra exclusivos para desbloquear com os Cristais das suas missões.',
+      summary: 'Novas auras, vestes, olhos místicos e Títulos de Honra por Cristais na Loja.',
+      route: '/shop',
+      flag: 'feature_shop_collection',
+      en: {
+        title: 'Mystic eyes, new auras and titles',
+        text: 'Mystic eye colors, new auras, robes and 4 exclusive Honor Titles are now available for Crystals.',
+        summary: 'New auras, robes, mystic eyes and Honor Titles for Crystals in the Shop.',
+      },
+    }],
+  },
+  {
+    version: 50,
+    date: '2026-12-02',
+    items: [{
+      icon: 'chatbubbles-outline',
+      title: 'Vote no Antes × Depois da arte',
+      text: 'Compare os Heróis e os 16 Cenários de Foco em GIFs animados lado a lado e escolha quais novos cenários entram nas próximas atualizações.',
+      summary: 'Avalie os GIFs Antes × Depois dos Heróis e Cenários e vote nos próximos!',
+      route: '/feedback',
+      flag: 'feature_art_survey',
+      en: {
+        title: 'Vote on Before × After art',
+        text: 'Compare Heroes and all 16 Focus Scenes in side-by-side animated GIFs and vote on which new scenes come next.',
+        summary: 'Review side-by-side Before × After GIFs for Heroes & Scenes and vote!',
+      },
+    }, {
+      icon: 'flame-outline',
+      title: 'Salão da Guilda no Pomodoro',
+      text: 'Sua jornada agora começa no Salão da Guilda, diante do quadro de missões. As pausas curtas seguem no acampamento e, após 4 focos, você volta à lareira da guilda no descanso longo.',
+      summary: 'Comece no Salão da Guilda e volte para lá na pausa longa de 15 minutos.',
+      route: '/focus',
+      flag: 'feature_focus_guild_hall',
+      en: {
+        title: 'Guild Hall in Pomodoro',
+        text: 'Your journey now starts inside the Guild Hall by the quest board. Short breaks stay at camp and, after 4 sessions, you return to the guild hearth for your long rest.',
+        summary: 'Start in the Guild Hall and return there for your 15-minute long rest.',
+      },
+    }, {
+      icon: 'refresh-outline',
+      title: 'Reiniciar o ciclo do Pomodoro',
+      text: 'Abaixo das jornadas do ciclo, toque em "Reiniciar ciclo" para zerar a contagem e recomeçar as 4 jornadas até a pausa longa.',
+      summary: 'Zere as jornadas do ciclo e recomece as 4 até a pausa longa quando quiser.',
+      route: '/focus',
+      flag: 'feature_focus_cycle_reset',
+      en: {
+        title: 'Restart the Pomodoro cycle',
+        text: 'Below the cycle journeys, tap "Restart cycle" to reset the count and start the 4 journeys to the long break again.',
+        summary: 'Reset the cycle journeys and start the 4 to the long break whenever you want.',
+      },
+    }, {
+      icon: 'map-outline',
+      title: 'Cenários da Jornada renovados',
+      text: 'A Ponte em perspectiva sobre o rio, o novo santuário das Ruínas ao luar, estradas próprias por bioma e pequenos marcos de RPG deixam a caminhada mais serena.',
+      summary: 'Ponte, Ruínas, estradas e marcos de RPG foram redesenhados na Jornada de Foco.',
+      route: '/focus',
+      flag: 'feature_focus',
+      en: {
+        title: 'Refreshed Journey scenes',
+        text: 'A central river bridge, a moonlit sanctuary in the Ruins, biome-specific roads and subtle RPG landmarks make every walk calmer and richer.',
+        summary: 'Bridge, Ruins, roads and RPG landmarks were redesigned in the Focus Journey.',
+      },
+    }, {
+      icon: 'paw-outline',
+      title: 'Fauna e slimes de cada bioma',
+      text: 'Raposas na neve, caranguejos na praia, corujas, sapos e borboletas visitam todos os cenários, e os slimes mudam de cor conforme o terreno.',
+      summary: 'Novos bichos raros em todos os cenários e slimes nas cores de cada bioma.',
+      route: '/focus',
+      flag: 'feature_focus_living_world',
+      en: {
+        title: 'Biome fauna and elemental slimes',
+        text: 'Arctic foxes, beach crabs, owls, frogs and butterflies now visit every scene, and slimes match each biome’s element.',
+        summary: 'New rare wildlife across all scenes and elemental slimes per biome.',
+      },
+    }],
+  },
+  {
     version: 49,
     date: '2026-12-02',
     items: [{

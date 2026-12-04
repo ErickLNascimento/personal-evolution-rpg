@@ -13,11 +13,17 @@ import {
   heroLook,
   NO_PATH,
   shouldShowTour,
+  shouldShowArtSurveyModal,
+  afterArtSurveyAction,
+  EMPTY_ART_SURVEY_MEMORY,
   stageName,
   startOfWeek,
   unseenReleaseItems,
   FEATURES,
+  heroMood,
+  minGoal,
   RELEASE_NOTES,
+  streakDayMet,
   type DayProgress,
   type LevelProgress,
   type Mission,
@@ -42,8 +48,14 @@ import { MoodCheckIn } from '@/components/mood/MoodCheckIn';
 import { useFeature } from '@/features/profile/useFeature';
 import { areaHabits } from '@/features/habits/areaHabits';
 import { PromotionBanner } from '@/components/today/PromotionBanner';
+import { ComebackCard } from '@/components/today/ComebackCard';
+import { fetchComeback, type Comeback } from '@/features/comeback/api';
+import { useCelebration } from '@/features/celebration/CelebrationProvider';
+import { checkStreakMilestone } from '@/features/streak/milestone';
 import { BossBanner } from '@/components/challenges/BossCard';
 import { AppTour } from '@/components/tour/AppTour';
+import { ArtSurveyCard, ArtSurveyModal } from '@/components/feedback/ArtSurveyModal';
+import { loadArtSurveyMemory, saveArtSurveyMemory } from '@/features/feedback/artSurvey';
 import { markNewsSeen, seenNewsVersion } from '@/lib/whatsNew';
 import { NewsSheet } from '@/components/tour/NewsSheet';
 import { DayRing } from '@/components/today/DayRing';
@@ -69,6 +81,8 @@ import { rankFor, useBossProgress } from '@/features/bosses/api';
 import { AmbushCard } from '@/components/ambush/AmbushCard';
 import { FriendInviteCard } from '@/components/social/FriendInviteCard';
 import { DuoQuestsCard } from '@/components/duo/DuoQuestsCard';
+import { DuoStreakCard } from '@/components/duoStreak/DuoStreakCard';
+import { fetchDuoStreaks, type DuoStreak } from '@/features/duoStreak/api';
 import { PushPromptCard } from '@/components/push/PushPromptCard';
 import { seenWardrobeLevel } from '@/features/hero/seenItems';
 import { fetchDuoQuests, type DuoQuest } from '@/features/duo/api';
@@ -137,6 +151,7 @@ function RealToday() {
   const shopOn = useFeature(FEATURES.shop);
   const challengesOn = useFeature(FEATURES.challenges);
   const vacationOn = useFeature(FEATURES.vacation);
+  const artSurveyOn = useFeature(FEATURES.artSurvey);
   // Só teste (EXPO_PUBLIC_DEV_FEATURES=dev_skip_news): sem o modal, para validar telas no simulador.
   const showNews =
     Boolean(profile) && !showTour && news.length > 0 && (profile?.tourSeenVersion ?? 0) > 0 &&
@@ -154,6 +169,14 @@ function RealToday() {
   const scrollY = useSharedValue(0);
   // Escudos de streak: usados sozinhos ao abrir o app, se algum dia fechado quebraria a sequência.
   const { today, ready: todayReady } = useToday();
+  const [, bumpArtSurvey] = useState(0);
+  const artSurveyMemory = profile ? loadArtSurveyMemory(profile.id) : EMPTY_ART_SURVEY_MEMORY;
+  const showArtSurvey =
+    Boolean(profile) &&
+    todayReady &&
+    !showTour &&
+    !showNews &&
+    shouldShowArtSurveyModal(artSurveyOn, artSurveyMemory, today);
   const refreshWidgetDay = useRef(day.refresh);
   useEffect(() => {
     refreshWidgetDay.current = day.refresh;
@@ -257,6 +280,29 @@ function RealToday() {
   // Missões em equipe: o placar muda a cada missão concluída.
   const duoOn = useFeature(FEATURES.duoQuests) && socialOn;
   const pushOn = useFeature(FEATURES.push);
+  // Volta ao app: bônus de boas-vindas e herói cansado/adormecido depois de dias sem missão.
+  const comebackOn = useFeature(FEATURES.comeback);
+  const loadComeback = useCallback(() => fetchComeback(), []);
+  const comeback = useFocusLoad<Comeback>(loadComeback, comebackOn);
+  const refreshComeback = comeback.refresh;
+  useEffect(() => {
+    if (comebackOn && day.cheer > 0) refreshComeback();
+  }, [comebackOn, day.cheer, refreshComeback]);
+  const heroTired =
+    comebackOn && comeback.data && !comeback.data.returned ? heroMood(comeback.data.daysAway) : 'rested';
+  // Marcos de sequência: confere quando o dia de hoje fica perfeito (é quando a sequência cresce).
+  const milestonesOn = useFeature(FEATURES.streakMilestones);
+  const { celebrateStreak } = useCelebration();
+  const minGoalOn = useFeature(FEATURES.minGoal);
+  const todayPerfect = streakDayMet(day.progress, minGoalOn);
+  const profileId = profile?.id;
+  useEffect(() => {
+    if (!milestonesOn || !profileId || !todayReady || choice !== 'today') return;
+    if (!day.confirmedForToday || !todayPerfect) return;
+    void checkStreakMilestone(profileId, today).then((days) => {
+      if (days !== null) celebrateStreak(days);
+    });
+  }, [milestonesOn, profileId, todayReady, choice, day.confirmedForToday, todayPerfect, today, celebrateStreak]);
   // Peças ganhas e ainda não vistas no vestiário (relê ao voltar para Hoje).
   const [wardrobeSeen, setWardrobeSeen] = useState(1);
   useFocusEffect(
@@ -279,6 +325,14 @@ function RealToday() {
   useEffect(() => {
     if (duoOn && day.cheer > 0) refreshDuos();
   }, [duoOn, day.cheer, refreshDuos]);
+
+  const duoStreakOn = useFeature(FEATURES.duoStreak) && socialOn;
+  const loadDuoStreaks = useCallback(() => fetchDuoStreaks(), []);
+  const duoStreaks = useFocusLoad<DuoStreak[]>(loadDuoStreaks, duoStreakOn);
+  const refreshDuoStreaks = duoStreaks.refresh;
+  useEffect(() => {
+    if (duoStreakOn && day.cheer > 0) refreshDuoStreaks();
+  }, [duoStreakOn, day.cheer, refreshDuoStreaks]);
 
   // O card do herói encolhe e esmaece ao rolar; a barra compacta assume o lugar dele.
   const heroStyle = useAnimatedStyle(() => ({
@@ -312,6 +366,16 @@ function RealToday() {
           }}
         />
       )}
+      {profile ? (
+        <ArtSurveyModal
+          visible={showArtSurvey}
+          testerName={profile.displayName}
+          onAction={(action) => {
+            saveArtSurveyMemory(profile.id, afterArtSurveyAction(action, today));
+            bumpArtSurvey((n) => n + 1);
+          }}
+        />
+      ) : null}
       <Screen
         title={t('today.title')}
         onRefresh={day.refresh}
@@ -376,6 +440,15 @@ function RealToday() {
                 onPress={() => router.push('/promotion')}
               />
             ) : null}
+            {comebackOn && comeback.data && choice === 'today' && (
+              <ComebackCard
+                state={comeback.data}
+                onClaimed={() => {
+                  refreshComeback();
+                  day.refresh();
+                }}
+              />
+            )}
             {shieldSaved > 0 && (
               <FormMessage
                 tone="info"
@@ -393,6 +466,7 @@ function RealToday() {
               top={
                 <>
                   <Animated.View style={heroStyle}>
+                    <View style={heroTired === 'rested' ? undefined : styles[heroTired]}>
                     <HeroCard
                       hero={hero}
                       level={day.level}
@@ -412,13 +486,25 @@ function RealToday() {
                       aside={<DayRing progress={day.progress} label={ringLabel} size={48} />}
                       compact
                     />
+                    </View>
                   </Animated.View>
+                  {artSurveyOn && artSurveyMemory.status !== 'done' ? (
+                    <ArtSurveyCard
+                      testerName={profile?.displayName}
+                      onOpened={() => {
+                        if (!profile) return;
+                        saveArtSurveyMemory(profile.id, afterArtSurveyAction('opened', today));
+                        bumpArtSurvey((n) => n + 1);
+                      }}
+                    />
+                  ) : null}
                   <TodayQuickActions />
                 </>
               }
               missions={day.missions}
               weakness={weakness}
               multiArea={multiAreaOn}
+              minGoalOn={minGoalOn}
               progress={day.progress}
               level={day.level}
               xpTable={day.xpTable}
@@ -498,6 +584,9 @@ function RealToday() {
                 }}
               />
             )}
+            {duoStreakOn && duoStreaks.data && (
+              <DuoStreakCard streaks={duoStreaks.data} onChanged={duoStreaks.refresh} />
+            )}
             {moodOn && <MoodCheckIn date={day.date} isToday={choice === 'today'} />}
           </>
         )}
@@ -523,6 +612,7 @@ function DayView({
   top,
   weakness = null,
   multiArea = false,
+  minGoalOn = false,
 }: {
   missions: Mission[];
   progress: DayProgress;
@@ -545,6 +635,8 @@ function DayView({
   weakness?: ObjectiveCategory | null;
   /** Áreas extras das missões contam para o selo ×2 (feature_multi_area). */
   multiArea?: boolean;
+  /** Meta mínima da sequência (feature_min_goal): mostra quantas missões bastam. */
+  minGoalOn?: boolean;
 }) {
   const { t } = useT();
   const bonus = xpTable?.perfectDayBonus ?? 20;
@@ -561,6 +653,13 @@ function DayView({
         <Text style={typography.caption}>
           {progress.done}/{progress.total}
           {progress.perfect && bonus > 0 ? `  ·  ${t('today.perfectBonus', { xp: bonus })}` : ''}
+          {minGoalOn && progress.total > 1 && !progress.perfect
+            ? `  ·  ${
+                streakDayMet(progress, true)
+                  ? t('today.streakSafe')
+                  : t('today.minGoal', { n: minGoal(progress.total) })
+              }`
+            : ''}
         </Text>
       </View>
 
@@ -591,6 +690,8 @@ function DayView({
 }
 
 const styles = StyleSheet.create({
+  tired: { opacity: 0.85 },
+  sleeping: { opacity: 0.6 },
   banner: {
     padding: spacing.md,
     borderRadius: radius.md,
