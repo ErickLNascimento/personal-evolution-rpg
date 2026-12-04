@@ -7,6 +7,8 @@ import os
 import sys
 from math import pi, sin
 
+from focus_roads import road_swamp
+from focus_sky import CLOUD_PERIOD, draw_continuous_clouds, paint_sky_bands, save_calm_gif
 from sprite_tools import build_sheet, grid_to_rgba, hex_rgb, write_color_sheet
 
 W, H, N = 192, 170, 8
@@ -82,22 +84,117 @@ def ellipse(g, cx, cy, rx, ry, color):
                 g[y][x] = color
 
 
-def willow(g, x, ground, height, phase):
+def leaf_cluster(g, cx, cy, rx, ry, c_dark, c_mid, c_lit, lit_left=True):
+    """Agrupamento recortado de folhagem (várias massas menores sobrepostas em vez de elipse lisa)."""
+    sign = -1 if lit_left else 1
+    blobs = (
+        (0, 1, rx, ry, c_dark),
+        (-rx // 2, 2, max(3, rx * 2 // 3), max(2, ry - 1), c_dark),
+        (rx // 2, 2, max(3, rx * 2 // 3), max(2, ry - 1), c_dark),
+        (sign * 2, -1, max(3, rx - 2), max(2, ry - 1), c_mid),
+        (-sign * (rx // 3), 0, max(2, rx // 2), max(2, ry - 2), c_mid),
+        (sign * (rx // 3), -2, max(2, rx // 2), max(1, ry // 2), c_lit),
+    )
+    for dx, dy, brx, bry, col in blobs:
+        ellipse(g, cx + dx, cy + dy, brx, bry, col)
+    # Pequenos tufos irregulares quebrando a borda lisa:
+    for ox, oy, col in ((sign * (rx - 1), -1, c_lit), (-sign * rx, 2, c_dark), (0, -ry, c_mid)):
+        setp(g, cx + ox, cy + oy, col)
+        setp(g, cx + ox + sign, cy + oy, col)
+
+
+def willow(g, x, ground, height, phase, front=False):
+    """Árvore de mangue/cipreste do pântano com raízes arqueadas entrando na água,
+    tronco retorcido, copa em clusters irregulares e cortinas finas de musgo/cipós pendentes.
+    """
     trunk = idx("#433735")
-    bark = idx("#9D7854")
+    bark_mid = idx("#674D3C")
+    bark_lit = idx("#9D7854")
     dark = idx("#253D36")
+    deep = idx("#315548")
     mid = idx("#48705A")
     light = idx("#6F8D68")
-    sway = round(sin(phase) * 2)
-    line(g, x, ground, x - 2, ground - height, trunk, 7)
-    line(g, x - 1, ground - 2, x - 3, ground - height + 8, bark, 2)
-    for dx in (-20, -13, -6, 3, 11, 19):
-        start_y = ground - height + 12 + abs(dx) // 4
-        line(g, x - 2, ground - height + 13, x + dx, start_y - 7, trunk, 3)
-        line(g, x + dx, start_y - 7, x + dx - 5 + sway, ground - 32, dark, 2)
-        ellipse(g, x + dx, start_y - 3, 10, 6, dark)
-        ellipse(g, x + dx - 4, start_y - 6, 8, 5, mid)
-        setp(g, x + dx - 3 + sway, start_y - 7, light)
+    rim = idx("#9EB77A")
+
+    top_y = ground - height
+    trunk_w = 3 if front else 2
+
+    # 1. Raízes aéreas arqueadas de mangue com VÃO ABERTO DE ÁGUA por baixo e submersão real nas pontas!
+    root_specs = (-13, -7, 6, 12) if front else (-10, -5, 5, 10)
+    for rdx in root_specs:
+        rx_end = x + rdx
+        ry_end = min(148, ground + 4)
+        # Curva quadrática alta que sai do tronco, abre em arco sobre a água e mergulha verticalmente:
+        ctrl_x = x + int(rdx * 0.85)
+        ctrl_y = ground - 9
+        start_y = ground - 8
+        for k in range(13):
+            u = k / 12.0
+            px = round((1 - u) ** 2 * x + 2 * (1 - u) * u * ctrl_x + u ** 2 * rx_end)
+            py = round((1 - u) ** 2 * start_y + 2 * (1 - u) * u * ctrl_y + u ** 2 * ry_end)
+            setp(g, px, py, trunk)
+            if u < 0.7:
+                setp(g, px + (1 if rdx > 0 else -1), py, bark_mid if rdx < 0 else trunk)
+        # Água cortando a ponta submersa + ondulação clara de imersão:
+        line(g, rx_end - 2, ry_end, rx_end + 2, ry_end, idx("#244154"))
+        line(g, rx_end - 2, ry_end + 1, rx_end + 2, ry_end + 1, idx("#55949A"))
+        setp(g, rx_end, ry_end + 1, idx("#85B6A8"))
+
+    # 2. Tronco orgânico afinando na subida (iluminado à esquerda pela lua velada em x = 36):
+    for s in range(height - 8):
+        t = s / max(1, height - 8)
+        bend = round(sin(t * 2.4 + x * 0.1) * 2.0)
+        cx = x + bend
+        cy = ground - s
+        hw = round(trunk_w * (1.0 - t * 0.45))
+        rect(g, cx - hw, cy, cx + hw, cy, trunk)
+        if hw >= 1:
+            setp(g, cx - hw, cy, bark_lit if t < 0.7 else bark_mid)
+            if hw >= 2:
+                setp(g, cx - hw + 1, cy, bark_mid)
+
+    # 3. Galhos tortuosos abrindo a copa:
+    crown_x = x + round(sin(2.4 + x * 0.1) * 2.0)
+    boughs = (
+        (-18, 10, 10, 5),
+        (-9, 4, 11, 6),
+        (2, 1, 12, 6),
+        (12, 6, 10, 5),
+        (19, 12, 8, 4),
+    ) if front else (
+        (-13, 8, 8, 4),
+        (-4, 3, 9, 5),
+        (6, 4, 9, 5),
+        (14, 9, 7, 4),
+    )
+    for bdx, bdy, _, _ in boughs:
+        line(g, crown_x, top_y + 14, crown_x + bdx, top_y + bdy + 2, trunk, 2)
+
+    # 4. Copa em clusters sobrepostos (desenhada ANTES das cortinas frontais de musgo-espanhol!):
+    for bdx, bdy, crx, cry in boughs:
+        leaf_cluster(g, crown_x + bdx, top_y + bdy, crx, cry, dark, deep, mid, lit_left=True)
+    for bdx, bdy, crx, cry in boughs[:3]:
+        leaf_cluster(g, crown_x + bdx - 1, top_y + bdy - 2, max(4, crx - 3), max(3, cry - 2), deep, mid, light, lit_left=True)
+    setp(g, crown_x - 6, top_y - 1, rim)
+    setp(g, crown_x - 5, top_y - 1, light)
+
+    # 5. Cortinas agrupadas e sinuosas de musgo-espanhol pendendo da base dos clusters (desiguais e com leve curva!):
+    curtain_groups = ((-18, 12), (-10, 9), (3, 8), (13, 11)) if front else ((-12, 10), (-2, 8), (9, 10))
+    for gi, (gdx, g_start_dy) in enumerate(curtain_groups):
+        for strand in (-1, 0, 1):
+            if not front and strand == 1:
+                continue
+            vx0 = crown_x + gdx + strand * 2
+            vy0 = top_y + g_start_dy + abs(strand)
+            vlen = (11 if strand == 0 else 7) + ((gi * 3 + strand + x) % 5)
+            vy1 = min(147, vy0 + vlen)
+            for yy in range(vy0, vy1 + 1):
+                prog = (yy - vy0) / max(1, vlen)
+                curve_dx = round(sin(prog * 2.2 + gi) * 1.0)
+                col = deep if prog < 0.35 else (mid if prog < 0.78 else light)
+                setp(g, vx0 + curve_dx, yy, col)
+            if strand == 0 and vy1 < 147:
+                setp(g, vx0 + round(sin(2.2 + gi) * 1.0), vy1, rim)
 
 
 def mushroom(g, x, y, scale, glow):
@@ -121,57 +218,65 @@ def firefly(g, x, y, bright):
         setp(g, x + dx, y + dy, halo)
 
 
-def frame(number):
-    phase = 2 * pi * number / N
+def frame(number, cloud_shift=None):
+    phase = 2 * pi * (number % N) / N
+    if cloud_shift is None:
+        cloud_shift = (number * CLOUD_PERIOD) // N
     g = blank()
-    for y0, y1, color in (
+    paint_sky_bands(g, (
         (0, 28, "#0D1725"), (29, 54, "#16293A"), (55, 77, "#244154"),
         (78, 100, "#365D69"), (101, 124, "#57808A"),
-    ):
-        rect(g, 0, y0, W - 1, y1, idx(color))
+    ), idx, seed=79)
 
-    ellipse(g, 151, 26, 14, 14, idx("#8AA6A0"))
-    ellipse(g, 151, 26, 9, 9, idx("#C2C8AC"))
-    ellipse(g, 151, 26, 5, 5, idx("#E0D59C"))
+    # Lua pálida velada pela bruma na esquerda (x = 36, y = 32), com neblina passando por cima!
+    moon_x, moon_y = 36, 32
+    ellipse(g, moon_x, moon_y, 17, 12, idx("#365D69"))
+    ellipse(g, moon_x, moon_y, 12, 10, idx("#57808A"))
+    ellipse(g, moon_x, moon_y, 8, 8, idx("#8AA6A0"))
+    ellipse(g, moon_x, moon_y, 5, 5, idx("#C2C8AC"))
+    ellipse(g, moon_x - 1, moon_y - 1, 2, 2, idx("#E0D59C"))
 
-    # Neblina recuando entre árvores distantes.
-    mist = round(sin(phase) * 3)
-    for cx, cy, width in ((10, 76, 25), (61, 64, 31), (115, 84, 28), (174, 70, 22)):
-        ellipse(g, cx + mist, cy, width, 4, idx("#8AA6A0"))
-        ellipse(g, cx + mist + 11, cy - 2, width - 7, 3, idx("#C2C8AC"))
+    # Neblina pantanosa contínua e lenta (sem vai-e-vem; passa suavemente até diante do halo da lua).
+    draw_continuous_clouds(
+        g, cloud_shift,
+        ((4, 38, 28, -3), (48, 72, 30, 4)),
+        idx("#365D69"), idx("#57808A"), idx("#8AA6A0"),
+        light_pos=(moon_x, moon_y, 32), c_lit_body=idx("#8AA6A0"), c_lit_crest=idx("#C2C8AC"),
+    )
 
-    polygon(g, [(0, 123), (24, 104), (47, 120), (74, 98), (101, 123),
-                (129, 101), (157, 121), (180, 103), (191, 111),
-                (191, 147), (0, 147)], idx("#365D69"))
-    polygon(g, [(0, 132), (32, 116), (63, 130), (93, 113),
-                (123, 133), (154, 116), (191, 128), (191, 156), (0, 156)], idx("#253D36"))
-    for x, ground, height in ((10, 141, 54), (34, 139, 43), (67, 141, 36),
-                              (128, 140, 45), (164, 142, 57), (188, 142, 42)):
-        willow(g, x, ground, height, phase + x * 0.05)
+    # Silhueta distante de mata pantanosa irregular (sem dentes triangulares iguais!) + água antes das raízes!
+    polygon(g, [
+        (0, 118), (14, 108), (28, 104), (42, 112), (58, 102), (71, 106),
+        (84, 118), (102, 119), (116, 108), (131, 101), (147, 109),
+        (163, 103), (179, 107), (191, 113), (191, 147), (0, 147),
+    ], idx("#365D69"))
+    polygon(g, [
+        (0, 129), (22, 118), (44, 124), (66, 116), (86, 126),
+        (106, 126), (128, 117), (152, 124), (174, 116), (191, 123),
+        (191, 156), (0, 156),
+    ], idx("#253D36"))
 
-    # Água escura recebe faixas horizontais e reflexos da lua.
-    rect(g, 0, 139, W - 1, H - 1, idx("#244154"))
+    # Água escura recebe faixas horizontais e reflexos da lua ANTES das árvores, para as raízes de mangue mergulharem na água!
+    rect(g, 0, 138, W - 1, H - 1, idx("#244154"))
     polygon(g, [(0, 149), (34, 144), (75, 150), (119, 143),
                 (156, 149), (191, 145), (191, 170), (0, 170)], idx("#315548"))
     for y in (143, 149, 155, 162, 167):
         for x in range((y * 3 + number * 2) % 22, W, 27):
             length = 5 + ((x + y) % 9)
             line(g, x, y, x + length, y, idx("#39727A") if y % 2 else idx("#55949A"))
-    line(g, 142, 139, 160, 139, idx("#C2C8AC"))
-    line(g, 145, 145, 157, 145, idx("#8AA6A0"))
-    line(g, 139, 152, 162, 152, idx("#57808A"))
+    # Reflexo difuso da lua velada alinhado à esquerda (sob x = 36).
+    line(g, 27, 139, 45, 139, idx("#C2C8AC"))
+    line(g, 30, 145, 42, 145, idx("#8AA6A0"))
+    line(g, 24, 152, 47, 152, idx("#57808A"))
 
-    # Passarela curva em perspectiva.
-    polygon(g, [(76, 144), (92, 140), (112, 170), (62, 170)], idx("#433735"))
-    polygon(g, [(80, 144), (90, 142), (103, 170), (71, 170)], idx("#9D7854"))
-    for y in (146, 151, 156, 161, 166):
-        half = (y - 141) // 2
-        line(g, 82 - half, y, 91 + half, y, idx("#C7A56B"))
-        line(g, 82 - half + 2, y + 1, 91 + half - 2, y + 1, idx("#674D3C"))
-    line(g, 76, 145, 62, 170, idx("#253D36"), 2)
-    line(g, 92, 141, 112, 170, idx("#253D36"), 2)
-    for x, y in ((74, 150), (69, 157), (66, 164), (96, 149), (101, 158), (107, 165)):
-        rect(g, x, y, x + 2, y + 5, idx("#433735"))
+    for x, ground, height, front in (
+        (12, 142, 56, True), (37, 140, 44, False), (63, 141, 35, False),
+        (129, 140, 44, False), (161, 142, 57, True), (186, 141, 41, False),
+    ):
+        willow(g, x, ground, height, phase + x * 0.05, front=front)
+
+    # Passarela rústica de pranchas irregulares e estacas sobre a água do pântano.
+    road_swamp(g, idx)
 
     # Musgo, pedras e cogumelos bioluminescentes.
     for x, y in ((22, 150), (40, 158), (134, 149), (162, 159), (180, 151)):
@@ -226,9 +331,9 @@ if __name__ == "__main__":
             "apps", "mobile", "assets", "sprites", "focus",
         )
         write_color_sheet(frames, active_dir, "focus_swamp_idle", fps=8, loop=True)
-    print(build_sheet(
+    cs = build_sheet(
         frames, preview, "focus_swamp_luminous", fps=8, loop=True, preview_scale=4,
-    ))
+    )
     build_sheet(
         frames,
         preview,
@@ -238,3 +343,6 @@ if __name__ == "__main__":
         preview_scale=4,
         bg=(236, 236, 240, 255),
     )
+    save_calm_gif(frame, PALETTE, preview, "focus_swamp_luminous", scale=4)
+    save_calm_gif(frame, PALETTE, preview, "focus_swamp_luminous_light", scale=4, bg=(236, 236, 240, 255))
+    print(cs)

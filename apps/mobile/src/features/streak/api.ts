@@ -81,6 +81,7 @@ export async function autoProtectStreak(today: LocalDate): Promise<LocalDate[]> 
     today,
     shields.data.held,
     shields.data.usedDates,
+    isFeatureOn(FEATURES.minGoal),
   );
   const protectedNow: LocalDate[] = [];
   for (const date of dates) {

@@ -9,11 +9,15 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { Chips } from '@/components/Chips';
+import { ArtSurveyCard } from '@/components/feedback/ArtSurveyModal';
 import { Button, Field, FormMessage } from '@/components/Form';
 import { StackScreen } from '@/components/Screen';
 import { sendFeedback } from '@/features/feedback/api';
+import { useFeature } from '@/features/profile/useFeature';
+import { useProfile } from '@/features/profile/ProfileProvider';
 import { typography } from '@/theme/tokens';
 import { useT } from '@/i18n';
+import { FEATURES } from '@per/domain';
 
 const KIND_KEY = {
   bug: 'feedback.kindBug',
@@ -32,6 +36,8 @@ const PLACEHOLDER_KEY = {
 /** Feedback dos testadores: tipo + texto livre. A equipe lê pelo painel do Supabase. */
 export default function FeedbackScreen() {
   const { t, locale } = useT();
+  const { profile } = useProfile();
+  const artSurveyOn = useFeature(FEATURES.artSurvey);
   const [kind, setKind] = useState<FeedbackKind>('bug');
   const [message, setMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -70,6 +76,7 @@ export default function FeedbackScreen() {
 
   return (
     <StackScreen>
+      {artSurveyOn ? <ArtSurveyCard testerName={profile?.displayName} /> : null}
       <Text style={typography.body}>{t('feedback.intro')}</Text>
       <Chips
         options={FEEDBACK_KINDS.map((k) => ({ value: k, label: t(KIND_KEY[k]) }))}

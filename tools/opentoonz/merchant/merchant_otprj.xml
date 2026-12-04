@@ -1,19 +1,19 @@
 <project>
   <version>
-    70 1 
+    70 1
   </version>
   <folders>
-    <folder name="inputs" path="../out/faroleira/inputs"/>
-    <folder name="drawings" path="../out/faroleira/drawings"/>
+    <folder name="inputs" path="../out/merchant/inputs"/>
+    <folder name="drawings" path="../out/merchant/drawings"/>
     <folder name="scenes" path="scenes"/>
-    <folder name="extras" path="../out/faroleira/extras"/>
-    <folder name="outputs" path="../out/faroleira/renders"/>
+    <folder name="extras" path="../out/merchant/extras"/>
+    <folder name="outputs" path="../out/merchant/renders"/>
     <folder name="palettes" path="palettes"/>
     <folder name="scripts" path="scripts"/>
   </folders>
   <sceneProperties>
     <bgColor>
-      255 255 255 0 
+      255 255 255 0
     </bgColor>
   </sceneProperties>
 </project>

@@ -7,6 +7,8 @@ import {
   FEATURES,
   isHabitScheduledOn,
   smartNotifications,
+  streakRiskTime,
+  usualMinutes,
   stageName,
   type SmartNotification,
 } from '@per/domain';
@@ -50,7 +52,9 @@ export async function buildSmartNotifications(): Promise<SmartNotification[]> {
   const now = new Date();
   const { today, nowMinutes } = deviceNow(now);
 
-  const [habits, logs, flash, path, ambush] = await Promise.all([
+  const comebackOn = isFeatureOn(FEATURES.comeback);
+  const timingOn = isFeatureOn(FEATURES.smartTiming);
+  const [habits, logs, flash, path, ambush, history, session] = await Promise.all([
     listHabits(),
     supabase
       .from('habit_logs')
@@ -60,6 +64,8 @@ export async function buildSmartNotifications(): Promise<SmartNotification[]> {
     fetchFlashMission(),
     fetchHeroPath(),
     isFeatureOn(FEATURES.ambush) ? fetchAmbush() : Promise.resolve({ data: null }),
+    comebackOn || timingOn ? recentLogs(today, timingOn) : Promise.resolve(null),
+    comebackOn ? supabase.auth.getSession() : Promise.resolve(null),
   ]);
   if (habits.error !== null) return [];
 
@@ -75,6 +81,18 @@ export async function buildSmartNotifications(): Promise<SmartNotification[]> {
           nextName: p.needsBranch
             ? null
             : stageName(p.path, p.branch, p.next.tier, 'masculino', currentLocale()),
+        }
+      : null;
+
+  // Escada de volta: conta a partir do último dia com missão (ou do cadastro, se nunca houve).
+  const createdAt = session?.data.session?.user.created_at;
+  const comeback =
+    comebackOn && history && (history.lastActive || createdAt)
+      ? {
+          anchor: history.lastActive ?? deviceNow(new Date(createdAt!)).today,
+          neverLogged: history.lastActive === null,
+          path: p?.path ?? null,
+          vacations: habits.data[0]?.vacations ?? [],
         }
       : null;
 
@@ -101,8 +119,45 @@ export async function buildSmartNotifications(): Promise<SmartNotification[]> {
           ),
         }
       : null,
+    riskTime: timingOn && history ? streakRiskTime(usualMinutes(history.minutes)) : undefined,
+    voice: isFeatureOn(FEATURES.heroVoice) ? { path: p?.path ?? null } : null,
+    comeback,
+    minGoal: isFeatureOn(FEATURES.minGoal),
     locale: currentLocale(),
   });
+}
+
+/** Último dia com missão e a hora (do aparelho) dos registros dos últimos 30 dias. */
+async function recentLogs(
+  today: string,
+  withTimes: boolean,
+): Promise<{ lastActive: string | null; minutes: number[] } | null> {
+  if (!supabase) return null;
+  const [last, recent] = await Promise.all([
+    supabase
+      .from('habit_logs')
+      .select('local_date')
+      .order('local_date', { ascending: false })
+      .limit(1)
+      .returns<{ local_date: string }[]>(),
+    withTimes
+      ? supabase
+          .from('habit_logs')
+          .select('created_at')
+          .gte('local_date', addDays(today, -30))
+          .order('created_at', { ascending: false })
+          .limit(200)
+          .returns<{ created_at: string }[]>()
+      : Promise.resolve({ data: [] as { created_at: string }[], error: null }),
+  ]);
+  if (last.error) return null;
+  return {
+    lastActive: last.data?.[0]?.local_date ?? null,
+    minutes: (recent.data ?? []).map((r) => {
+      const d = new Date(r.created_at);
+      return d.getHours() * 60 + d.getMinutes();
+    }),
+  };
 }
 
 /** Instante do disparo, na hora local do aparelho. */

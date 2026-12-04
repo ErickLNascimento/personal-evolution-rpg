@@ -23,10 +23,10 @@ import {
   hasTitle,
   RARITY_COLOR,
   RARITY_ORDER,
-  TITLE_IDS,
   titleInfo,
   titleName,
-  visibleOutfits,
+  visibleTitleIds,
+  visibleWardrobeItems,
   type TitleId,
 } from '@per/domain';
 import * as Haptics from 'expo-haptics';
@@ -228,6 +228,7 @@ function HeroEditor({ initial, level }: { initial: HeroLook; level: number }) {
 
   const owned = profile?.cosmetics ?? new Set<string>();
   const officialLookOn = useFeature(FEATURES.officialLook);
+  const collectionOn = useFeature(FEATURES.shopCollection);
   const officialInUse = isOfficialLook(look);
   const artVersion = useHeroArtVersion();
   const hooded = artVersion === 'v2' && HOODED_KITS.has(look.kit ?? look.heroClass);
@@ -235,7 +236,12 @@ function HeroEditor({ initial, level }: { initial: HeroLook; level: number }) {
     <InventoryPicker
       key={slot}
       slot={slot}
-      items={slot === 'outfit' ? visibleOutfits(officialLookOn, initial.outfit) : undefined}
+      items={visibleWardrobeItems(slot, {
+        officialLookOn,
+        collectionOn,
+        savedOutfit: initial.outfit,
+        owned,
+      })}
       look={{ ...look, race }}
       value={look[SLOT_KEY[slot]]}
       level={level}
@@ -493,11 +499,13 @@ function TitlePicker({
   onChoose: (id: TitleId) => void;
 }) {
   const { t, locale } = useT();
+  const collectionOn = useFeature(FEATURES.shopCollection);
   const [showLocked, setShowLocked] = useState(false);
-  const mine = TITLE_IDS.filter((id) => hasTitle(id, level, earned)).sort(
+  const visibleIds = visibleTitleIds(collectionOn, earned);
+  const mine = visibleIds.filter((id) => hasTitle(id, level, earned)).sort(
     (a, b) => RARITY_ORDER[titleInfo(b).rarity] - RARITY_ORDER[titleInfo(a).rarity],
   );
-  const locked = TITLE_IDS.filter((id) => !hasTitle(id, level, earned));
+  const locked = visibleIds.filter((id) => !hasTitle(id, level, earned));
   const activeInfo = titleInfo(value);
   const activeColor = RARITY_COLOR[activeInfo.rarity];
 

@@ -8,7 +8,7 @@ import { RARITY_EN, TITLE_EN } from './contentEn';
 import { DEFAULT_LOCALE, type Locale } from './i18n';
 
 export type TitleRarity = 'comum' | 'raro' | 'epico' | 'lendario';
-export type TitleKind = 'level' | 'achievement' | 'secret' | 'objective';
+export type TitleKind = 'level' | 'achievement' | 'secret' | 'objective' | 'shop';
 
 export const RARITY_LABEL: Record<TitleRarity, string> = {
   comum: 'Comum',
@@ -34,6 +34,8 @@ export interface TitleInfo {
   hint?: string;
   minLevel?: number;
   category?: ObjectiveCategory;
+  /** Preço em Cristais quando `kind === 'shop'`. */
+  price?: number;
 }
 
 const same = (n: string) => ({ masculino: n, feminino: n });
@@ -108,6 +110,35 @@ export const TITLE_CATALOG = {
     name: { masculino: 'Renascido', feminino: 'Renascida' },
     description: 'Conquistou um objetivo de Crescimento pessoal.',
     category: 'personal_growth',
+  },
+
+  'loja-titulo-errante': {
+    kind: 'shop',
+    rarity: 'raro',
+    name: same('Viajante das Estrelas'),
+    description: 'Relíquia de honra do Mercado Arcano.',
+    price: 180,
+  },
+  'loja-titulo-alquimista': {
+    kind: 'shop',
+    rarity: 'epico',
+    name: same('Alquimista Real'),
+    description: 'Relíquia de honra do Mercado Arcano.',
+    price: 260,
+  },
+  'loja-titulo-mecenas': {
+    kind: 'shop',
+    rarity: 'epico',
+    name: same('Mecenas da Guilda'),
+    description: 'Relíquia de honra do Mercado Arcano.',
+    price: 320,
+  },
+  'loja-titulo-soberano': {
+    kind: 'shop',
+    rarity: 'lendario',
+    name: { masculino: 'Soberano Arcano', feminino: 'Soberana Arcana' },
+    description: 'Insígnia suprema do Mercado Arcano.',
+    price: 480,
   },
 } as const satisfies Record<string, TitleInfo>;
 

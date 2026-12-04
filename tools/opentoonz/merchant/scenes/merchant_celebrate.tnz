@@ -1,4 +1,4 @@
-<tnz framecount="9" version="71.1">
+<tnz framecount="6" version="71.1">
   <generator>
     "OpenToonz 1.7.1"
   </generator>
@@ -6,68 +6,68 @@
     <cameras>
       <camera>
         <cameraSize>
-          0.400000 0.400000 
+          0.400000 0.400000
         </cameraSize>
         <cameraRes>
-          48 48 
+          48 48
         </cameraRes>
         <cameraXPrevalence>
-          1 
+          1
         </cameraXPrevalence>
         <interestRect>
-          0 0 -1 -1 
+          0 0 -1 -1
         </interestRect>
       </camera>
     </cameras>
     <outputs>
       <output name="main">
         <range>
-          0 -1 
+          0 -1
         </range>
         <step>
-          1 
+          1
         </step>
         <shrink>
-          1 
+          1
         </shrink>
         <applyShrinkToViewer>
-          0 
+          0
         </applyShrinkToViewer>
         <fps>
-          10 
+          10
         </fps>
         <path>
-          "+outputs/faroleira_celebrate..png"
+          "+outputs/merchant_celebrate..png"
         </path>
         <bpp>
-          32 
+          32
         </bpp>
         <multimedia>
-          0 
+          0
         </multimedia>
         <threadsIndex>
-          2 
+          2
         </threadsIndex>
         <maxTileSizeIndex>
-          0 
+          0
         </maxTileSizeIndex>
         <subcameraPrev>
-          0 
+          0
         </subcameraPrev>
         <stereoscopic>
-          0 0.05 
+          0 0.05
         </stereoscopic>
         <resquality>
-          0 
+          0
         </resquality>
         <fieldprevalence>
-          0 
+          0
         </fieldprevalence>
         <gamma>
-          1 
+          1
         </gamma>
         <timestretch>
-          25 25 
+          25 25
         </timestretch>
         <formatsProperties>
           <formatProperties ext="png">
@@ -77,54 +77,78 @@
       </output>
     </outputs>
     <bgColor>
-      255 255 255 0 
+      255 255 255 0
     </bgColor>
   </properties>
   <levelSet>
     <levels>
       <level id='1'>
-        celebrate_scarf_back
+        merchant_celebrate_shadow
         <info dpix="120.000000" dpiy="120.000000"/>
         <path>
-          "/Users/erickl/personal-evolution-rpg/tools/opentoonz/out/faroleira/drawings/celebrate_scarf_back..png"
-        </path>
-      </level>
-      <level id='2'>
-        celebrate_body_coat
-        <info dpix="120.000000" dpiy="120.000000"/>
-        <path>
-          "/Users/erickl/personal-evolution-rpg/tools/opentoonz/out/faroleira/drawings/celebrate_body_coat..png"
-        </path>
-      </level>
-      <level id='3'>
-        celebrate_arm_lantern
-        <info dpix="120.000000" dpiy="120.000000"/>
-        <path>
-          "/Users/erickl/personal-evolution-rpg/tools/opentoonz/out/faroleira/drawings/celebrate_arm_lantern..png"
+          "/Users/erickl/personal-evolution-rpg/tools/opentoonz/out/merchant/drawings/merchant_celebrate_shadow..png"
         </path>
       </level>
       <level id='4'>
-        celebrate_head_hair
+        merchant_celebrate_pack_cape
         <info dpix="120.000000" dpiy="120.000000"/>
         <path>
-          "/Users/erickl/personal-evolution-rpg/tools/opentoonz/out/faroleira/drawings/celebrate_head_hair..png"
+          "/Users/erickl/personal-evolution-rpg/tools/opentoonz/out/merchant/drawings/merchant_celebrate_pack_cape..png"
         </path>
       </level>
-      <level id='5'>
-        celebrate_flame_fx
+      <level id='7'>
+        merchant_celebrate_body_head
         <info dpix="120.000000" dpiy="120.000000"/>
         <path>
-          "/Users/erickl/personal-evolution-rpg/tools/opentoonz/out/faroleira/drawings/celebrate_flame_fx..png"
+          "/Users/erickl/personal-evolution-rpg/tools/opentoonz/out/merchant/drawings/merchant_celebrate_body_head..png"
+        </path>
+      </level>
+      <level id='10'>
+        merchant_celebrate_left_arm
+        <info dpix="120.000000" dpiy="120.000000"/>
+        <path>
+          "/Users/erickl/personal-evolution-rpg/tools/opentoonz/out/merchant/drawings/merchant_celebrate_left_arm..png"
+        </path>
+      </level>
+      <level id='13'>
+        merchant_celebrate_hat
+        <info dpix="120.000000" dpiy="120.000000"/>
+        <path>
+          "/Users/erickl/personal-evolution-rpg/tools/opentoonz/out/merchant/drawings/merchant_celebrate_hat..png"
+        </path>
+      </level>
+      <level id='16'>
+        merchant_celebrate_right_arm
+        <info dpix="120.000000" dpiy="120.000000"/>
+        <path>
+          "/Users/erickl/personal-evolution-rpg/tools/opentoonz/out/merchant/drawings/merchant_celebrate_right_arm..png"
+        </path>
+      </level>
+      <level id='19'>
+        merchant_celebrate_crystal
+        <info dpix="120.000000" dpiy="120.000000"/>
+        <path>
+          "/Users/erickl/personal-evolution-rpg/tools/opentoonz/out/merchant/drawings/merchant_celebrate_crystal..png"
+        </path>
+      </level>
+      <level id='22'>
+        merchant_celebrate_sparks
+        <info dpix="120.000000" dpiy="120.000000"/>
+        <path>
+          "/Users/erickl/personal-evolution-rpg/tools/opentoonz/out/merchant/drawings/merchant_celebrate_sparks..png"
         </path>
       </level>
     </levels>
     <folder name="Cast" type="default">
       <levels>
         <level id='1'/>
-        <level id='2'/>
-        <level id='3'/>
         <level id='4'/>
-        <level id='5'/>
+        <level id='7'/>
+        <level id='10'/>
+        <level id='13'/>
+        <level id='16'/>
+        <level id='19'/>
+        <level id='22'/>
       </levels>
     </folder>
     <folder name="Audio">
@@ -132,9 +156,9 @@
   </levelSet>
   <xsheet>
     <columns>
-      <levelColumn id='6'>
+      <levelColumn id='2'>
         <status>
-          0 
+          0
         </status>
         <cells>
           <cell>
@@ -144,150 +168,36 @@
             1 1 <level id='1'/>0002 0 
           </cell>
           <cell>
-            2 1 <level id='1'/>0003 0 
+            2 2 <level id='1'/>0003 0 
           </cell>
           <cell>
-            3 1 <level id='1'/>0004 0 
-          </cell>
-          <cell>
-            4 1 <level id='1'/>0005 0 
-          </cell>
-          <cell>
-            5 1 <level id='1'/>0004 0 
-          </cell>
-          <cell>
-            6 1 <level id='1'/>0006 0 
-          </cell>
-          <cell>
-            7 1 <level id='1'/>0007 0 
-          </cell>
-          <cell>
-            8 1 <level id='1'/>0001 0 
+            4 2 <level id='1'/>0001 0 
           </cell>
         </cells>
         <fx>
-          <Toonz_columnFx id='7'>
+          <Toonz_columnFx id='3'>
             <params>
             </params>
             <ports>
             </ports>
             <numberId>
-              0 
+              0
             </numberId>
             <name>
-              "scarf_back"
+              "shadow"
             </name>
             <fxId>
-              "" 
+              ""
             </fxId>
             <opened>
-              0 
+              0
             </opened>
           </Toonz_columnFx>
         </fx>
       </levelColumn>
-      <levelColumn id='8'>
+      <levelColumn id='5'>
         <status>
-          0 
-        </status>
-        <cells>
-          <cell>
-            0 1 <level id='2'/>0001 0 
-          </cell>
-          <cell>
-            1 1 <level id='2'/>0002 0 
-          </cell>
-          <cell>
-            2 1 <level id='2'/>0003 0 
-          </cell>
-          <cell>
-            3 1 <level id='2'/>0004 0 
-          </cell>
-          <cell>
-            4 2 <level id='2'/>0005 0 
-          </cell>
-          <cell>
-            6 1 <level id='2'/>0006 0 
-          </cell>
-          <cell>
-            7 2 <level id='2'/>0001 0 
-          </cell>
-        </cells>
-        <fx>
-          <Toonz_columnFx id='9'>
-            <params>
-            </params>
-            <ports>
-            </ports>
-            <numberId>
-              0 
-            </numberId>
-            <name>
-              "body_coat"
-            </name>
-            <fxId>
-              "" 
-            </fxId>
-            <opened>
-              0 
-            </opened>
-          </Toonz_columnFx>
-        </fx>
-      </levelColumn>
-      <levelColumn id='10'>
-        <status>
-          0 
-        </status>
-        <cells>
-          <cell>
-            0 1 <level id='3'/>0001 0 
-          </cell>
-          <cell>
-            1 1 <level id='3'/>0002 0 
-          </cell>
-          <cell>
-            2 1 <level id='3'/>0003 0 
-          </cell>
-          <cell>
-            3 1 <level id='3'/>0004 0 
-          </cell>
-          <cell>
-            4 2 <level id='3'/>0005 0 
-          </cell>
-          <cell>
-            6 1 <level id='3'/>0006 0 
-          </cell>
-          <cell>
-            7 1 <level id='3'/>0007 0 
-          </cell>
-          <cell>
-            8 1 <level id='3'/>0001 0 
-          </cell>
-        </cells>
-        <fx>
-          <Toonz_columnFx id='11'>
-            <params>
-            </params>
-            <ports>
-            </ports>
-            <numberId>
-              0 
-            </numberId>
-            <name>
-              "arm_lantern"
-            </name>
-            <fxId>
-              "" 
-            </fxId>
-            <opened>
-              0 
-            </opened>
-          </Toonz_columnFx>
-        </fx>
-      </levelColumn>
-      <levelColumn id='12'>
-        <status>
-          0 
+          0
         </status>
         <cells>
           <cell>
@@ -300,64 +210,142 @@
             2 1 <level id='4'/>0003 0 
           </cell>
           <cell>
-            3 3 <level id='4'/>0004 0 
+            3 1 <level id='4'/>0004 0 
           </cell>
           <cell>
-            6 3 <level id='4'/>0001 0 
+            4 1 <level id='4'/>0005 0 
+          </cell>
+          <cell>
+            5 1 <level id='4'/>0006 0 
           </cell>
         </cells>
         <fx>
-          <Toonz_columnFx id='13'>
+          <Toonz_columnFx id='6'>
             <params>
             </params>
             <ports>
             </ports>
             <numberId>
-              0 
+              0
             </numberId>
             <name>
-              "head_hair"
+              "pack_cape"
             </name>
             <fxId>
-              "" 
+              ""
             </fxId>
             <opened>
-              0 
+              0
+            </opened>
+          </Toonz_columnFx>
+        </fx>
+      </levelColumn>
+      <levelColumn id='8'>
+        <status>
+          0
+        </status>
+        <cells>
+          <cell>
+            0 1 <level id='7'/>0001 0 
+          </cell>
+          <cell>
+            1 1 <level id='7'/>0002 0 
+          </cell>
+          <cell>
+            2 2 <level id='7'/>0003 0 
+          </cell>
+          <cell>
+            4 1 <level id='7'/>0004 0 
+          </cell>
+          <cell>
+            5 1 <level id='7'/>0005 0 
+          </cell>
+        </cells>
+        <fx>
+          <Toonz_columnFx id='9'>
+            <params>
+            </params>
+            <ports>
+            </ports>
+            <numberId>
+              0
+            </numberId>
+            <name>
+              "body_head"
+            </name>
+            <fxId>
+              ""
+            </fxId>
+            <opened>
+              0
+            </opened>
+          </Toonz_columnFx>
+        </fx>
+      </levelColumn>
+      <levelColumn id='11'>
+        <status>
+          0
+        </status>
+        <cells>
+          <cell>
+            0 1 <level id='10'/>0001 0 
+          </cell>
+          <cell>
+            1 1 <level id='10'/>0002 0 
+          </cell>
+          <cell>
+            2 1 <level id='10'/>0003 0 
+          </cell>
+          <cell>
+            3 1 <level id='10'/>0004 0 
+          </cell>
+          <cell>
+            4 1 <level id='10'/>0001 0 
+          </cell>
+          <cell>
+            5 1 <level id='10'/>0005 0 
+          </cell>
+        </cells>
+        <fx>
+          <Toonz_columnFx id='12'>
+            <params>
+            </params>
+            <ports>
+            </ports>
+            <numberId>
+              0
+            </numberId>
+            <name>
+              "left_arm"
+            </name>
+            <fxId>
+              ""
+            </fxId>
+            <opened>
+              0
             </opened>
           </Toonz_columnFx>
         </fx>
       </levelColumn>
       <levelColumn id='14'>
         <status>
-          0 
+          0
         </status>
         <cells>
           <cell>
-            0 1 <level id='5'/>0001 0 
+            0 1 <level id='13'/>0001 0 
           </cell>
           <cell>
-            1 1 <level id='5'/>0002 0 
+            1 1 <level id='13'/>0002 0 
           </cell>
           <cell>
-            2 1 <level id='5'/>0003 0 
+            2 2 <level id='13'/>0003 0 
           </cell>
           <cell>
-            3 1 <level id='5'/>0004 0 
+            4 1 <level id='13'/>0004 0 
           </cell>
           <cell>
-            4 1 <level id='5'/>0005 0 
-          </cell>
-          <cell>
-            5 1 <level id='5'/>0006 0 
-          </cell>
-          <cell>
-            6 1 <level id='5'/>0007 0 
-          </cell>
-          <cell>
-            7 1 <level id='5'/>0008 0 
-          </cell>
-          <cell>
-            8 1 <level id='5'/>0001 0 
+            5 1 <level id='13'/>0005 0 
           </cell>
         </cells>
         <fx>
@@ -367,16 +355,142 @@
             <ports>
             </ports>
             <numberId>
-              0 
+              0
             </numberId>
             <name>
-              "flame_fx"
+              "hat"
             </name>
             <fxId>
-              "" 
+              ""
             </fxId>
             <opened>
-              0 
+              0
+            </opened>
+          </Toonz_columnFx>
+        </fx>
+      </levelColumn>
+      <levelColumn id='17'>
+        <status>
+          0
+        </status>
+        <cells>
+          <cell>
+            0 1 <level id='16'/>0001 0 
+          </cell>
+          <cell>
+            1 1 <level id='16'/>0002 0 
+          </cell>
+          <cell>
+            2 2 <level id='16'/>0003 0 
+          </cell>
+          <cell>
+            4 1 <level id='16'/>0004 0 
+          </cell>
+          <cell>
+            5 1 <level id='16'/>0005 0 
+          </cell>
+        </cells>
+        <fx>
+          <Toonz_columnFx id='18'>
+            <params>
+            </params>
+            <ports>
+            </ports>
+            <numberId>
+              0
+            </numberId>
+            <name>
+              "right_arm"
+            </name>
+            <fxId>
+              ""
+            </fxId>
+            <opened>
+              0
+            </opened>
+          </Toonz_columnFx>
+        </fx>
+      </levelColumn>
+      <levelColumn id='20'>
+        <status>
+          0
+        </status>
+        <cells>
+          <cell>
+            0 1 <level id='19'/>0001 0 
+          </cell>
+          <cell>
+            1 1 <level id='19'/>0002 0 
+          </cell>
+          <cell>
+            2 2 <level id='19'/>0003 0 
+          </cell>
+          <cell>
+            4 1 <level id='19'/>0004 0 
+          </cell>
+          <cell>
+            5 1 <level id='19'/>0005 0 
+          </cell>
+        </cells>
+        <fx>
+          <Toonz_columnFx id='21'>
+            <params>
+            </params>
+            <ports>
+            </ports>
+            <numberId>
+              0
+            </numberId>
+            <name>
+              "crystal"
+            </name>
+            <fxId>
+              ""
+            </fxId>
+            <opened>
+              0
+            </opened>
+          </Toonz_columnFx>
+        </fx>
+      </levelColumn>
+      <levelColumn id='23'>
+        <status>
+          0
+        </status>
+        <cells>
+          <cell>
+            0 1 <level id='22'/>0001 0 
+          </cell>
+          <cell>
+            1 1 <level id='22'/>0002 0 
+          </cell>
+          <cell>
+            2 2 <level id='22'/>0003 0 
+          </cell>
+          <cell>
+            4 1 <level id='22'/>0004 0 
+          </cell>
+          <cell>
+            5 1 <level id='22'/>0001 0 
+          </cell>
+        </cells>
+        <fx>
+          <Toonz_columnFx id='24'>
+            <params>
+            </params>
+            <ports>
+            </ports>
+            <numberId>
+              0
+            </numberId>
+            <name>
+              "sparks"
+            </name>
+            <fxId>
+              ""
+            </fxId>
+            <opened>
+              0
             </opened>
           </Toonz_columnFx>
         </fx>
@@ -387,44 +501,44 @@
         <parent handle="B" id="None" parentHandle="B">
         </parent>
         <isOpened>
-          0 
+          0
         </isOpened>
         <center>
-          0 0 0 0 
+          0 0 0 0
         </center>
         <status>
-          0 
+          0
         </status>
         <sx>
           <default>
-            1 
+            1
           </default>
         </sx>
         <sy>
           <default>
-            1 
+            1
           </default>
         </sy>
         <sc>
           <default>
-            1 
+            1
           </default>
         </sc>
         <nodePos>
-          24500 25550 
+          24500 25550
         </nodePos>
         <camera>
           <cameraSize>
-            0.400000 0.400000 
+            0.400000 0.400000
           </cameraSize>
           <cameraRes>
-            48 48 
+            48 48
           </cameraRes>
           <cameraXPrevalence>
-            1 
+            1
           </cameraXPrevalence>
           <interestRect>
-            0 0 -1 -1 
+            0 0 -1 -1
           </interestRect>
         </camera>
       </pegbar>
@@ -432,256 +546,358 @@
         <parent handle="B" id="None" parentHandle="B">
         </parent>
         <isOpened>
-          0 
+          0
         </isOpened>
         <center>
-          0 0 0 0 
+          0 0 0 0
         </center>
         <status>
-          0 
+          0
         </status>
         <sx>
           <default>
-            1 
+            1
           </default>
         </sx>
         <sy>
           <default>
-            1 
+            1
           </default>
         </sy>
         <sc>
           <default>
-            1 
+            1
           </default>
         </sc>
         <nodePos>
-          24500 25500 
+          24500 25500
         </nodePos>
       </pegbar>
       <pegbar id="Col1">
         <parent handle="B" id="Table" parentHandle="B">
         </parent>
         <isOpened>
-          0 
+          0
         </isOpened>
         <center>
-          0 0 0 0 
+          0 0 0 0
         </center>
         <status>
-          0 
+          0
         </status>
         <sx>
           <default>
-            1 
+            1
           </default>
         </sx>
         <sy>
           <default>
-            1 
+            1
           </default>
         </sy>
         <sc>
           <default>
-            1 
+            1
           </default>
         </sc>
         <nodePos>
-          24620 25500 
+          24620 25500
         </nodePos>
       </pegbar>
       <pegbar id="Col2">
         <parent handle="B" id="Table" parentHandle="B">
         </parent>
         <isOpened>
-          0 
+          0
         </isOpened>
         <center>
-          0 0 0 0 
+          0 0 0 0
         </center>
         <status>
-          0 
+          0
         </status>
         <sx>
           <default>
-            1 
+            1
           </default>
         </sx>
         <sy>
           <default>
-            1 
+            1
           </default>
         </sy>
         <sc>
           <default>
-            1 
+            1
           </default>
         </sc>
         <nodePos>
-          24740 25450 
+          24740 25450
         </nodePos>
       </pegbar>
       <pegbar id="Col3">
         <parent handle="B" id="Table" parentHandle="B">
         </parent>
         <isOpened>
-          0 
+          0
         </isOpened>
         <center>
-          0 0 0 0 
+          0 0 0 0
         </center>
         <status>
-          0 
+          0
         </status>
         <sx>
           <default>
-            1 
+            1
           </default>
         </sx>
         <sy>
           <default>
-            1 
+            1
           </default>
         </sy>
         <sc>
           <default>
-            1 
+            1
           </default>
         </sc>
         <nodePos>
-          24860 25400 
+          24860 25400
         </nodePos>
       </pegbar>
       <pegbar id="Col4">
         <parent handle="B" id="Table" parentHandle="B">
         </parent>
         <isOpened>
-          0 
+          0
         </isOpened>
         <center>
-          0 0 0 0 
+          0 0 0 0
         </center>
         <status>
-          0 
+          0
         </status>
         <sx>
           <default>
-            1 
+            1
           </default>
         </sx>
         <sy>
           <default>
-            1 
+            1
           </default>
         </sy>
         <sc>
           <default>
-            1 
+            1
           </default>
         </sc>
         <nodePos>
-          24980 25350 
+          24980 25350
         </nodePos>
       </pegbar>
       <pegbar id="Col5">
         <parent handle="B" id="Table" parentHandle="B">
         </parent>
         <isOpened>
-          0 
+          0
         </isOpened>
         <center>
-          0 0 0 0 
+          0 0 0 0
         </center>
         <status>
-          0 
+          0
         </status>
         <sx>
           <default>
-            1 
+            1
           </default>
         </sx>
         <sy>
           <default>
-            1 
+            1
           </default>
         </sy>
         <sc>
           <default>
-            1 
+            1
           </default>
         </sc>
         <nodePos>
-          25100 25300 
+          25100 25300
+        </nodePos>
+      </pegbar>
+      <pegbar id="Col6">
+        <parent handle="B" id="Table" parentHandle="B">
+        </parent>
+        <isOpened>
+          0
+        </isOpened>
+        <center>
+          0 0 0 0
+        </center>
+        <status>
+          0
+        </status>
+        <sx>
+          <default>
+            1
+          </default>
+        </sx>
+        <sy>
+          <default>
+            1
+          </default>
+        </sy>
+        <sc>
+          <default>
+            1
+          </default>
+        </sc>
+        <nodePos>
+          25220 25250
+        </nodePos>
+      </pegbar>
+      <pegbar id="Col7">
+        <parent handle="B" id="Table" parentHandle="B">
+        </parent>
+        <isOpened>
+          0
+        </isOpened>
+        <center>
+          0 0 0 0
+        </center>
+        <status>
+          0
+        </status>
+        <sx>
+          <default>
+            1
+          </default>
+        </sx>
+        <sy>
+          <default>
+            1
+          </default>
+        </sy>
+        <sc>
+          <default>
+            1
+          </default>
+        </sc>
+        <nodePos>
+          25340 25200
+        </nodePos>
+      </pegbar>
+      <pegbar id="Col8">
+        <parent handle="B" id="Table" parentHandle="B">
+        </parent>
+        <isOpened>
+          0
+        </isOpened>
+        <center>
+          0 0 0 0
+        </center>
+        <status>
+          0
+        </status>
+        <sx>
+          <default>
+            1
+          </default>
+        </sx>
+        <sy>
+          <default>
+            1
+          </default>
+        </sy>
+        <sc>
+          <default>
+            1
+          </default>
+        </sc>
+        <nodePos>
+          25460 25150
         </nodePos>
       </pegbar>
     </pegbars>
     <fxnodes>
       <terminal>
         <fxnode>
-          <Toonz_columnFx id='7'/>
+          <Toonz_columnFx id='3'/>
+        </fxnode>
+        <fxnode>
+          <Toonz_columnFx id='6'/>
         </fxnode>
         <fxnode>
           <Toonz_columnFx id='9'/>
         </fxnode>
         <fxnode>
-          <Toonz_columnFx id='11'/>
-        </fxnode>
-        <fxnode>
-          <Toonz_columnFx id='13'/>
+          <Toonz_columnFx id='12'/>
         </fxnode>
         <fxnode>
           <Toonz_columnFx id='15'/>
         </fxnode>
+        <fxnode>
+          <Toonz_columnFx id='18'/>
+        </fxnode>
+        <fxnode>
+          <Toonz_columnFx id='21'/>
+        </fxnode>
+        <fxnode>
+          <Toonz_columnFx id='24'/>
+        </fxnode>
       </terminal>
       <xsheet>
-        <Toonz_xsheetFx id='16'>
+        <Toonz_xsheetFx id='25'>
           <params>
           </params>
           <ports>
           </ports>
           <numberId>
-            0 
+            0
           </numberId>
           <name>
-            Xsheet 
+            Xsheet
           </name>
           <fxId>
-            "" 
+            ""
           </fxId>
           <opened>
-            0 
+            0
           </opened>
         </Toonz_xsheetFx>
       </xsheet>
       <output>
-        <Toonz_outputFx id='17'>
+        <Toonz_outputFx id='26'>
           <params>
           </params>
           <ports>
             <source>
-              <Toonz_xsheetFx id='16'/>
+              <Toonz_xsheetFx id='25'/>
             </source>
           </ports>
           <numberId>
-            0 
+            0
           </numberId>
           <name>
-            OutputFx 
+            OutputFx
           </name>
           <fxId>
-            "" 
+            ""
           </fxId>
           <opened>
-            0 
+            0
           </opened>
         </Toonz_outputFx>
       </output>
       <grid_dimension>
-        1 
+        1
       </grid_dimension>
     </fxnodes>
   </xsheet>
   <history>
-    "| OpenToonz Faroleira refinement |"
+    "| OpenToonz Mestre Aurelius 48px (Mercado Arcano) |"
   </history>
 </tnz>

@@ -1,4 +1,11 @@
-import { FEATURES, focusJourneyLandscapes, focusJourneyTimeline, type HeroLook, type PomodoroBreak } from '@per/domain';
+import {
+  FEATURES,
+  focusJourneyLandscapes,
+  focusJourneyTimeline,
+  focusRestScene,
+  type HeroLook,
+  type PomodoroBreak,
+} from '@per/domain';
 import * as Sentry from '@sentry/react-native';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -26,6 +33,7 @@ export function useFocusWidgetSync(
   const android = useFeature(FEATURES.androidWidgets);
   const focusOn = useFeature(FEATURES.focus);
   const featureOn = useFeature(FEATURES.widgetPomodoro);
+  const guildHallOn = useFeature(FEATURES.focusGuildHall);
   const widgetsOn = Platform.OS === 'android' ? android : ios;
   const [visible, setVisible] = useState(false);
   const [storedBreak, setStoredBreak] = useState<PomodoroBreak | null>(null);
@@ -68,7 +76,13 @@ export function useFocusWidgetSync(
           }).format(new Date(endsAt)),
           frames: session
             ? focusJourneyTimeline(startedAt, session.plannedSeconds, landscapes)
-            : [{ timestamp: Date.parse(startedAt), landscape: 'camp' }],
+            : [{
+              timestamp: Date.parse(startedAt),
+              landscape: focusRestScene(
+                { focusing: false, breakKind: breakTime!.kind },
+                { guildHallOn },
+              ) ?? 'camp',
+            }],
         };
       }
       await syncFocusHeroProgressWidget(focus, hero, userId, today, locale);
@@ -77,7 +91,7 @@ export function useFocusWidgetSync(
       Sentry.captureException(error, { tags: { feature: `${Platform.OS}-focus-widget` } });
     });
   }, [
-    visible, ready, confirmedSource, userId, widgetsOn, featureOn, focusOn, session, breakTime,
+    visible, ready, confirmedSource, userId, widgetsOn, featureOn, focusOn, guildHallOn, session, breakTime,
     landscapes, hero, today, locale, t, profile?.timezone,
   ]);
 }

@@ -1,8 +1,13 @@
 """Reconstrução local da Floresta da Jornada de Foco."""
 import os
+import sys
 from math import pi, sin
 
-from sprite_tools import build_sheet, grid_to_rgba, hex_rgb
+from focus_roads import road_forest
+from focus_sky import (
+    CLOUD_PERIOD, draw_continuous_clouds, draw_gibbous_moon, paint_sky_bands, save_calm_gif,
+)
+from sprite_tools import build_sheet, grid_to_rgba, hex_rgb, write_color_sheet
 
 W, H, N = 192, 170, 8
 COLORS = (
@@ -104,21 +109,29 @@ def mushroom(g, x, y, scale):
     setp(g, x + scale, y - scale * 3, idx("#C88E65"))
 
 
-def frame(number):
-    phase = 2 * pi * number / N
+def frame(number, cloud_shift=None):
+    phase = 2 * pi * (number % N) / N
+    if cloud_shift is None:
+        cloud_shift = (number * CLOUD_PERIOD) // N
     g = [[idx("#142238") for _ in range(W)] for _ in range(H)]
-    for y0, y1, color in (
+    paint_sky_bands(g, (
         (0, 34, "#142238"), (35, 62, "#203850"), (63, 90, "#34566A"),
         (91, 116, "#5F8087"), (117, 137, "#91ADA5"),
-    ):
-        rect(g, 0, y0, W - 1, y1, idx(color))
-    ellipse(g, 154, 25, 13, 13, idx("#C5D1B9"))
-    ellipse(g, 154, 25, 7, 7, idx("#E4DFAE"))
-
-    drift = round(sin(phase) * 2)
-    for x, y, width in ((20, 42, 24), (72, 27, 31), (132, 51, 20), (179, 39, 24)):
-        ellipse(g, x - 7 + drift, y, width // 2, 4, idx("#91ADA5"))
-        ellipse(g, x + 5 + drift, y - 2, width // 2, 5, idx("#C5D1B9"))
+    ), idx, seed=41)
+    # Lua gibosa espiando pela abertura alta entre as copas da esquerda (x = 40, y = 17 — acima das copas!).
+    draw_gibbous_moon(
+        g, 40, 17, 8, idx("#34566A"), idx("#5F8087"), idx("#C5D1B9"), idx("#E4DFAE"),
+        lit_right=True,
+    )
+    for x, y in ((24, 12), (146, 17), (163, 29), (154, 11)):
+        setp(g, x, y, idx("#C5D1B9"))
+    draw_continuous_clouds(
+        g, cloud_shift,
+        ((12, 46, 23, 3), (62, 68, 18, -2)),
+        idx("#203850"), idx("#34566A"), idx("#5F8087"),
+        light_pos=(40, 17, 34), c_lit_body=idx("#91ADA5"), c_lit_crest=idx("#C5D1B9"),
+        avoid_disc=(40, 17, 11),
+    )
 
     polygon(g, [(0, 123), (20, 94), (43, 117), (69, 83),
                 (96, 118), (124, 88), (153, 117), (179, 91),
@@ -134,17 +147,8 @@ def frame(number):
     polygon(g, [(0, 160), (38, 153), (80, 160), (118, 152),
                 (157, 161), (191, 153), (191, 170), (0, 170)], idx("#0C211D"))
 
-    # Estrada de terra e pedras antigas.
-    polygon(g, [(88, 137), (106, 137), (127, 170), (62, 170)], idx("#66503D"))
-    polygon(g, [(93, 139), (102, 139), (116, 170), (76, 170)], idx("#AA8659"))
-    for y in (145, 151, 157, 163, 169):
-        half = (y - 138) // 2
-        line(g, 91 - half, y, 105 + half, y, idx("#D0AE70"))
-        if y % 4:
-            setp(g, 98, y + 1, idx("#4B3A31"))
-    for x, y in ((83, 153), (111, 158), (73, 166), (118, 166)):
-        ellipse(g, x, y, 3, 1, idx("#4B3A31"))
-        setp(g, x - 1, y - 1, idx("#D0AE70"))
+    # Trilha orgânica de terra úmida, raízes, folhas caídas e manchas de luar.
+    road_forest(g, idx)
 
     tree(g, 13, 151, 112, phase, True)
     tree(g, 179, 154, 120, phase + 1.4, True)
@@ -181,15 +185,22 @@ def frame(number):
 
 
 if __name__ == "__main__":
+    root = os.path.dirname(os.path.abspath(__file__))
     preview = os.environ.get(
         "FOCUS_FOREST_REBUILD_PREVIEW",
-        os.path.join(os.path.dirname(__file__), "out", "forest_rebuild_preview"),
+        os.path.join(root, "out", "forest_rebuild_preview"),
     )
     frames = [grid_to_rgba(frame(i), PALETTE) for i in range(N)]
-    print(build_sheet(
+    if "--apply-active" in sys.argv:
+        active_dir = os.path.join(root, "..", "..", "apps", "mobile", "assets", "sprites", "focus")
+        write_color_sheet(frames, active_dir, "focus_forest_idle", fps=8, loop=True)
+    cs = build_sheet(
         frames, preview, "focus_forest_rebuild", fps=8, loop=True, preview_scale=4,
-    ))
+    )
     build_sheet(
         frames, preview, "focus_forest_rebuild_light", fps=8,
         loop=True, preview_scale=4, bg=(236, 236, 240, 255),
     )
+    save_calm_gif(frame, PALETTE, preview, "focus_forest_rebuild", scale=4)
+    save_calm_gif(frame, PALETTE, preview, "focus_forest_rebuild_light", scale=4, bg=(236, 236, 240, 255))
+    print(cs)

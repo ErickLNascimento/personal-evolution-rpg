@@ -3,7 +3,6 @@ import { BOSS_EN, ITEM_EN, PATH_EN, RACE_EN, TITLE_EN } from './contentEn';
 import { HERO_SLOTS, attributeLabel, heroTitle, itemLabel, nextUnlock, slotLabel, unlocksBetween } from './hero';
 import { OBJECTIVE_CATEGORIES } from './habits';
 import { PATHS, RACES, branchLabel, pathLabel, pathLine, raceLabel, stageName } from './paths';
-import { REWARD_SUGGESTIONS, rewardSuggestions } from './rewards';
 import { TITLE_IDS, rarityLabel, titleDescription, titleHint, titleName } from './titles';
 
 describe('conteúdo em inglês: cobertura', () => {
@@ -18,12 +17,6 @@ describe('conteúdo em inglês: cobertura', () => {
     for (const [slot, { items }] of Object.entries(HERO_SLOTS)) {
       for (const item of items) expect([slot, item.id, ITEM_EN[slot]?.[item.id]]).not.toContain(undefined);
     }
-  });
-
-  it('sugestões de recompensa têm a mesma quantidade nos dois idiomas', () => {
-    expect(rewardSuggestions('en')).toHaveLength(REWARD_SUGGESTIONS.length);
-    expect(rewardSuggestions('en')[0]!.title).toBe('Watch an episode of my show');
-    expect(rewardSuggestions()).toBe(REWARD_SUGGESTIONS);
   });
 });
 

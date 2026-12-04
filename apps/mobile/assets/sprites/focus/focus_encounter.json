@@ -7,7 +7,19 @@
     "poof",
     "slashR",
     "slashL",
-    "coin"
+    "coin",
+    "slimeForest",
+    "poofForest",
+    "slimeIce",
+    "poofIce",
+    "slimeMagma",
+    "poofMagma",
+    "slimeSwamp",
+    "poofSwamp",
+    "slimeSand",
+    "poofSand",
+    "slimeCrystal",
+    "poofCrystal"
   ],
-  "emptyRow": 5
+  "emptyRow": 17
 }

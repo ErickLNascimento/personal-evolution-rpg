@@ -2,7 +2,7 @@ import { addDays, compareLocalDates, startOfWeek, type LocalDate } from './dates
 
 /**
  * Situação de um dia para o streak:
- * - `complete`: todas as missões agendadas foram concluídas
+ * - `complete`: todas as missões agendadas foram concluídas (ou a meta mínima, se ligada)
  * - `missed`: havia missão agendada e ao menos uma ficou sem registro
  * - `none`: nenhuma missão agendada (não conta nem quebra)
  */
@@ -18,6 +18,8 @@ export interface StreakOptions {
   openDays?: number;
   /** Dias cobertos por um escudo de streak: a falta não soma nem quebra. */
   shielded?: ReadonlySet<LocalDate>;
+  /** Meta mínima: o dia conta com metade das missões feitas (lida por `dayStatuses`). */
+  minGoal?: boolean;
 }
 
 export interface StreakResult {

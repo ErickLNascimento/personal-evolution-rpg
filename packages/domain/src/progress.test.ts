@@ -197,3 +197,29 @@ describe('escudos de streak no histórico', () => {
     expect(streakShieldDates([daily], logs, '2026-11-22', 2, new Set(['2026-11-17']))).toEqual([]);
   });
 });
+
+describe('meta mínima da sequência', () => {
+  const a: Habit = { ...daily, id: 'a' };
+  const b: Habit = { ...daily, id: 'b' };
+  const c: Habit = { ...daily, id: 'c' };
+  const logs: HabitLogEntry[] = [
+    // 2 de 3 missões em cada dia
+    ...['2026-11-20', '2026-11-21', '2026-11-22'].flatMap((localDate) => [
+      { habitId: 'a', localDate },
+      { habitId: 'b', localDate },
+    ]),
+  ];
+
+  it('com a meta ligada, metade (arredondada para cima) conta o dia', () => {
+    const strict = streakFrom([a, b, c], logs, '2026-11-22', 90, { openDays: 1 });
+    const goal = streakFrom([a, b, c], logs, '2026-11-22', 90, { openDays: 1, minGoal: true });
+    expect(goal.current).toBe(3);
+    expect(strict.current).toBe(0);
+  });
+
+  it('1 de 3 não atinge a meta', () => {
+    const one: HabitLogEntry[] = [{ habitId: 'a', localDate: '2026-11-21' }];
+    const s = streakFrom([a, b, c], one, '2026-11-22', 90, { openDays: 1, minGoal: true });
+    expect(s.current).toBe(0);
+  });
+});

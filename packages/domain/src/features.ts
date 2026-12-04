@@ -15,6 +15,10 @@ export const FEATURES = {
   vacation: 'feature_vacation',
   /** Pop-up que pede uma nota de 1 a 5 depois de momentos bons. */
   feedbackPrompt: 'feature_feedback_prompt',
+  /** Convite e pesquisa Antes x Depois dos heróis e cenários para os testers. */
+  artSurvey: 'feature_art_survey',
+  /** Coleção expandida do Mercado Arcano (novas auras, vestes, cabelos, olhos místicos e títulos da Loja). */
+  shopCollection: 'feature_shop_collection',
   /** Cartão "Resumo da semana" na tela Hoje, de segunda a quarta. */
   weeklyRecap: 'feature_weekly_recap',
   /** Patentes dos chefes: cada vitória faz o chefe voltar mais forte. */
@@ -67,6 +71,10 @@ export const FEATURES = {
   focusExpand: 'feature_focus_expand',
   /** Rodízio diário de cenários, com a fogueira como ponto inicial. */
   focusRotation: 'feature_focus_rotation',
+  /** Salão da Guilda na preparação da aventura e na pausa longa de 15 min do Pomodoro. */
+  focusGuildHall: 'feature_focus_guild_hall',
+  /** Botão "Reiniciar ciclo" na tela de Foco: zera as jornadas do ciclo do Pomodoro. */
+  focusCycleReset: 'feature_focus_cycle_reset',
   /** Mundo vivo da Jornada de Foco: transição suave entre cenários (e, depois, fauna e atmosfera). */
   focusLivingWorld: 'feature_focus_living_world',
   /** Widget iOS de progresso e Live Activity do timer de foco. */
@@ -85,6 +93,18 @@ export const FEATURES = {
   officialLook: 'feature_official_look',
   /** Missões em mais de uma área da vida (até 3): contam em todas elas. */
   multiArea: 'feature_multi_area',
+  /** Volta ao app: bônus de Cristais, herói cansado/adormecido e escada de avisos de volta. */
+  comeback: 'feature_comeback',
+  /** Voz do herói: avisos de streak com texto do caminho do herói. */
+  heroVoice: 'feature_hero_voice',
+  /** Cena de comemoração nos marcos de sequência (7, 30, 100 e 365 dias). */
+  streakMilestones: 'feature_streak_milestones',
+  /** Aviso de streak em risco no horário em que a pessoa costuma concluir as missões. */
+  smartTiming: 'feature_smart_timing',
+  /** Meta mínima: metade das missões do dia (arredondada para cima) já mantém a sequência. */
+  minGoal: 'feature_min_goal',
+  /** Sequência em dupla com um amigo, com cutucada (aviso na tela Hoje do amigo). */
+  duoStreak: 'feature_duo_streak',
   // Recursos anteriores à regra das flags (ligados por padrão; ver LEGACY_FEATURES).
   shop: 'feature_shop',
   challenges: 'feature_challenges',

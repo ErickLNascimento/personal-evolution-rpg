@@ -1,8 +1,8 @@
 {
-  "image": "faroleira_celebrate.png",
+  "image": "merchant_celebrate.png",
   "frameWidth": 48,
   "frameHeight": 48,
-  "frameCount": 9,
+  "frameCount": 6,
   "fps": 10,
   "loop": false
 }

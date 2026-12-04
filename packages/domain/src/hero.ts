@@ -62,14 +62,6 @@ export const CLASS_CATALOG: Record<
   necromante: { tier: 3, minLevel: 10, price: 800, area: 'knowledge', areaPct: 20, perk: '+3 Cristais por missão concluída depois das 20h' },
 };
 
-export const CLASS_TIER_LABEL: Record<number, string> = {
-  1: 'Inicial',
-  2: 'Especialista',
-  3: 'Avançada',
-  4: 'Rara',
-  5: 'Lendária',
-};
-
 /** A classe é usável: grátis ou já comprada. */
 export function ownsClass(heroClass: HeroClass, owned: ReadonlySet<string>): boolean {
   return CLASS_CATALOG[heroClass].price === 0 || owned.has(heroClass);
@@ -108,6 +100,8 @@ export interface HeroItem {
   color?: string;
   /** Item exclusivo da Loja: comprado com Cristais (em vez de liberado por nível). */
   price?: number;
+  /** Faz parte da coleção expandida do Mercado Arcano (`feature_shop_collection`). */
+  collection?: boolean;
 }
 
 export const SKIN_TONES: readonly HeroItem[] = [
@@ -149,6 +143,8 @@ export const HAIR_COLORS: readonly HeroItem[] = [
   { id: 'loja-cabelo-menta', label: 'Menta', level: 1, color: '#34D399', price: 100 },
   { id: 'loja-cabelo-fogo', label: 'Fogo', level: 1, color: '#F97316', price: 100 },
   { id: 'loja-cabelo-neve', label: 'Neve', level: 1, color: '#F5F5F5', price: 150 },
+  { id: 'loja-cabelo-lavanda', label: 'Lavanda lunar', level: 1, color: '#C4B5FD', price: 140, collection: true },
+  { id: 'loja-cabelo-solar', label: 'Ouro solar', level: 1, color: '#FBBF24', price: 180, collection: true },
 ];
 
 export const EYE_COLORS: readonly HeroItem[] = [
@@ -159,6 +155,10 @@ export const EYE_COLORS: readonly HeroItem[] = [
   { id: 'violeta', label: 'Violeta', level: 7, color: '#8E4FE8' },
   { id: 'carmesim', label: 'Carmesim', level: 12, color: '#D8283F' },
   { id: 'dourado', label: 'Dourado', level: 16, color: '#F2C230' },
+  // Loja
+  { id: 'loja-olhos-glacial', label: 'Olhar glacial', level: 1, color: '#67E8F9', price: 130, collection: true },
+  { id: 'loja-olhos-vibora', label: 'Olhar de víbora', level: 1, color: '#4ADE80', price: 150, collection: true },
+  { id: 'loja-olhos-rosa', label: 'Chama astral', level: 1, color: '#F472B6', price: 190, collection: true },
 ];
 
 export const OUTFIT_COLORS: readonly HeroItem[] = [
@@ -176,6 +176,9 @@ export const OUTFIT_COLORS: readonly HeroItem[] = [
   { id: 'loja-roupa-vinho', label: 'Vinho', level: 1, color: '#7A2236', price: 120 },
   { id: 'loja-roupa-celeste', label: 'Celeste', level: 1, color: '#5DADE2', price: 120 },
   { id: 'loja-roupa-grafite', label: 'Grafite', level: 1, color: '#52606D', price: 120 },
+  { id: 'loja-roupa-jade', label: 'Manto de jade', level: 1, color: '#1D785F', price: 160, collection: true },
+  { id: 'loja-roupa-crepusculo', label: 'Crepúsculo arcano', level: 1, color: '#4C2882', price: 180, collection: true },
+  { id: 'loja-roupa-draconica', label: 'Escama rubra', level: 1, color: '#9E2A2B', price: 240, collection: true },
 ];
 
 export const AURAS: readonly HeroItem[] = [
@@ -191,6 +194,9 @@ export const AURAS: readonly HeroItem[] = [
   { id: 'loja-aura-esmeralda', label: 'Esmeralda', level: 1, color: '#2EE59D', price: 200 },
   { id: 'loja-aura-sakura', label: 'Sakura', level: 1, color: '#FF8FC7', price: 250 },
   { id: 'loja-aura-sombra', label: 'Sombra', level: 1, color: '#6B4FBB', price: 300 },
+  { id: 'loja-aura-astral', label: 'Estrela astral', level: 1, color: '#38BDF8', price: 280, collection: true },
+  { id: 'loja-aura-fenix', label: 'Chama de fênix', level: 1, color: '#FF6B35', price: 350, collection: true },
+  { id: 'loja-aura-celestial', label: 'Luz celestial', level: 1, color: '#FEF08A', price: 450, collection: true },
 ];
 
 export const ACCESSORIES: readonly HeroItem[] = [
@@ -263,9 +269,15 @@ export function isUnlocked(item: HeroItem, level: number, owned: ReadonlySet<str
 }
 
 /** Cosméticos vendidos na Loja (espelha `cosmetic_catalog` do banco). */
-export const SHOP_COSMETICS: readonly { slot: HeroSlot; item: HeroItem }[] = (
-  ['aura', 'outfit', 'hairColor'] as HeroSlot[]
-).flatMap((slot) => HERO_SLOTS[slot].items.filter((i) => i.price !== undefined).map((item) => ({ slot, item })));
+export const SHOP_COSMETIC_SLOTS = ['aura', 'outfit', 'hairColor', 'eyes'] as const;
+export type ShopCosmeticSlot = (typeof SHOP_COSMETIC_SLOTS)[number];
+
+export const SHOP_COSMETICS: readonly { slot: ShopCosmeticSlot; item: HeroItem }[] =
+  SHOP_COSMETIC_SLOTS.flatMap((slot) =>
+    HERO_SLOTS[slot].items
+      .filter((i) => i.price !== undefined)
+      .map((item) => ({ slot, item })),
+  );
 
 /**
  * Lê a aparência salva (jsonb livre) e garante que só há peças existentes e

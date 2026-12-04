@@ -373,24 +373,28 @@ test('mantém as missões, agenda cenários e abre Foco somente até o término'
   assert.equal(published.at(-1).widgetURL, 'evolutionrpg:///');
 });
 
-for (const phase of ['shortBreak', 'longBreak']) {
-  test(`mostra acampamento estático durante ${phase}`, async () => {
+for (const [phase, sceneName, uri] of [
+  ['shortBreak', 'camp', 'file://camp.png'],
+  ['longBreak', 'camp', 'file://camp.png'],
+  ['longBreak', 'guildHall', 'file://guildHall.png'],
+]) {
+  test(`mostra cenário estático ${sceneName} durante ${phase}`, async () => {
     const published = [];
     const sync = createAndroidSnapshotSync({
       portrait: async () => 'file://portrait.png',
       scenes: async (scenes) => {
-        assert.deepEqual(scenes, ['camp']);
-        return { camp: 'file://camp.png' };
+        assert.deepEqual(scenes, [sceneName]);
+        return { [sceneName]: uri };
       },
       publish: (props) => published.push(props),
     }, palette);
     sync.setContext({ userId: 'account-a', enabled: true, focusEnabled: true });
     await sync.sync(snapshot, hero, 'account-a');
     await sync.syncFocus({
-      ...focus, phase, frames: [{ timestamp: focus.frames[0].timestamp, landscape: 'camp' }],
+      ...focus, phase, frames: [{ timestamp: focus.frames[0].timestamp, landscape: sceneName }],
     }, hero, 'account-a');
     assert.equal(published.at(-1).focusTimeline[0].focus.phase, phase);
-    assert.equal(published.at(-1).focusTimeline[0].focus.sceneImageUri, 'file://camp.png');
+    assert.equal(published.at(-1).focusTimeline[0].focus.sceneImageUri, uri);
   });
 }
 

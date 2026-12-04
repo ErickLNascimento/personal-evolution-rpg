@@ -3,6 +3,7 @@ import {
   bossText,
   FEATURES,
   formatSocialCode,
+  friendInviteLink,
   sortDuoQuests,
   groupBossState,
   MAX_GROUP_MEMBERS,
@@ -34,6 +35,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { refreshInvites } from '@/features/social/invites';
 import { DUO_COLOR, DuoQuestRow } from '@/components/duo/DuoQuestRow';
 import { fetchDuoQuests, type DuoQuest } from '@/features/duo/api';
+import { inviteDuoStreak } from '@/features/duoStreak/api';
 import { useFeature } from '@/features/profile/useFeature';
 import { useToday } from '@/features/profile/useToday';
 import {
@@ -77,6 +79,7 @@ export default function SocialScreen() {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
   const duoOn = useFeature(FEATURES.duoQuests);
+  const duoStreakOn = useFeature(FEATURES.duoStreak);
   const { today } = useToday();
   const load = useCallback(async (): Promise<Result<SocialData>> => {
     if (!userId) return { data: null, error: tr('social.signedOut') };
@@ -230,6 +233,14 @@ export default function SocialScreen() {
                   t('social.friendInfo', { level: f.level, streak: f.streak }),
                   [
                     { text: t('social.close'), style: 'cancel' },
+                    ...(duoStreakOn
+                      ? [
+                          {
+                            text: t('duoStreak.invite'),
+                            onPress: () => void run(`duostreak:${f.userId}`, () => inviteDuoStreak(f.userId), () => t('duoStreak.inviteSent')),
+                          },
+                        ]
+                      : []),
                     ...(duoOn
                       ? [
                           {
@@ -356,7 +367,7 @@ export default function SocialScreen() {
             variant="secondary"
             onPress={() =>
               void Share.share({
-                message: t('social.shareMessage', { code }),
+                message: t('social.shareMessage', { code, link: friendInviteLink(me.friendCode) }),
               })
             }
           />

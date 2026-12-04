@@ -24,6 +24,17 @@ describe('feature flags', () => {
     expect(enabledFeatures([]).has(FEATURES.focusMoonlitBeach)).toBe(false);
     expect(enabledFeatures([]).has(FEATURES.focusSnowTundra)).toBe(false);
     expect(enabledFeatures([]).has(FEATURES.focusRotation)).toBe(false);
+    expect(enabledFeatures([]).has(FEATURES.focusGuildHall)).toBe(false);
+    expect(enabledFeatures([{ key: FEATURES.focusGuildHall, value: 0 }]).has(FEATURES.focusGuildHall)).toBe(false);
+    expect(enabledFeatures([{ key: FEATURES.focusGuildHall, value: 1 }]).has(FEATURES.focusGuildHall)).toBe(true);
+    expect(enabledFeatures([]).has(FEATURES.artSurvey)).toBe(false);
+    expect(enabledFeatures([{ key: FEATURES.artSurvey, value: 0 }]).has(FEATURES.artSurvey)).toBe(false);
+    expect(enabledFeatures([{ key: FEATURES.artSurvey, value: 1 }]).has(FEATURES.artSurvey)).toBe(true);
+    expect(enabledFeatures([]).has(FEATURES.shopCollection)).toBe(false);
+    expect(enabledFeatures([{ key: FEATURES.shopCollection, value: 0 }]).has(FEATURES.shopCollection)).toBe(false);
+    expect(enabledFeatures([{ key: FEATURES.shopCollection, value: 1 }]).has(FEATURES.shopCollection)).toBe(true);
+    expect(enabledFeatures([]).has(FEATURES.focusCycleReset)).toBe(false);
+    expect(enabledFeatures([{ key: FEATURES.focusCycleReset, value: 1 }]).has(FEATURES.focusCycleReset)).toBe(true);
     expect(enabledFeatures([{ key: FEATURES.focus, value: 1 }]).has(FEATURES.focus)).toBe(true);
     expect(enabledFeatures([{ key: FEATURES.iosWidgets, value: 1 }]).has(FEATURES.iosWidgets)).toBe(true);
     expect(enabledFeatures([{ key: FEATURES.androidWidgets, value: 1 }]).has(FEATURES.androidWidgets)).toBe(true);

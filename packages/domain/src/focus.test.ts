@@ -10,11 +10,14 @@ import {
   focusJourneyMoment,
   focusOracleWisdomIndex,
   focusProgress,
+  focusRestScene,
   isFocusDuration,
   isFocusDurationSeconds,
   pomodoroBreakAfter,
   pomodoroBreakProgress,
+  canResetPomodoroCycle,
   endPomodoroBreak,
+  resetPomodoroCycle,
   pomodoroDuringFocus,
   POMODORO_LONG_BREAK_SECONDS,
   POMODORO_SHORT_BREAK_SECONDS,
@@ -118,6 +121,21 @@ describe('sessão de foco', () => {
     expect(Date.parse(pomodoroBreakAfter(1, now).endsAt) - now.getTime()).toBe(
       POMODORO_SHORT_BREAK_SECONDS * 1000,
     );
+  });
+
+  it('alterna Salão da Guilda (preparação e pausa longa) e Acampamento (pausas curtas) conforme a flag', () => {
+    const off = { guildHallOn: false, rotationOn: false };
+    const offRot = { guildHallOn: false, rotationOn: true };
+    const on = { guildHallOn: true, rotationOn: true };
+
+    expect(focusRestScene({ focusing: true, breakKind: null }, on)).toBeNull();
+    expect(focusRestScene({ focusing: false, breakKind: null }, off)).toBeNull();
+    expect(focusRestScene({ focusing: false, breakKind: null }, offRot)).toBe('camp');
+    expect(focusRestScene({ focusing: false, breakKind: null }, on)).toBe('guildHall');
+    expect(focusRestScene({ focusing: false, breakKind: 'short' }, off)).toBe('camp');
+    expect(focusRestScene({ focusing: false, breakKind: 'short' }, on)).toBe('camp');
+    expect(focusRestScene({ focusing: false, breakKind: 'long' }, off)).toBe('camp');
+    expect(focusRestScene({ focusing: false, breakKind: 'long' }, on)).toBe('guildHall');
   });
 
   it('intercala encontros com travessias e paisagens', () => {
@@ -242,6 +260,23 @@ describe('foco em andamento com uma pausa salva', () => {
   it('encerrar a pausa curta mantém o ciclo, e a longa o reinicia', () => {
     expect(endPomodoroBreak(pause('short', 3))).toEqual({ breakTime: null, completedInCycle: 3 });
     expect(endPomodoroBreak(pause('long', 4))).toEqual({ breakTime: null, completedInCycle: 0 });
+  });
+});
+
+describe('reiniciar o ciclo do Pomodoro', () => {
+  it('só permite fora da pausa e com jornadas no ciclo', () => {
+    expect(canResetPomodoroCycle({ breakTime: null, completedInCycle: 0 })).toBe(false);
+    expect(canResetPomodoroCycle({ breakTime: null, completedInCycle: 2 })).toBe(true);
+    const during = pomodoroBreakAfter(1, new Date('2026-12-02T10:00:00Z'));
+    expect(canResetPomodoroCycle({ breakTime: during, completedInCycle: 2 })).toBe(false);
+  });
+
+  it('zera as jornadas e a próxima pausa volta a ser curta', () => {
+    const reset = resetPomodoroCycle();
+    expect(reset).toEqual({ breakTime: null, completedInCycle: 0 });
+    const next = pomodoroBreakAfter(reset.completedInCycle, new Date('2026-12-02T10:00:00Z'));
+    expect(next.kind).toBe('short');
+    expect(next.completedInCycle).toBe(1);
   });
 });
 

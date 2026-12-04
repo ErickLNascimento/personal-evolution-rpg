@@ -182,6 +182,8 @@ export const ITEM_EN: Record<string, Record<string, string>> = {
     'loja-cabelo-menta': 'Mint',
     'loja-cabelo-fogo': 'Fire',
     'loja-cabelo-neve': 'Snow',
+    'loja-cabelo-lavanda': 'Lunar lavender',
+    'loja-cabelo-solar': 'Solar gold',
   },
   eyes: {
     castanho: 'Brown',
@@ -191,6 +193,9 @@ export const ITEM_EN: Record<string, Record<string, string>> = {
     violeta: 'Violet',
     carmesim: 'Crimson',
     dourado: 'Golden',
+    'loja-olhos-glacial': 'Glacial gaze',
+    'loja-olhos-vibora': 'Viper gaze',
+    'loja-olhos-rosa': 'Astral flame',
   },
   outfit: {
     oficial: 'Class color',
@@ -205,6 +210,9 @@ export const ITEM_EN: Record<string, Record<string, string>> = {
     'loja-roupa-vinho': 'Wine',
     'loja-roupa-celeste': 'Sky blue',
     'loja-roupa-grafite': 'Graphite',
+    'loja-roupa-jade': 'Jade mantle',
+    'loja-roupa-crepusculo': 'Arcane dusk',
+    'loja-roupa-draconica': 'Crimson scale',
   },
   aura: {
     nenhuma: 'None',
@@ -218,6 +226,9 @@ export const ITEM_EN: Record<string, Record<string, string>> = {
     'loja-aura-esmeralda': 'Emerald',
     'loja-aura-sakura': 'Sakura',
     'loja-aura-sombra': 'Shadow',
+    'loja-aura-astral': 'Astral star',
+    'loja-aura-fenix': 'Phoenix flame',
+    'loja-aura-celestial': 'Celestial light',
   },
   accessory: {
     nenhum: 'None',
@@ -291,6 +302,22 @@ export const TITLE_EN: Record<string, { name: Name; description: string; hint?: 
     name: same('Reborn'),
     description: 'Achieved a Personal growth goal.',
   },
+  'loja-titulo-errante': {
+    name: same('Starfarer'),
+    description: 'Honor relic from the Arcane Market.',
+  },
+  'loja-titulo-alquimista': {
+    name: same('Royal Alchemist'),
+    description: 'Honor relic from the Arcane Market.',
+  },
+  'loja-titulo-mecenas': {
+    name: same('Guild Patron'),
+    description: 'Honor relic from the Arcane Market.',
+  },
+  'loja-titulo-soberano': {
+    name: ['Arcane Sovereign', 'Arcane Sovereign'],
+    description: 'Supreme insignia from the Arcane Market.',
+  },
 };
 
 export const BOSS_EN: Record<string, { name: string; taunt: string }> = {
@@ -307,11 +334,3 @@ export const BOSS_EN: Record<string, { name: string; taunt: string }> = {
   mimico: { name: 'Mimic of Excuses', taunt: "Not today, tomorrow I promise." },
   medusa: { name: 'Medusa of Spending', taunt: "Buy it, it's on sale!" },
 };
-
-/** Sugestões de recompensa, na mesma ordem das em português. */
-export const REWARD_SUGGESTIONS_EN: readonly string[] = [
-  'Watch an episode of my show',
-  'A guilt-free treat',
-  '1 hour of video games',
-  'Order takeout on the weekend',
-];

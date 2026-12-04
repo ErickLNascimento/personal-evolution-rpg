@@ -86,6 +86,7 @@ function RealProgress() {
   const { profile } = useProfile();
   const moodOn = useFeature(FEATURES.moodJournal);
   const shieldsOn = useFeature(FEATURES.streakShields);
+  const minGoalOn = useFeature(FEATURES.minGoal);
   const oracleOn = useFeature(FEATURES.oracle);
   const load = useCallback(async () => {
     const p = await fetchProgress(
@@ -150,6 +151,7 @@ function RealProgress() {
   const streak = streakFrom(data.habits, data.logs, today, STREAK_WINDOW, {
     openDays: 1,
     shielded: data.shields?.usedDates ?? new Set(),
+    minGoal: minGoalOn,
   });
   const chart = dailyXp(data.xp, addDays(today, -(CHART_DAYS - 1)), today);
   const thisWeek = weekSummary(data.habits, data.logs, data.xp, today, today);

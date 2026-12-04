@@ -31,6 +31,15 @@ const base: SmartNotificationInput = {
 };
 
 describe('notificações inteligentes', () => {
+  it('com meta mínima, o aviso de hoje some depois de metade das missões', () => {
+    const none = smartNotifications({ ...base, minGoal: true });
+    expect(none.find((x) => x.id === 'streak:2026-11-23')!.body).toContain('Falta 1 missão');
+    const half = smartNotifications({ ...base, minGoal: true, completedToday: new Set(['a']) });
+    expect(half.some((x) => x.id === 'streak:2026-11-23')).toBe(false);
+    const strict = smartNotifications({ ...base, completedToday: new Set(['a']) });
+    expect(strict.some((x) => x.id === 'streak:2026-11-23')).toBe(true);
+  });
+
   it('streak em risco hoje e nos próximos dias com missão', () => {
     const n = smartNotifications(base);
     const streak = n.filter((x) => x.kind === 'streak');

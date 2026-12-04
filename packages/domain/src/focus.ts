@@ -8,6 +8,25 @@ export const POMODORO_SHORT_BREAK_SECONDS = 5 * 60;
 export const POMODORO_LONG_BREAK_SECONDS = 15 * 60;
 export const POMODORO_LONG_BREAK_EVERY = 4;
 export type PomodoroBreakKind = 'short' | 'long';
+export type FocusRestScene = 'camp' | 'guildHall';
+
+/**
+ * Cenário de repouso fora da caminhada da Jornada:
+ * - Com `guildHallOn`: começa no Salão da Guilda (preparação), monta Acampamento nas pausas curtas
+ *   (5 min) e retorna ao Salão da Guilda na pausa longa (15 min).
+ * - Sem `guildHallOn`: preserva o comportamento anterior (Acampamento nas pausas e, com
+ *   `rotationOn`, também na preparação).
+ */
+export function focusRestScene(
+  state: { focusing: boolean; breakKind: PomodoroBreakKind | null },
+  options: { guildHallOn: boolean; rotationOn?: boolean },
+): FocusRestScene | null {
+  if (state.focusing) return null;
+  if (state.breakKind === 'short') return 'camp';
+  if (state.breakKind === 'long') return options.guildHallOn ? 'guildHall' : 'camp';
+  if (options.guildHallOn) return 'guildHall';
+  return options.rotationOn ? 'camp' : null;
+}
 
 export interface PomodoroBreak {
   kind: PomodoroBreakKind;
@@ -238,6 +257,16 @@ export function endPomodoroBreak(memory: PomodoroMemory): PomodoroMemory {
         ? 0
         : Math.min(memory.completedInCycle, POMODORO_LONG_BREAK_EVERY - 1),
   };
+}
+
+/** Só dá para reiniciar o ciclo fora da pausa e com ao menos uma jornada concluída nele. */
+export function canResetPomodoroCycle(memory: PomodoroMemory): boolean {
+  return memory.breakTime === null && memory.completedInCycle > 0;
+}
+
+/** Reinicia o ciclo do Pomodoro: zera as jornadas; a próxima pausa volta a ser curta. */
+export function resetPomodoroCycle(): PomodoroMemory {
+  return { breakTime: null, completedInCycle: 0 };
 }
 
 /**

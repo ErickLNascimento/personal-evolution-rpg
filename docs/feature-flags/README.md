@@ -121,6 +121,71 @@ update public.app_settings set value = 1 where key = 'feature_focus';
 update public.app_settings set value = 0 where key = 'feature_focus';
 ```
 
+### Salão da Guilda na Jornada de Foco: `feature_focus_guild_hall`
+
+Coloca o herói dentro do **Salão da Guilda** antes de iniciar a aventura (preparação) e durante a
+pausa longa de 15 minutos ao concluir o ciclo de 4 sessões do Pomodoro (inclusive no widget com
+`feature_widget_pomodoro`), mantendo as 3 pausas curtas de 5 minutos ao ar livre no Acampamento.
+Desligada, a preparação e a pausa longa seguem mostrando o cenário anterior (`camp` ou o primeiro
+bioma). Não cria tabela pessoal nem RPC de escrita. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_guild_hall';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_guild_hall';
+```
+
+### Pesquisa de Arte com Testers (Antes × Depois): `feature_art_survey`
+
+Dispara na tela Hoje (logo após fechar as Novidades) uma tela/modal convidando os testers a abrir o
+formulário web interativo com os GIFs **Antes × Depois** dos Heróis (9 classes) e dos 16 Cenários de
+Foco (`https://ericklnascimento.github.io/personal-evolution-rpg/pesquisa-arte/`), além de exibir um
+atalho em **Perfil → Enviar feedback**. As respostas do formulário são gravadas pela RPC
+`public.submit_art_survey` na tabela privada `public.art_survey_responses` (com RLS ligado; quando a
+flag está desligada, `submit_art_survey` recusa com `PR050`). **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_art_survey';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_art_survey';
+
+-- consultar respostas recebidas dos testers
+select created_at, tester_name, hero_rating, guild_loop_rating, fav_heroes, fav_scenes, next_scenes, open_feedback
+from public.art_survey_responses
+order by created_at desc;
+```
+
+### Coleção Expandida do Mercado Arcano: `feature_shop_collection`
+
+Libera os 11 novos cosméticos do Mercado Arcano (novas auras, vestes, cabelos e o novo espaço de
+olhos místicos) e os 4 Títulos de Honra compráveis com Cristais (`buy_shop_title`). Com a flag
+desligada, os itens e títulos não adquiridos ficam ocultos na Loja e no Relicário e `buy_cosmetic` /
+`buy_shop_title` recusam novas compras da coleção com `PR050` (quem já comprou continua podendo
+equipar). **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_shop_collection';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_shop_collection';
+```
+
+### Reiniciar o ciclo do Pomodoro: `feature_focus_cycle_reset`
+
+Mostra o botão **Reiniciar ciclo** abaixo das jornadas do ciclo na tela de Foco, fora da jornada e da
+pausa, quando já há ao menos uma jornada concluída no ciclo. Após confirmar, as jornadas do ciclo
+voltam a zero e a próxima pausa volta a ser curta. O ciclo fica só no aparelho: não cria tabela
+pessoal nem RPC de escrita. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_focus_cycle_reset';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_focus_cycle_reset';
+```
+
 ### Widgets e Live Activity no iOS: `feature_ios_widgets`
 
 Widget da tela inicial com nível do herói e missões concluídas hoje, além da Live Activity do foco
@@ -713,6 +778,94 @@ acrescentar área extra é recusado (`PR050`) e as extras já salvas deixam de c
 update public.app_settings set value = 1 where key = 'feature_multi_area';
 -- desligar
 update public.app_settings set value = 0 where key = 'feature_multi_area';
+```
+
+### Volta ao app: `feature_comeback`
+
+Cartão na tela Hoje quando o herói está cansado (2 a 3 dias sem missão) ou adormecido (4 ou mais), com
+o bônus de boas-vindas (20 Cristais, uma vez por ausência de 3 dias ou mais, sem férias na pausa; vale
+até o dia seguinte ao registro da volta). Também agenda no aparelho a escada de avisos do herói, 2, 4,
+7 e 14 dias depois do último dia com missão, às 18h30 (e um aviso no 1º dia de quem ainda não
+concluiu nenhuma), respeitando o interruptor de avisos inteligentes do Perfil. Desligada, o cartão
+e os avisos somem e `claim_comeback_bonus` recusa com `PR050`. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_comeback';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_comeback';
+```
+
+### Meta mínima da sequência: `feature_min_goal`
+
+Metade das missões agendadas do dia (arredondada para cima) já mantém a sequência; antes eram todas. O
+bônus de dia perfeito continua exigindo todas. Vale no app (tela Hoje, Progresso, marcos, escudos
+automáticos e o aviso de sequência em risco) e no banco (`user_streak`, a sequência vista pelos amigos, e
+`use_streak_shield`, que recusa com `PR021` um dia que já cumpre a meta). Desligada, vale a regra antiga.
+Não há RPC nova que grave: só muda como o dia é contado. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_min_goal';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_min_goal';
+```
+
+### Sequência em dupla: `feature_duo_streak`
+
+Dois amigos mantêm uma sequência juntos (convite pela Fogueira, até 3 duplas por pessoa). O dia conta
+quando os dois cumprem a meta do dia (segue `feature_min_goal`); dia sem missão de um dos dois não
+conta nem quebra, com 1 falta perdoada por semana para a dupla. Dá para cutucar o amigo que ainda não
+cumpriu (1 por dia): ele vê o recado na tela Hoje (sem push; o aviso com o app fechado depende de
+`feature_push`). Desfazer a amizade encerra a dupla. Tabelas `duo_streaks` e `streak_nudges`. Desligada,
+`my_duo_streaks` devolve lista vazia e as demais funções recusam com `PR050`. Exige `feature_social`.
+**Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_duo_streak';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_duo_streak';
+```
+
+O link de convite por amizade (`.../site/amigo.html?code=K7Q2PM`, que abre `evolutionrpg://amigo?code=...`)
+não tem flag: a página fica em `docs/site/amigo.html` e a tela `amigo` só envia o pedido de amizade.
+
+### Voz do herói: `feature_hero_voice`
+
+O aviso de sequência em risco de hoje vem na voz do herói, com texto do caminho dele. Só afeta os avisos
+locais; não há função do banco. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_hero_voice';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_hero_voice';
+```
+
+### Marcos de sequência: `feature_streak_milestones`
+
+Cena de comemoração quando a sequência chega a 7, 30, 100 e 365 dias (uma vez por marco, no
+aparelho), conferida quando o dia de hoje fica perfeito. Sem função do banco. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_streak_milestones';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_streak_milestones';
+```
+
+### Horário inteligente: `feature_smart_timing`
+
+O aviso de sequência em risco chega 1h30 depois da hora em que a pessoa costuma concluir as missões
+(mediana dos últimos 30 dias, com 8 registros ou mais), entre 12h e 20h30. Sem histórico, fica às
+20h30. Sem função do banco. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_smart_timing';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_smart_timing';
 ```
 
 ### Loja: `feature_shop`

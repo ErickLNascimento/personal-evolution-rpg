@@ -12,6 +12,8 @@ import os
 import sys
 from math import pi, sin
 
+from focus_roads import road_mountains
+from focus_sky import CLOUD_PERIOD, draw_continuous_clouds, paint_sky_bands, save_calm_gif
 from sprite_tools import build_sheet, grid_to_rgba, hex_rgb, write_color_sheet
 
 W, H, N = 192, 170, 8
@@ -23,6 +25,7 @@ COLORS = (
     "#667767", "#8B9877", "#B8B68B", "#2D493D", "#45614B",
     "#71805A", "#A8A66D", "#D2BE7A", "#443B39", "#675349",
     "#927054", "#C29462", "#D7AF72", "#765044", "#A8624D",
+    "#4FA3B8", "#B6F2EA",
 )
 PALETTE = [(0, 0, 0, 0)] + [(*hex_rgb(c), 255) for c in COLORS[1:]]
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -125,48 +128,73 @@ def mountain(grid, points, color, lit_edges=()):
         line(grid, *start, *end, edge)
 
 
-def frame(number):
-    phase = 2 * pi * number / N
+def frame(number, cloud_shift=None):
+    phase = 2 * pi * (number % N) / N
+    if cloud_shift is None:
+        cloud_shift = (number * CLOUD_PERIOD) // N
     grid = [[idx("#121C31") for _ in range(W)] for _ in range(H)]
 
-    for y0, y1, color in (
+    paint_sky_bands(grid, (
         (0, 24, "#121C31"), (25, 48, "#1D304A"), (49, 72, "#34506B"),
         (73, 96, "#587589"), (97, 122, "#829BA4"),
-    ):
-        rect(grid, 0, y0, W - 1, y1, idx(color))
+    ), idx, seed=71)
 
-    ellipse(grid, 151, 25, 16, 16, idx("#B8C9C5"))
-    ellipse(grid, 151, 25, 10, 10, idx("#F0C879"))
-    ellipse(grid, 151, 25, 6, 6, idx("#FFF0BC"))
+    # Sol alpino claro na esquerda alta (x = 34, y = 26), iluminando os cumes nevados.
+    sun_x, sun_y = 34, 26
+    ellipse(grid, sun_x, sun_y, 15, 15, idx("#829BA4"))
+    ellipse(grid, sun_x, sun_y, 11, 11, idx("#B8C9C5"))
+    ellipse(grid, sun_x, sun_y, 8, 8, idx("#F0C879"))
+    ellipse(grid, sun_x, sun_y, 5, 5, idx("#FFF0BC"))
 
-    for x, y, width in ((7, 35, 23), (62, 47, 30), (105, 28, 17), (171, 54, 25)):
-        drift = round(sin(phase + x * 0.08) * 3)
-        rect(grid, x - width // 2 + drift, y, x + width // 2 + drift, y + 3, idx("#829BA4"))
-        ellipse(grid, x - 7 + drift, y - 2, 12, 4, idx("#B8C9C5"))
-        ellipse(grid, x + 8 + drift, y - 1, 10, 4, idx("#B8C9C5"))
+    draw_continuous_clouds(
+        grid, cloud_shift,
+        ((8, 43, 27, 4), (58, 63, 21, -3)),
+        idx("#587589"), idx("#829BA4"), idx("#B8C9C5"),
+        light_pos=(sun_x, sun_y, 36), c_lit_body=idx("#B8C9C5"), c_lit_crest=idx("#E8E3C9"),
+        avoid_disc=(sun_x, sun_y, 13),
+    )
 
+    # Cordilheira alpina esculpida com picos assimétricos, ombros rochosos e faces oeste
+    # iluminadas pelo sol alpino à esquerda (x = 34, y = 26).
     mountain(grid, [
-        (0, 122), (17, 88), (31, 108), (58, 54), (83, 110),
-        (112, 65), (139, 111), (164, 72), (191, 112), (191, 145), (0, 145),
-    ], idx("#5A6072"), (
-        (((58, 54)), (44, 78), idx("#E8E3C9")),
-        (((112, 65)), (101, 87), idx("#C7D0CD")),
-        (((164, 72)), (153, 91), idx("#E8E3C9")),
-    ))
+        (0, 116), (9, 98), (16, 94), (24, 81), (31, 86), (39, 97),
+        (46, 78), (52, 72), (57, 53), (62, 59), (68, 62), (76, 84),
+        (85, 103), (97, 107), (108, 98), (116, 84), (123, 81),
+        (132, 66), (138, 70), (145, 68), (154, 88), (163, 83),
+        (173, 69), (179, 77), (186, 92), (191, 102), (191, 145), (0, 145),
+    ], idx("#5A6072"))
+
+    # Faces rochosas em sombra a leste e estratos inclinados (parando acima do telhado do abrigo y=97!).
+    polygon(grid, [(57, 53), (62, 59), (68, 62), (76, 84), (85, 103), (67, 104), (60, 76)], idx("#455565"))
+    polygon(grid, [(132, 66), (138, 70), (145, 68), (153, 86), (141, 90), (134, 80)], idx("#455565"))
+    polygon(grid, [(173, 69), (179, 77), (186, 92), (177, 101), (172, 83)], idx("#455565"))
+
+    # Manto de neve contínuo nas faces oeste voltadas para o sol (conectando sela e cume sem retalho solto).
+    polygon(grid, [(16, 94), (24, 81), (28, 84), (23, 93), (18, 97)], idx("#C7D0CD"))
+    polygon(grid, [(46, 78), (52, 72), (57, 53), (60, 61), (56, 71), (53, 82), (48, 85)], idx("#E8E3C9"))
+    polygon(grid, [(60, 60), (68, 62), (70, 69), (63, 70)], idx("#C7D0CD"))
+    polygon(grid, [
+        (119, 82), (123, 81), (132, 66), (138, 70), (145, 68),
+        (146, 74), (139, 76), (133, 74), (128, 83), (123, 90),
+    ], idx("#E8E3C9"))
+    polygon(grid, [(165, 81), (173, 69), (176, 76), (170, 86)], idx("#E8E3C9"))
+    line(grid, 46, 78, 57, 53, idx("#FFF0BC"))
+    line(grid, 123, 81, 132, 66, idx("#FFF0BC"))
+    line(grid, 165, 81, 173, 69, idx("#E8E3C9"))
+
+    # Contrafortes rochosos médios claros (#777B89/#9BA1A3) atrás do abrigo (x = 123..155, y = 97..109) para destacar o telhado!
     mountain(grid, [
-        (0, 130), (26, 103), (44, 123), (73, 76), (99, 125),
-        (126, 88), (153, 128), (182, 94), (191, 103), (191, 151), (0, 151),
+        (0, 128), (18, 112), (31, 107), (45, 118), (64, 96), (73, 92),
+        (86, 114), (101, 119), (118, 101), (135, 91), (153, 95),
+        (164, 104), (176, 97), (191, 109), (191, 151), (0, 151),
     ], idx("#777B89"))
-    polygon(grid, [(58, 54), (83, 110), (68, 96), (64, 77)], idx("#9BA1A3"))
-    polygon(grid, [(112, 65), (139, 111), (122, 99), (119, 80)], idx("#9BA1A3"))
-    polygon(grid, [(164, 72), (191, 112), (175, 101), (171, 87)], idx("#9BA1A3"))
-    for x, y, scale in ((58, 55, 12), (112, 66, 11), (164, 73, 10)):
-        polygon(grid, [(x - scale, y + 22), (x, y), (x + scale, y + 23),
-                       (x + 5, y + 17), (x, y + 11), (x - 5, y + 19)], idx("#E8E3C9"))
+    polygon(grid, [(124, 97), (135, 91), (153, 95), (156, 104), (126, 106)], idx("#9BA1A3"))
+    line(grid, 64, 96, 73, 92, idx("#9BA1A3"))
+    line(grid, 61, 104, 69, 116, idx("#5A6072"))
 
     # Falésia média e vale com neblina.
-    polygon(grid, [(0, 136), (22, 120), (48, 132), (78, 108),
-                   (111, 132), (143, 112), (174, 132), (191, 119),
+    polygon(grid, [(0, 136), (24, 122), (49, 130), (77, 112),
+                   (109, 131), (141, 115), (172, 130), (191, 120),
                    (191, 170), (0, 170)], idx("#455565"))
     polygon(grid, [(0, 142), (30, 128), (66, 141), (97, 121),
                    (129, 140), (158, 124), (191, 136), (191, 170), (0, 170)], idx("#667767"))
@@ -180,39 +208,12 @@ def frame(number):
                             (185, 143, 25)):
         pine(grid, x, base, height, phase=phase + x)
 
-    # Terra alpina, caminho de pedras e vegetação.
+    # Terra alpina, trilha pedregosa com degraus de ardósia e vegetação.
     polygon(grid, [(0, 150), (37, 143), (72, 149), (112, 141),
                    (151, 148), (191, 141), (191, 170), (0, 170)], idx("#2D493D"))
     polygon(grid, [(0, 160), (41, 154), (77, 159), (115, 153),
                    (154, 160), (191, 154), (191, 170), (0, 170)], idx("#443B39"))
-    left_edge = [(91, 139), (93, 145), (88, 151), (82, 157),
-                 (78, 162), (72, 166), (64, 170)]
-    right_edge = [(108, 139), (109, 145), (116, 151), (122, 157),
-                  (127, 162), (134, 166), (142, 170)]
-    polygon(grid, left_edge + list(reversed(right_edge)), idx("#675349"))
-    polygon(grid, [(94, 141), (102, 141), (105, 147), (100, 152),
-                   (111, 158), (106, 163), (121, 170), (79, 170),
-                   (87, 164), (83, 159), (91, 153), (89, 147)], idx("#927054"))
-    line(grid, 94, 141, 79, 170, idx("#C29462"))
-    line(grid, 102, 141, 121, 170, idx("#443B39"))
-
-    # Degraus antigos seguem a curva sem bloquear a ancoragem do herói.
-    for index, (y, left, right) in enumerate((
-        (146, 91, 108), (151, 87, 114), (156, 84, 119),
-        (161, 81, 124), (166, 74, 132),
-    )):
-        line(grid, left + 2, y, right - 3, y, idx("#C29462"))
-        line(grid, left, y + 1, right, y + 2, idx("#D7AF72"))
-        if index % 2 == 0:
-            line(grid, 93 + index, y + 2, 97 + index, y + 3, idx("#675349"))
-        else:
-            line(grid, 112 - index, y + 2, 117 - index, y + 3, idx("#675349"))
-    line(grid, 101, 144, 96, 170, idx("#D7AF72"))
-    line(grid, 105, 144, 113, 170, idx("#675349"))
-    for x, y, width in ((84, 155, 4), (112, 158, 5), (78, 164, 5),
-                        (124, 166, 4), (100, 169, 3)):
-        line(grid, x, y, x + width, y + 1, idx("#443B39"))
-        setp(grid, x + 1, y - 1, idx("#D7AF72"))
+    road_mountains(grid, idx)
     for points in (
         ((4, 164), (14, 160), (22, 163)),
         ((32, 153), (43, 149), (49, 152)),
@@ -235,6 +236,34 @@ def frame(number):
     # Água fina entre as rochas e pequenas pedras no primeiro plano.
     polygon(grid, [(31, 149), (49, 145), (69, 149), (62, 153), (39, 154)], idx("#587589"))
     line(grid, 35, 149, 61, 149, idx("#B8C9C5"))
+
+    # Marco de RPG: monólito rúnico alpino à esquerda da trilha (x = 68..78, y = 124..148),
+    # iluminado à esquerda pelo sol alpino (x = 34), visível em tela cheia/cartão/widget e acima de y = 150.
+    ellipse(grid, 73, 148, 5, 1, idx("#443B39"))
+    line(grid, 70, 148, 76, 148, idx("#121C31"))
+    polygon(grid, [(68, 147), (70, 144), (77, 144), (78, 147)], idx("#303B4B"))
+    line(grid, 69, 145, 74, 145, idx("#777B89"))
+    setp(grid, 68, 147, idx("#2D493D"))
+    setp(grid, 78, 147, idx("#443B39"))
+    # Corpo de pedra talhada em ponta assimétrica:
+    polygon(grid, [(69, 145), (70, 128), (73, 124), (76, 127), (77, 145)], idx("#303B4B"))
+    polygon(grid, [(70, 144), (71, 128), (73, 125), (75, 128), (76, 144)], idx("#5A6072"))
+    # Chanfro oeste banhado pelo sol alpino:
+    line(grid, 70, 143, 71, 128, idx("#C7D0CD"))
+    line(grid, 71, 128, 73, 125, idx("#FFF0BC"))
+    # Luz suave da runa vazando na pedra ao redor:
+    for sx, sy in ((71, 133), (75, 134), (72, 138), (74, 139)):
+        setp(grid, sx, sy, idx("#587589"))
+    setp(grid, 71, 134, idx("#829BA4"))
+    # Runa nórdica luminosa entalhada no centro do monólito:
+    line(grid, 73, 129, 73, 140, idx("#4FA3B8"))
+    for rx, ry in ((72, 132), (74, 132), (72, 136), (74, 136)):
+        setp(grid, rx, ry, idx("#4FA3B8"))
+    for rx, ry in ((73, 130), (73, 131), (72, 133), (74, 133), (73, 134), (73, 135), (73, 137), (73, 139)):
+        setp(grid, rx, ry, idx("#B6F2EA"))
+    # Fita escarlate de viajante amarrada na fenda lateral:
+    line(grid, 76, 138, 78, 139, idx("#A8624D"))
+    setp(grid, 75, 138, idx("#D7AF72"))
     for x, y in ((9, 156), (57, 166), (139, 154), (175, 159)):
         ellipse(grid, x, y, 4, 2, idx("#777B89"))
         line(grid, x - 3, y - 1, x + 2, y - 2, idx("#C7D0CD"))
@@ -283,9 +312,9 @@ if __name__ == "__main__":
             ROOT, "..", "..", "apps", "mobile", "assets", "sprites", "focus",
         )
         write_color_sheet(frames, active_dir, "focus_mountains_idle", fps=8, loop=True)
-    print(build_sheet(
+    cs = build_sheet(
         frames, preview, "focus_mountains_wind", fps=8, loop=True, preview_scale=4,
-    ))
+    )
     build_sheet(
         frames,
         preview,
@@ -295,3 +324,6 @@ if __name__ == "__main__":
         preview_scale=4,
         bg=(236, 236, 240, 255),
     )
+    save_calm_gif(frame, PALETTE, preview, "focus_mountains_wind", scale=4)
+    save_calm_gif(frame, PALETTE, preview, "focus_mountains_wind_light", scale=4, bg=(236, 236, 240, 255))
+    print(cs)

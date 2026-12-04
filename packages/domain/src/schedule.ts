@@ -71,6 +71,17 @@ export function dayProgress(missions: readonly Mission[]): DayProgress {
   };
 }
 
+/** Missões que bastam para manter a sequência com a meta mínima: metade, arredondada para cima. */
+export function minGoal(total: number): number {
+  return Math.ceil(total / 2);
+}
+
+/** O dia cumpriu a meta da sequência? Com `minGoalOn`, basta metade das missões; senão, todas. */
+export function streakDayMet(progress: DayProgress, minGoalOn: boolean): boolean {
+  if (progress.total === 0) return false;
+  return minGoalOn ? progress.done >= minGoal(progress.total) : progress.perfect;
+}
+
 /** Quantos dias atrás ainda dá para registrar uma missão (hoje e ontem). */
 export const LOGGABLE_DAYS_BACK = 1;
 
