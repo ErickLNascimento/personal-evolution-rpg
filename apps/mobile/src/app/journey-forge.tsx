@@ -4,8 +4,8 @@ import {
   FEATURES,
   hasAiConsent,
   JOURNEY_LENGTHS,
-  JOURNEY_PASS_PCT,
   JOURNEY_REWARD,
+  newJourneyPassPct,
   normalizePlanRequest,
   PLAN_GOAL_MAX,
   PLAN_MINUTES_OPTIONS,
@@ -30,6 +30,7 @@ import {
   swapJourneySuggestion,
   type JourneyPlan,
 } from '@/features/ai/api';
+import { useFeature } from '@/features/profile/useFeature';
 import { useProfile } from '@/features/profile/useProfile';
 import { useT } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
@@ -41,6 +42,7 @@ const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 function JourneyForgeScreen() {
   const { profile, loading: profileLoading } = useProfile();
   const { t, locale } = useT();
+  const perfectOn = useFeature(FEATURES.journeyPerfect);
   const [plan, setPlan] = useState<JourneyPlan | null | undefined>(undefined);
   const [goal, setGoal] = useState('');
   const [length, setLength] = useState<JourneyLength>(21);
@@ -213,7 +215,9 @@ function JourneyForgeScreen() {
           {suggestion.rationale ? <Text style={typography.body}>{suggestion.rationale}</Text> : null}
           <View style={styles.rule}>
             <Text style={typography.caption}>
-              {t('journeyForge.rule', { pct: JOURNEY_PASS_PCT, days: plan.lengthDays })}
+              {perfectOn
+                ? t('journeyForge.rulePerfect', { days: plan.lengthDays })
+                : t('journeyForge.rule', { pct: newJourneyPassPct(false), days: plan.lengthDays })}
             </Text>
             <Text style={styles.reward}>
               {t('challenges.reward', { coins: JOURNEY_REWARD[plan.lengthDays] })}

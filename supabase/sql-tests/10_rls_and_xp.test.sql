@@ -3534,6 +3534,74 @@ end $$;
 reset role;
 update public.app_settings set value = 0 where key = 'feature_oracle_journey';
 
+-- ── Jornada perfeita (100%) ─────────────────────────────────
+reset role;
+insert into auth.users (id, email) values ('0f0f0f0f-1111-1111-1111-111111111111', 'perfeita@teste.dev');
+update public.profiles set timezone = 'America/Manaus' where id = '0f0f0f0f-1111-1111-1111-111111111111';
+insert into public.habits (id, user_id, title, difficulty, schedule_days, start_date) values
+  ('0f0f0f0f-2222-2222-2222-222222222221', '0f0f0f0f-1111-1111-1111-111111111111', 'Treinar', 'medium', '{0,1,2,3,4,5,6}', pg_temp.today() - 10),
+  ('0f0f0f0f-2222-2222-2222-222222222222', '0f0f0f0f-1111-1111-1111-111111111111', 'Alongar', 'easy', '{0,1,2,3,4,5,6}', pg_temp.today() - 10),
+  ('0f0f0f0f-2222-2222-2222-222222222223', '0f0f0f0f-1111-1111-1111-111111111111', 'Correr', 'easy', '{0,1,2,3,4,5,6}', pg_temp.today() - 10);
+-- 6 dias de jornada com 1 falta já fechada (há 3 dias): 80% aguenta, 100% não
+insert into public.habit_logs (user_id, habit_id, local_date)
+select '0f0f0f0f-1111-1111-1111-111111111111', h, pg_temp.today() - d
+from generate_series(0, 5) d,
+     unnest(array['0f0f0f0f-2222-2222-2222-222222222221', '0f0f0f0f-2222-2222-2222-222222222222']::uuid[]) h
+where d <> 3;
+
+do $$ begin
+  perform pg_temp.check((select value from public.app_settings where key = 'feature_journey_perfect') = 0,
+    'jornada perfeita começa desligada');
+  perform pg_temp.check(
+    not exists (select 1 from public.journeys where pass_pct <> 80),
+    'jornadas existentes ficam com 80%');
+end $$;
+
+-- desligada: jornada nova nasce com 80% e aguenta uma falta
+insert into public.journeys (id, user_id, habit_id, length_days, start_date) values
+  ('0f0f0f0f-3333-3333-3333-333333333331', '0f0f0f0f-1111-1111-1111-111111111111',
+   '0f0f0f0f-2222-2222-2222-222222222221', 21, pg_temp.today() - 5);
+-- ligada: jornada nova nasce com 100%
+update public.app_settings set value = 1 where key = 'feature_journey_perfect';
+insert into public.journeys (id, user_id, habit_id, length_days, start_date, pass_pct) values
+  ('0f0f0f0f-3333-3333-3333-333333333332', '0f0f0f0f-1111-1111-1111-111111111111',
+   '0f0f0f0f-2222-2222-2222-222222222222', 21, pg_temp.today() - 5, 80);
+
+select set_config('request.jwt.claim.sub', '0f0f0f0f-1111-1111-1111-111111111111', true);
+set local role authenticated;
+do $$
+declare
+  r jsonb;
+begin
+  perform pg_temp.check(
+    (select pass_pct from public.journeys where id = '0f0f0f0f-3333-3333-3333-333333333331') = 80,
+    'flag desligada: jornada nova com 80%');
+  perform pg_temp.check(
+    (select pass_pct from public.journeys where id = '0f0f0f0f-3333-3333-3333-333333333332') = 100,
+    'flag ligada: jornada nova com 100%, mesmo se tentarem gravar outro valor');
+
+  r := public.resolve_journey('0f0f0f0f-3333-3333-3333-333333333331');
+  perform pg_temp.check(r ->> 'status' = 'active', 'com 80%, uma falta não encerra a jornada');
+  r := public.resolve_journey('0f0f0f0f-3333-3333-3333-333333333332');
+  perform pg_temp.check(r ->> 'status' = 'lost', 'com 100%, uma falta encerra a jornada');
+
+  r := public.start_journey('0f0f0f0f-2222-2222-2222-222222222223', 21);
+  perform pg_temp.check(
+    (select pass_pct from public.journeys where id = (r ->> 'id')::uuid) = 100,
+    'start_journey com a flag ligada cria jornada de 100%');
+  perform pg_temp.check(public.resolve_journey((r ->> 'id')::uuid) ->> 'status' = 'active',
+    'jornada perfeita sem faltas segue ativa');
+end $$;
+
+-- desligar a flag não muda as jornadas que já começaram
+reset role;
+update public.app_settings set value = 0 where key = 'feature_journey_perfect';
+do $$ begin
+  perform pg_temp.check(
+    (select pass_pct from public.journeys where habit_id = '0f0f0f0f-2222-2222-2222-222222222223' and status = 'active') = 100,
+    'jornada perfeita continua com 100% depois de desligar a flag');
+end $$;
+
 -- Excluir a conta apaga tudo em cascata, mesmo hábitos com registros
 reset role;
 delete from auth.users where id = '11111111-1111-1111-1111-111111111111';

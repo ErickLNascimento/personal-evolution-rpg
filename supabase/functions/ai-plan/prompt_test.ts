@@ -244,7 +244,7 @@ Deno.test("jornada pede uma única missão-âncora e explica a regra dos 80%", (
   });
   assertIncludes(prompt, "jornada de 66 dias");
   assertIncludes(prompt, "EXATAMENTE 1 missão-âncora");
-  assertIncludes(prompt, "80% dos dias");
+  assertIncludes(prompt, "80% dos dias agendados");
   assertIncludes(prompt, "livre_para_jornada = true");
   assertIncludes(prompt, "[1,3,5]");
 });
@@ -378,4 +378,11 @@ Deno.test("jornada: o tempo por dia é o tamanho da sessão, não só um teto", 
     { summary: "s", habits: [{ ...mission, title: "Treino de força de 60 minutos", estimated_minutes: 60 }] },
     input,
   );
+});
+
+Deno.test("jornada perfeita: o Oráculo sabe que nenhuma falta é permitida", () => {
+  const base = { kind: "journey" as const, journeyDays: 21, request: null, context: {}, english: false };
+  assertIncludes(buildPlanUserText({ ...base, journeyPassPct: 100 }), "TODOS os dias agendados");
+  assertIncludes(buildPlanUserText({ ...base, journeyPassPct: 100 }), "uma única falta encerra a jornada");
+  assertIncludes(buildPlanUserText(base), "pelo menos 80% dos dias");
 });

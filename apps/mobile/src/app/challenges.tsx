@@ -2,7 +2,7 @@ import {
   addDays,
   canStartJourney,
   JOURNEY_LENGTHS,
-  JOURNEY_PASS_PCT,
+  newJourneyPassPct,
   JOURNEY_REWARD,
   journeyProgress,
   startOfWeek,
@@ -78,6 +78,7 @@ function ChallengesScreen() {
   const monthlyOn = useFeature(FEATURES.monthlyBoss);
   const multiAreaOn = useFeature(FEATURES.multiArea);
   const oracleJourneyOn = useFeature(FEATURES.oracleJourney);
+  const perfectOn = useFeature(FEATURES.journeyPerfect);
   const { profile } = useProfile();
 
   // Carrega e já fecha no banco as jornadas com resultado decidido (o banco confere e paga).
@@ -252,7 +253,9 @@ function ChallengesScreen() {
 
       <Text style={typography.label}>{t('challenges.journeys')}</Text>
       <Text style={typography.caption}>
-        {t('challenges.journeysHint', { pct: JOURNEY_PASS_PCT })}
+        {perfectOn
+          ? t('challenges.journeysHintPerfect')
+          : t('challenges.journeysHint', { pct: newJourneyPassPct(false) })}
       </Text>
       {active.map((j) => {
         const habit = habitById.get(j.habitId);

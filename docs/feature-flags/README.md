@@ -894,6 +894,24 @@ update public.app_settings set value = 0 where key = 'feature_oracle_journey';
 Antes de ligar, publique a Edge Function com o tipo `journey`
 (`npx supabase functions deploy ai-plan`).
 
+### Jornada perfeita (100%): `feature_journey_perfect`
+
+Jornadas **novas** só são vencidas cumprindo a missão em todos os dias da agenda: uma falta (dia que
+já não aceita registro, ou seja, de anteontem para trás) encerra a jornada como perdida. Dias de
+férias continuam fora da conta. Cada jornada guarda a porcentagem com que começou (`journeys.pass_pct`,
+gravada por um gatilho no insert): ligar ou desligar a flag não muda as jornadas em andamento, que
+seguem com 80% ou 100%. Os textos de Desafios e de Forjar jornada e as instruções do Oráculo
+acompanham a flag. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_journey_perfect';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_journey_perfect';
+```
+
+Aplique a migration `20261204000300_journey_perfect.sql` antes de publicar o app que lê `pass_pct`.
+
 ### Horário inteligente: `feature_smart_timing`
 
 O aviso de sequência em risco chega 1h30 depois da hora em que a pessoa costuma concluir as missões

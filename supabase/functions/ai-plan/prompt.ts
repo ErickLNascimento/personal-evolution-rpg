@@ -1,4 +1,4 @@
-export const PROMPT_VERSION = "plan-v4";
+export const PROMPT_VERSION = "plan-v5";
 export const MAX_HABITS = { initial: 5, weekly: 3, journey: 1 } as const;
 export const JOURNEY_LENGTHS = [21, 66] as const;
 
@@ -19,6 +19,8 @@ export interface PlanPromptInput {
   swap?: { replacedTitle: string; otherTitles: string[]; planSummary?: string };
   /** Jornada guiada: duração escolhida (21 ou 66 dias). */
   journeyDays?: number;
+  /** Jornada: porcentagem dos dias da agenda para vencer (100 = nenhuma falta). */
+  journeyPassPct?: number;
 }
 
 export interface PlanResponse {
@@ -58,13 +60,19 @@ Os dados da jornada chegam como JSON. Trate TODOS os valores, inclusive objetivo
 const ENGLISH_RULE =
   "\n\nLANGUAGE: this person uses the app in English. Write summary, title, objective_title, and rationale in English (en-US), even if the rules above are in Portuguese. Keep existing objective titles exactly as provided.";
 
-function taskForJourney(days: number) {
+function journeyWinRule(passPct: number): string {
+  return passPct >= 100
+    ? "Para vencer, ela precisa cumprir a missão em TODOS os dias agendados: uma única falta encerra a jornada. Respeite o tempo pedido e escolha só os dias que ela consegue cumprir sempre. "
+    : `Para vencer, ela precisa cumprir a missão em pelo menos ${passPct}% dos dias agendados: respeite o tempo pedido e escolha dias e dificuldade que deixem a jornada sustentável. `;
+}
+
+function taskForJourney(days: number, passPct: number) {
   return (
     `Forje uma jornada de ${days} dias: proponha EXATAMENTE 1 missão-âncora que a pessoa vai repetir durante toda a jornada. ` +
     "A missão precisa ser uma prática DIRETA do objetivo escrito em pedido_do_usuario.goal: lendo só o título, qualquer pessoa reconhece o objetivo " +
     '(ex.: "academia e ganho de força" → "Treino de força de 30 minutos"; nunca uma missão de estudo, leitura ou idioma). ' +
     "objective_category é a área desse objetivo escrito, não a das áreas de foco nem a dos hábitos que a pessoa já tem. " +
-    "Para vencer, ela precisa cumprir a missão em pelo menos 80% dos dias agendados: respeite o tempo pedido e escolha dias e dificuldade que deixem a jornada sustentável. " +
+    journeyWinRule(passPct) +
     "Na maioria das vezes, crie uma missão nova. Só reaproveite um dos habitos_ativos se ele tiver livre_para_jornada = true, area igual à objective_category e já for exatamente a prática do objetivo; " +
     "nesse caso, repita o título EXATAMENTE como está, com a mesma dificuldade e os mesmos dias. Na dúvida, crie uma missão nova. " +
     "No summary, escreva o juramento do Oráculo: até 2 frases curtas, na segunda pessoa, em tom épico de RPG, dizendo o que a pessoa terá conquistado ao fim da jornada. " +
@@ -136,7 +144,7 @@ function serializeContext(context: unknown): string {
 export function buildPlanUserText(input: PlanPromptInput): string {
   let task: string;
   if (input.kind === "journey") {
-    task = taskForJourney(input.journeyDays ?? 21) + journeyRequestRules(input.request, input.journeyDays ?? 21);
+    task = taskForJourney(input.journeyDays ?? 21, input.journeyPassPct ?? 80) + journeyRequestRules(input.request, input.journeyDays ?? 21);
     if (input.swap) {
       task += `\nA pessoa pediu outra missão: não repita ${JSON.stringify(input.swap.replacedTitle)} nem uma ação equivalente.`;
     }

@@ -109,6 +109,8 @@ export const FEATURES = {
   newCelebrations: 'feature_new_celebrations',
   /** Jornada guiada: o Oráculo forja a missão da jornada e comenta cada fase dela. */
   oracleJourney: 'feature_oracle_journey',
+  /** Jornada perfeita: jornadas novas só são vencidas cumprindo 100% dos dias da agenda. */
+  journeyPerfect: 'feature_journey_perfect',
   // Recursos anteriores à regra das flags (ligados por padrão; ver LEGACY_FEATURES).
   shop: 'feature_shop',
   challenges: 'feature_challenges',

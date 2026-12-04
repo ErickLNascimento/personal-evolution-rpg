@@ -55,6 +55,7 @@ interface JourneyRow {
   start_date: string;
   status: JourneyStatus;
   finished_at: string | null;
+  pass_pct?: number | null;
 }
 
 function fromJourneyRow(j: JourneyRow): JourneyRecord {
@@ -65,6 +66,7 @@ function fromJourneyRow(j: JourneyRow): JourneyRecord {
     startDate: j.start_date,
     status: j.status,
     finishedAt: j.finished_at,
+    passPct: j.pass_pct === 100 ? 100 : 80,
   };
 }
 
@@ -79,7 +81,7 @@ export async function fetchChallenges(today: LocalDate): Promise<Result<Challeng
     listHabits(),
     db
       .from('journeys')
-      .select('id, habit_id, length_days, start_date, status, finished_at')
+      .select('id, habit_id, length_days, start_date, status, finished_at, pass_pct')
       .order('created_at', { ascending: false })
       .limit(30)
       .returns<JourneyRow[]>(),
@@ -146,7 +148,7 @@ export async function fetchChallenges(today: LocalDate): Promise<Result<Challeng
 export async function fetchActiveJourneys(today: LocalDate): Promise<Result<ActiveJourneysData>> {
   const { data, error } = await client()
     .from('journeys')
-    .select('id, habit_id, length_days, start_date, status, finished_at')
+    .select('id, habit_id, length_days, start_date, status, finished_at, pass_pct')
     .eq('status', 'active')
     .order('created_at', { ascending: true })
     .limit(3)

@@ -5,6 +5,7 @@ import {
   journeyEnd,
   journeyProgress,
   journeyRequired,
+  newJourneyPassPct,
   weeklyBoss,
 } from './challenges';
 import { addDays } from './dates';
@@ -99,5 +100,35 @@ describe('chefe da semana', () => {
     const a = bossForWeek('2026-11-16');
     expect(bossForWeek('2026-11-23')).not.toEqual(a);
     expect(bossForWeek(addDays('2026-11-16', 7 * BOSSES.length))).toEqual(a);
+  });
+});
+
+describe('jornada perfeita (100%)', () => {
+  const journey = { startDate: '2026-11-16', lengthDays: 21 as const, passPct: 100 as const };
+
+  it('exige todos os dias da agenda e não sobra falta', () => {
+    const p = journeyProgress(diario, days('2026-11-16', 5), journey, '2026-11-21');
+    expect(p).toMatchObject({ required: 21, missesLeft: 0, outcome: null });
+  });
+
+  it('uma falta fechada encerra a jornada', () => {
+    const p = journeyProgress(diario, days('2026-11-16', 5, [1]), journey, '2026-11-21');
+    expect(p.missed).toBe(1);
+    expect(p.outcome).toBe('lost');
+  });
+
+  it('ontem sem registro ainda não é falta', () => {
+    expect(journeyProgress(diario, days('2026-11-16', 4), journey, '2026-11-21').outcome).toBeNull();
+  });
+
+  it('vence só ao cumprir todos os dias', () => {
+    expect(journeyProgress(diario, days('2026-11-16', 20), journey, '2026-12-05').outcome).toBeNull();
+    expect(journeyProgress(diario, days('2026-11-16', 21), journey, '2026-12-06').outcome).toBe('won');
+  });
+
+  it('jornada antiga continua com 80%', () => {
+    expect(journeyRequired(21, 80)).toBe(17);
+    expect(newJourneyPassPct(false)).toBe(80);
+    expect(newJourneyPassPct(true)).toBe(100);
   });
 });

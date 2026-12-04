@@ -61,6 +61,18 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
         text: 'Tell the Oracle what you want to achieve: it forges the mission of your 21- or 66-day journey, with an oath of your own. Seal the pact and the journey starts right away, with the Oracle commenting on every phase.',
         summary: 'The Oracle forges your journey mission and guides you through each phase.',
       },
+    }, {
+      icon: 'medal-outline',
+      title: 'Jornada perfeita',
+      text: 'As novas jornadas pedem constância total: cumpra a missão em todos os dias da agenda para vencer. Uma falta encerra a jornada. Jornadas que já começaram seguem com a regra antiga.',
+      summary: 'Novas jornadas só são vencidas cumprindo todos os dias da agenda.',
+      route: '/challenges',
+      flag: 'feature_journey_perfect',
+      en: {
+        title: 'Perfect journey',
+        text: 'New journeys ask for full consistency: complete the mission on every scheduled day to win. One miss ends the journey. Journeys already in progress keep the old rule.',
+        summary: 'New journeys are won only by completing every scheduled day.',
+      },
     }],
   },
   {

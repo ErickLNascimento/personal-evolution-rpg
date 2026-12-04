@@ -2,7 +2,8 @@
  * Desafios com prazo (igual às funções do banco em 20261125000400_challenges.sql).
  *
  * Jornada: o usuário escolhe um hábito e um prazo (21 ou 66 dias). Vence quem fizer o
- * hábito em pelo menos JOURNEY_PASS_PCT% dos dias da agenda dentro do prazo. Dá para
+ * hábito na porcentagem da jornada (passPct: 80%, ou 100% com feature_journey_perfect) dos
+ * dias da agenda dentro do prazo. Cada jornada guarda a porcentagem com que começou. Dá para
  * vencer antes do fim (já bateu o mínimo) e perder antes (as faltas já passaram do limite).
  *
  * Chefe da semana: a vida do chefe é BOSS_PASS_PCT% das missões agendadas na semana
@@ -19,6 +20,14 @@ import { DEFAULT_LOCALE, type Locale } from './i18n';
 export const JOURNEY_LENGTHS = [21, 66] as const;
 export type JourneyLength = (typeof JOURNEY_LENGTHS)[number];
 export const JOURNEY_PASS_PCT = 80;
+/** Jornada perfeita (feature_journey_perfect): todos os dias da agenda. */
+export const JOURNEY_PERFECT_PCT = 100;
+export type JourneyPassPct = typeof JOURNEY_PASS_PCT | typeof JOURNEY_PERFECT_PCT;
+
+/** Porcentagem com que uma jornada NOVA começa (igual ao gatilho do banco). */
+export function newJourneyPassPct(perfectOn: boolean): JourneyPassPct {
+  return perfectOn ? JOURNEY_PERFECT_PCT : JOURNEY_PASS_PCT;
+}
 /** Jornadas ativas ao mesmo tempo, no máximo (igual ao banco). */
 export const MAX_ACTIVE_JOURNEYS = 3;
 /** Cristais por jornada vencida (padrão; o banco usa coin_rules). */
@@ -34,6 +43,8 @@ export interface Journey {
   lengthDays: JourneyLength;
   startDate: LocalDate;
   status: JourneyStatus;
+  /** Porcentagem dos dias da agenda para vencer (padrão: JOURNEY_PASS_PCT). */
+  passPct?: JourneyPassPct;
 }
 
 export function journeyEnd(startDate: LocalDate, lengthDays: number): LocalDate {
@@ -57,14 +68,14 @@ export interface JourneyProgress {
   outcome: 'won' | 'lost' | null;
 }
 
-export function journeyRequired(scheduled: number): number {
-  return Math.ceil((scheduled * JOURNEY_PASS_PCT) / 100);
+export function journeyRequired(scheduled: number, passPct: number = JOURNEY_PASS_PCT): number {
+  return Math.ceil((scheduled * passPct) / 100);
 }
 
 export function journeyProgress(
   habit: Habit,
   logged: ReadonlySet<LocalDate>,
-  journey: Pick<Journey, 'startDate' | 'lengthDays'>,
+  journey: Pick<Journey, 'startDate' | 'lengthDays' | 'passPct'>,
   today: LocalDate,
 ): JourneyProgress {
   const endDate = journeyEnd(journey.startDate, journey.lengthDays);
@@ -78,7 +89,7 @@ export function journeyProgress(
     scheduled += 1;
     if (!logged.has(d) && compareLocalDates(d, closedUntil) <= 0) missed += 1;
   }
-  const required = journeyRequired(scheduled);
+  const required = journeyRequired(scheduled, journey.passPct ?? JOURNEY_PASS_PCT);
   const missesAllowed = scheduled - required;
   const closed = compareLocalDates(endDate, closedUntil) <= 0;
   const outcome =

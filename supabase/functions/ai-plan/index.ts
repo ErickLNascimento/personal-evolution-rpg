@@ -574,7 +574,11 @@ Deno.serve(async (req) => {
         planSummary: swapPlan?.payload.summary ?? "",
       }
     : undefined;
-  const userText = buildPlanUserText({ kind, request, context, english, swap: swapPrompt, journeyDays });
+  // Jornada perfeita: o Oráculo precisa saber que nenhuma falta é permitida.
+  const journeyPassPct = kind === "journey"
+    ? ((await admin.rpc("feature_on", { p_key: "feature_journey_perfect", p_default: 0 })).data === true ? 100 : 80)
+    : undefined;
+  const userText = buildPlanUserText({ kind, request, context, english, swap: swapPrompt, journeyDays, journeyPassPct });
   const startedAt = Date.now();
   const result = await requestValidPlan({
     userText,
