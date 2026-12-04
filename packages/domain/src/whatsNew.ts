@@ -48,6 +48,15 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
         text: 'Completing a mission now feels snappier and more satisfying, XP fills the bar right away, and a perfect day earns a golden seal with your hero striking a victory pose.',
         summary: 'Snappier missions, XP filling the bar and a perfect-day seal.',
       },
+    }, {
+      kind: 'fix',
+      icon: 'bug-outline',
+      title: 'Dia perfeito no dia certo',
+      text: 'O aviso de dia perfeito de ontem não aparece mais nas missões de hoje.',
+      en: {
+        title: 'Perfect day on the right day',
+        text: 'Yesterday’s perfect-day notice no longer shows up on today’s missions.',
+      },
     }],
   },
   {

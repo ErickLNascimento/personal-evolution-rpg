@@ -73,7 +73,10 @@ export function useDay(choice: DayChoice) {
   const flash = useFocusLoad<FlashMission | null>(flashLoad, ready);
   const { celebrateLevelUp, celebrateTitles, askFeedback, holdCelebrations } = useCelebration();
   const newCelebrations = useFeature(FEATURES.newCelebrations);
-  const [notice, setNotice] = useState<string | null>(null);
+  // Aviso de dia perfeito, preso ao dia em que aconteceu: trocar de dia o descarta (não vaza de
+  // ontem para hoje nem repete a comemoração ao voltar).
+  const [notice, setNotice] = useState<{ text: string; date: LocalDate } | null>(null);
+  if (notice && notice.date !== date) setNotice(null);
   // Aviso rápido "+N Cristais"; `key` muda a cada ganho para reanimar.
   const [crystalGain, setCrystalGain] = useState<{ amount: number; key: number } | null>(null);
   const [cheer, setCheer] = useState(0);
@@ -211,7 +214,7 @@ export function useDay(choice: DayChoice) {
     if (!wasDone && outcome.crystals > 0)
       setCrystalGain({ amount: outcome.crystals, key: Date.now() });
     if (outcome.perfectDayBonus > 0) {
-      setNotice(t('today.perfectNotice', { xp: outcome.perfectDayBonus }));
+      setNotice({ text: t('today.perfectNotice', { xp: outcome.perfectDayBonus }), date });
       askFeedback('perfect_day');
     }
   }
@@ -249,7 +252,7 @@ export function useDay(choice: DayChoice) {
     awardedXp: (habitId: string) => data?.awarded.get(awardKey(date, habitId)),
     pending,
     error,
-    notice,
+    notice: notice?.date === date ? notice.text : null,
     toggle,
     /** Contagem do dia de um hábito contador. */
     countOf,
