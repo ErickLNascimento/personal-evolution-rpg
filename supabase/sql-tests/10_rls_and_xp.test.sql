@@ -1120,7 +1120,7 @@ values ('aaaaaaaa-1111-1111-1111-111111111111', 300, 'level_up', pg_temp.today()
 set local role authenticated;
 
 do $$
-declare r jsonb; v_reward uuid;
+declare r jsonb;
 begin
   r := public.buy_cosmetic('loja-cabelo-rosa');
   perform pg_temp.check((r->>'coin_balance')::int = 280, 'cabelo rosa por 100 (380 → 280)');
@@ -1141,65 +1141,17 @@ begin
   exception when insufficient_privilege then null;
   end;
 
-  -- recompensas: o usuário cria, edita e resgata
-  insert into public.custom_rewards (title, emoji, price) values ('Ver um episódio', '🎬', 50) returning id into v_reward;
-  update public.custom_rewards set price = 60 where id = v_reward;
-  r := public.redeem_reward(v_reward);
-  perform pg_temp.check((r->>'coin_balance')::int = 220, 'resgate desconta 60 (280 → 220)');
   perform pg_temp.check(
-    (select count(*) from public.reward_redemptions where title = 'Ver um episódio' and price = 60) = 1,
-    'resgate no histórico');
-  begin
-    insert into public.custom_rewards (title, price) values ('Barato demais', 1);
-    raise exception 'FALHOU: aceitou preço abaixo do mínimo';
-  exception when check_violation then null;
-  end;
-  begin
-    insert into public.custom_rewards (user_id, title, price) values ('22222222-2222-2222-2222-222222222222', 'De outro', 50);
-    raise exception 'FALHOU: criou recompensa para outro usuário';
-  exception when insufficient_privilege then null;
-  end;
-  begin
-    insert into public.reward_redemptions (user_id, title, price) values ('aaaaaaaa-1111-1111-1111-111111111111', 'grátis', 0);
-    raise exception 'FALHOU: gravou resgate direto';
-  exception when insufficient_privilege then null;
-  end;
-
-  -- recompensa cara demais para o saldo
-  insert into public.custom_rewards (title, price) values ('Viagem', 5000) returning id into v_reward;
-  begin
-    perform public.redeem_reward(v_reward);
-    raise exception 'FALHOU: resgatou sem Cristais';
-  exception when sqlstate 'PR004' then null;
-  end;
-
-  -- apagar a recompensa mantém o histórico
-  delete from public.custom_rewards where title = 'Ver um episódio';
-  perform pg_temp.check(
-    (select reward_id from public.reward_redemptions where title = 'Ver um episódio') is null, 'histórico fica sem o vínculo');
+    to_regclass('public.custom_rewards') is null
+      and to_regclass('public.reward_redemptions') is null
+      and to_regprocedure('public.redeem_reward(uuid)') is null,
+    'auto-recompensas removidas do banco');
 end $$;
 
--- guarda o id de uma recompensa de Ivo para tentar resgatá-la como Bia
-reset role;
-select set_config('test.ivo_reward', (select id::text from public.custom_rewards where title = 'Viagem'), true);
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', true);
 do $$ begin
-  perform pg_temp.check((select count(*) from public.custom_rewards) = 0, 'B não vê as recompensas de Ivo');
   perform pg_temp.check((select count(*) from public.user_cosmetics) = 0, 'B não vê os cosméticos de Ivo');
-  begin
-    perform public.redeem_reward(current_setting('test.ivo_reward')::uuid);
-    raise exception 'FALHOU: B resgatou recompensa de outro';
-  exception when no_data_found then null;
-  end;
-  update public.custom_rewards set price = 5 where id = current_setting('test.ivo_reward')::uuid;
-end $$;
-
-reset role;
-do $$ begin
-  perform pg_temp.check(
-    (select price from public.custom_rewards where id = current_setting('test.ivo_reward')::uuid) = 5000,
-    'B não edita recompensa de outro');
 end $$;
 
 -- ── Tipos de hábito: evitar e contador ──────────────────────
@@ -1669,6 +1621,228 @@ select set_config('request.jwt.claim.sub', 'dddddddd-1111-1111-1111-111111111111
 do $$ begin
   perform pg_temp.check((select count(*) from public.mood_entries) = 0, 'humor é privado, nem amigos veem');
 end $$;
+
+-- ── Bônus de volta ──────────────────────────────────────────
+reset role;
+insert into auth.users (id, email) values ('f0f0f0f0-1111-1111-1111-111111111111', 'volta@teste.dev');
+insert into public.habits (id, user_id, title, start_date)
+values ('f1000000-0000-0000-0000-000000000001', 'f0f0f0f0-1111-1111-1111-111111111111', 'Correr', pg_temp.today() - 30);
+insert into public.habit_logs (user_id, habit_id, local_date)
+values ('f0f0f0f0-1111-1111-1111-111111111111', 'f1000000-0000-0000-0000-000000000001', pg_temp.today() - 6);
+select set_config('request.jwt.claim.sub', 'f0f0f0f0-1111-1111-1111-111111111111', true);
+set local role authenticated;
+do $$
+declare r jsonb;
+begin
+  perform pg_temp.check((select value from public.app_settings where key = 'feature_comeback') = 0,
+    'bônus de volta começa desligado');
+  r := public.my_comeback();
+  perform pg_temp.check(not (r->>'eligible')::boolean, 'desligado: nenhum bônus oferecido');
+  begin
+    perform public.claim_comeback_bonus();
+    raise exception 'FALHOU: resgatou com a flag desligada';
+  exception when sqlstate 'PR050' then null;
+  end;
+end $$;
+reset role;
+update public.app_settings set value = 1 where key = 'feature_comeback';
+set local role authenticated;
+do $$
+declare
+  r jsonb;
+  coins0 integer := (select coalesce(sum(amount), 0) from public.coin_transactions);
+begin
+  r := public.my_comeback();
+  perform pg_temp.check((r->>'eligible')::boolean and (r->>'days_away')::int = 6,
+    '6 dias sem missão: bônus disponível');
+  begin
+    insert into public.coin_transactions (user_id, amount, source_type, idempotency_key)
+    values ('f0f0f0f0-1111-1111-1111-111111111111', 999, 'comeback', 'hack');
+    raise exception 'FALHOU: app gravou Cristais direto';
+  exception when insufficient_privilege then null;
+  end;
+  r := public.claim_comeback_bonus();
+  perform pg_temp.check((r->>'coins_awarded')::int = 20, 'volta rende 20 Cristais');
+  r := public.claim_comeback_bonus();
+  perform pg_temp.check((r->>'coins_awarded')::int = 0, 'a mesma ausência não paga de novo');
+  perform pg_temp.check((select coalesce(sum(amount), 0) from public.coin_transactions) = coins0 + 20,
+    'só 20 Cristais no total');
+  perform pg_temp.check(not (public.my_comeback()->>'eligible')::boolean, 'depois do resgate, sem bônus');
+end $$;
+
+-- voltar a registrar não cria outro bônus; sem resgatar, o bônus vale até o dia seguinte
+reset role;
+insert into public.habit_logs (user_id, habit_id, local_date)
+values ('f0f0f0f0-1111-1111-1111-111111111111', 'f1000000-0000-0000-0000-000000000001', pg_temp.today());
+do $$ begin
+  perform pg_temp.check(not (public.comeback_state('f0f0f0f0-1111-1111-1111-111111111111')->>'eligible')::boolean,
+    'registro novo da mesma ausência não paga de novo');
+end $$;
+delete from public.coin_transactions where idempotency_key like 'coins:comeback:f0f0f0f0%';
+do $$
+declare s jsonb;
+begin
+  s := public.comeback_state('f0f0f0f0-1111-1111-1111-111111111111');
+  perform pg_temp.check((s->>'eligible')::boolean and (s->>'returned')::boolean,
+    'quem voltou hoje ainda pode resgatar o bônus');
+end $$;
+-- ausência com férias não dá bônus
+delete from public.coin_transactions where idempotency_key like 'coins:comeback:f0f0f0f0%';
+insert into public.vacations (user_id, start_date, end_date)
+values ('f0f0f0f0-1111-1111-1111-111111111111', pg_temp.today() - 5, pg_temp.today() - 3);
+do $$ begin
+  perform pg_temp.check(not (public.comeback_state('f0f0f0f0-1111-1111-1111-111111111111')->>'eligible')::boolean,
+    'férias na pausa não dão bônus');
+end $$;
+update public.app_settings set value = 0 where key = 'feature_comeback';
+
+-- ── Meta mínima da sequência ────────────────────────────────
+reset role;
+insert into auth.users (id, email) values ('f1f1f1f1-1111-1111-1111-111111111111', 'meta@teste.dev');
+insert into public.habits (id, user_id, title, start_date) values
+  ('f1100000-0000-0000-0000-000000000001', 'f1f1f1f1-1111-1111-1111-111111111111', 'Correr', pg_temp.today() - 30),
+  ('f1100000-0000-0000-0000-000000000002', 'f1f1f1f1-1111-1111-1111-111111111111', 'Ler', pg_temp.today() - 30);
+-- 1 de 2 missões em cada um dos dias de hoje-5 a hoje-2
+insert into public.habit_logs (user_id, habit_id, local_date)
+select 'f1f1f1f1-1111-1111-1111-111111111111', 'f1100000-0000-0000-0000-000000000001', pg_temp.today() - n
+from generate_series(2, 5) n;
+select set_config('request.jwt.claim.sub', 'f1f1f1f1-1111-1111-1111-111111111111', true);
+do $$
+begin
+  perform pg_temp.check((select value from public.app_settings where key = 'feature_min_goal') = 0,
+    'meta mínima começa desligada');
+  perform pg_temp.check(public.user_streak('f1f1f1f1-1111-1111-1111-111111111111') = 0,
+    'desligada: metade das missões não conta o dia');
+  begin
+    perform public.use_streak_shield(pg_temp.today() - 3);
+    raise exception 'FALHOU: sem escudos deveria recusar';
+  exception when sqlstate 'PR022' then null;
+  end;
+end $$;
+update public.app_settings set value = 1 where key = 'feature_min_goal';
+do $$
+begin
+  perform pg_temp.check(public.user_streak('f1f1f1f1-1111-1111-1111-111111111111') = 4,
+    'ligada: 1 de 2 missões mantém a sequência');
+  begin
+    perform public.use_streak_shield(pg_temp.today() - 3);
+    raise exception 'FALHOU: gastou escudo num dia que já cumpre a meta';
+  exception when sqlstate 'PR021' then null;
+  end;
+end $$;
+update public.app_settings set value = 0 where key = 'feature_min_goal';
+
+-- ── Sequência em dupla ──────────────────────────────────────
+reset role;
+insert into auth.users (id, email) values
+  ('f2f2f2f2-1111-1111-1111-111111111111', 'dupla1@teste.dev'),
+  ('f3f3f3f3-1111-1111-1111-111111111111', 'dupla2@teste.dev'),
+  ('f4f4f4f4-1111-1111-1111-111111111111', 'dupla3@teste.dev');
+insert into public.habits (id, user_id, title, start_date) values
+  ('f2100000-0000-0000-0000-000000000001', 'f2f2f2f2-1111-1111-1111-111111111111', 'Correr', pg_temp.today() - 10),
+  ('f3100000-0000-0000-0000-000000000001', 'f3f3f3f3-1111-1111-1111-111111111111', 'Ler', pg_temp.today() - 10);
+insert into public.friendships (requester, addressee, status, accepted_at)
+values ('f2f2f2f2-1111-1111-1111-111111111111', 'f3f3f3f3-1111-1111-1111-111111111111', 'accepted', now());
+select set_config('request.jwt.claim.sub', 'f2f2f2f2-1111-1111-1111-111111111111', true);
+set local role authenticated;
+do $$
+begin
+  perform pg_temp.check((select value from public.app_settings where key = 'feature_duo_streak') = 0,
+    'sequência em dupla começa desligada');
+  perform pg_temp.check(public.my_duo_streaks() = '[]'::jsonb, 'desligada: lista vazia');
+  begin
+    perform public.invite_duo_streak('f3f3f3f3-1111-1111-1111-111111111111');
+    raise exception 'FALHOU: convidou com a flag desligada';
+  exception when sqlstate 'PR050' then null;
+  end;
+end $$;
+reset role;
+update public.app_settings set value = 1 where key = 'feature_duo_streak';
+set local role authenticated;
+do $$
+declare
+  v_id uuid;
+begin
+  begin
+    perform public.invite_duo_streak('f4f4f4f4-1111-1111-1111-111111111111');
+    raise exception 'FALHOU: convidou quem não é amigo';
+  exception when sqlstate 'PR070' then null;
+  end;
+  v_id := (public.invite_duo_streak('f3f3f3f3-1111-1111-1111-111111111111')->>'id')::uuid;
+  begin
+    perform public.invite_duo_streak('f3f3f3f3-1111-1111-1111-111111111111');
+    raise exception 'FALHOU: convite duplicado';
+  exception when sqlstate 'PR072' then null;
+  end;
+  begin
+    perform public.respond_duo_streak(v_id, true);
+    raise exception 'FALHOU: quem convidou aceitou o próprio convite';
+  exception when sqlstate 'P0002' then null;
+  end;
+  begin
+    perform public.nudge_duo_partner(v_id);
+    raise exception 'FALHOU: cutucou antes de a dupla estar ativa';
+  exception when sqlstate 'P0002' then null;
+  end;
+  perform pg_temp.check(jsonb_array_length(public.my_duo_streaks()) = 1, 'convite aparece na lista');
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', 'f3f3f3f3-1111-1111-1111-111111111111', true);
+set local role authenticated;
+do $$
+declare
+  v_id uuid := (select id from public.duo_streaks where partner = 'f3f3f3f3-1111-1111-1111-111111111111');
+begin
+  perform public.respond_duo_streak(v_id, true);
+  perform pg_temp.check((select status from public.duo_streaks where id = v_id) = 'active', 'parceiro aceita');
+  perform pg_temp.check((public.my_duo_streaks()->0->>'days')::int = 0, 'sem os dois cumprirem, 0 dias');
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', 'f2f2f2f2-1111-1111-1111-111111111111', true);
+set local role authenticated;
+do $$
+declare
+  v_id uuid := (select id from public.duo_streaks where inviter = 'f2f2f2f2-1111-1111-1111-111111111111');
+begin
+  perform public.nudge_duo_partner(v_id);
+  begin
+    perform public.nudge_duo_partner(v_id);
+    raise exception 'FALHOU: cutucou duas vezes no mesmo dia';
+  exception when sqlstate 'PR076' then null;
+  end;
+  perform pg_temp.check((public.my_duo_streaks()->0->>'nudged_today')::boolean, 'cutucada marcada para quem cutucou');
+  begin
+    insert into public.streak_nudges (from_user, to_user, local_date)
+    values ('f2f2f2f2-1111-1111-1111-111111111111', 'f3f3f3f3-1111-1111-1111-111111111111', pg_temp.today() - 1);
+    raise exception 'FALHOU: app gravou cutucada direto';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+insert into public.habit_logs (user_id, habit_id, local_date) values
+  ('f2f2f2f2-1111-1111-1111-111111111111', 'f2100000-0000-0000-0000-000000000001', pg_temp.today()),
+  ('f3f3f3f3-1111-1111-1111-111111111111', 'f3100000-0000-0000-0000-000000000001', pg_temp.today());
+select set_config('request.jwt.claim.sub', 'f2f2f2f2-1111-1111-1111-111111111111', true);
+set local role authenticated;
+do $$
+declare
+  v_id uuid := (select id from public.duo_streaks where inviter = 'f2f2f2f2-1111-1111-1111-111111111111');
+begin
+  perform pg_temp.check((public.my_duo_streaks()->0->>'days')::int = 1, 'os dois cumpriram hoje: 1 dia');
+  begin
+    perform public.nudge_duo_partner(v_id);
+    raise exception 'FALHOU: cutucou quem já cumpriu';
+  exception when sqlstate 'PR075' or sqlstate 'PR076' then null;
+  end;
+end $$;
+reset role;
+delete from public.friendships where requester = 'f2f2f2f2-1111-1111-1111-111111111111';
+do $$ begin
+  perform pg_temp.check(
+    (select status from public.duo_streaks where inviter = 'f2f2f2f2-1111-1111-1111-111111111111') = 'ended',
+    'desfazer a amizade encerra a dupla');
+end $$;
+update public.app_settings set value = 0 where key = 'feature_duo_streak';
 
 -- ── Feature flags dos recursos antigos ──────────────────────
 reset role;
@@ -3053,6 +3227,144 @@ end $$;
 reset role;
 update public.app_settings set value = 0 where key = 'feature_boss_weakness';
 delete from auth.users where id = 'abababab-1111-1111-1111-111111111111';
+-- Sem limpar o claim, auth.uid() continuaria apontando para o usuário apagado acima.
+select set_config('request.jwt.claim.sub', '', true);
+
+-- ── Pesquisa de Arte com Testers (feature_art_survey) ─────────
+reset role;
+do $$
+begin
+  perform pg_temp.check(
+    (select value = 0 from public.app_settings where key = 'feature_art_survey'),
+    'feature_art_survey começa desligada');
+  perform pg_temp.check(
+    (select relrowsecurity from pg_class where oid = 'public.art_survey_responses'::regclass),
+    'art_survey_responses tem RLS ligado');
+end $$;
+
+set local role anon;
+do $$
+begin
+  begin
+    perform public.submit_art_survey(5, 5, 'ideal', 'adoro_ambos', 'Tester');
+    raise exception 'FALHOU: aceitou pesquisa com a flag desligada';
+  exception when sqlstate 'PR050' then null;
+  end;
+  begin
+    perform 1 from public.art_survey_responses;
+    raise exception 'FALHOU: anon leu art_survey_responses';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+reset role;
+update public.app_settings set value = 1 where key = 'feature_art_survey';
+set local role anon;
+do $$
+declare v_id uuid;
+begin
+  v_id := public.submit_art_survey(
+    5, 5, 'ideal', 'adoro_ambos',
+    '  Erick Tester  ',
+    array['guerreiro', 'maga'],
+    'Adorei as novas capas!',
+    '{"ponte":"incrivel","ruinas":"incrivel"}'::jsonb,
+    array['ponte', 'ruinas', 'lava'],
+    array['biblioteca_arcana', 'observatorio_astral'],
+    'Continuem assim!'
+  );
+  perform pg_temp.check(v_id is not null, 'submit_art_survey grava resposta com a flag ligada');
+
+  begin
+    perform public.submit_art_survey(
+      5, 5, 'ideal', 'adoro_ambos', null, '{}', null, '{}'::jsonb,
+      array['a','b','c','d','e','f'], '{}', null
+    );
+    raise exception 'FALHOU: aceitou mais de 5 cenários favoritos';
+  exception when sqlstate '22023' then null;
+  end;
+
+  begin
+    perform public.submit_art_survey(
+      5, 5, 'ideal', 'adoro_ambos', null, '{}', null, '{}'::jsonb,
+      '{}', array['a','b','c'], null
+    );
+    raise exception 'FALHOU: aceitou mais de 2 novos cenários';
+  exception when sqlstate '22023' then null;
+  end;
+end $$;
+reset role;
+do $$
+begin
+  perform pg_temp.check(
+    (select tester_name = 'Erick Tester' and hero_rating = 5 and guild_loop_rating = 5
+       from public.art_survey_responses limit 1),
+    'resposta salva com nome aparado e notas corretas');
+end $$;
+update public.app_settings set value = 0 where key = 'feature_art_survey';
+
+-- ── Coleção Expandida do Mercado Arcano (feature_shop_collection) ──
+reset role;
+do $$
+begin
+  perform pg_temp.check(
+    (select value = 0 from public.app_settings where key = 'feature_shop_collection'),
+    'feature_shop_collection começa desligada');
+end $$;
+
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-1111-1111-1111-111111111111', true);
+set local role authenticated;
+do $$
+begin
+  begin
+    perform public.buy_cosmetic('loja-olhos-glacial');
+    raise exception 'FALHOU: comprou cosmético da coleção nova com a flag desligada';
+  exception when sqlstate 'PR050' then null;
+  end;
+  begin
+    perform public.buy_shop_title('loja-titulo-errante');
+    raise exception 'FALHOU: comprou título da Loja com a flag desligada';
+  exception when sqlstate 'PR050' then null;
+  end;
+end $$;
+
+reset role;
+insert into public.coin_transactions (user_id, amount, source_type, local_date, idempotency_key)
+values ('aaaaaaaa-1111-1111-1111-111111111111', 400, 'level_up', pg_temp.today(), 'seed:ivo-colecao');
+update public.app_settings set value = 1 where key = 'feature_shop_collection';
+
+set local role authenticated;
+do $$
+declare r jsonb;
+begin
+  r := public.buy_cosmetic('loja-olhos-glacial');
+  perform pg_temp.check(exists (select 1 from public.user_cosmetics where item_id = 'loja-olhos-glacial'),
+    'compra olhar glacial com a flag ligada');
+
+  r := public.buy_shop_title('loja-titulo-errante');
+  perform pg_temp.check(exists (select 1 from public.user_titles where title_id = 'loja-titulo-errante'),
+    'compra título da Loja e grava em user_titles');
+
+  update public.profiles set equipped_title = 'loja-titulo-errante'
+  where id = 'aaaaaaaa-1111-1111-1111-111111111111';
+  perform pg_temp.check(
+    (select equipped_title = 'loja-titulo-errante' from public.profiles where id = 'aaaaaaaa-1111-1111-1111-111111111111'),
+    'permite equipar título comprado na Loja');
+
+  begin
+    perform public.buy_shop_title('loja-titulo-errante');
+    raise exception 'FALHOU: comprou o mesmo título duas vezes';
+  exception when sqlstate 'PR002' then null;
+  end;
+
+  begin
+    perform public.buy_shop_title('nivel-30');
+    raise exception 'FALHOU: comprou título que não é de Loja';
+  exception when no_data_found then null;
+  end;
+end $$;
+reset role;
+update public.app_settings set value = 0 where key = 'feature_shop_collection';
 
 -- Excluir a conta apaga tudo em cascata, mesmo hábitos com registros
 reset role;

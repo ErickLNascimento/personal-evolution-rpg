@@ -69,6 +69,12 @@ do $$ begin
   perform pg_temp.check(
     (select value = 0 from public.app_settings where key = 'feature_focus_expand'),
     'feature_focus_expand começa desligada');
+  perform pg_temp.check(
+    (select value = 0 from public.app_settings where key = 'feature_focus_guild_hall'),
+    'feature_focus_guild_hall começa desligada');
+  perform pg_temp.check(
+    (select value = 0 from public.app_settings where key = 'feature_focus_cycle_reset'),
+    'feature_focus_cycle_reset começa desligada');
 end $$;
 update public.app_settings set value = 1 where key = 'feature_focus';
 update public.app_settings set value = 1 where key = 'feature_focus_mountains';
@@ -80,11 +86,19 @@ update public.app_settings set value = 1 where key = 'feature_focus_bioluminesce
 update public.app_settings set value = 1 where key = 'feature_focus_moonlit_beach';
 update public.app_settings set value = 1 where key = 'feature_focus_snow_tundra';
 update public.app_settings set value = 1 where key = 'feature_focus_rotation';
+update public.app_settings set value = 1 where key = 'feature_focus_guild_hall';
+update public.app_settings set value = 1 where key = 'feature_focus_cycle_reset';
 
 do $$ begin
   perform pg_temp.check(
     (select value = 1 from public.app_settings where key = 'feature_focus_mountains'),
     'feature_focus_mountains pode ser ligada');
+  perform pg_temp.check(
+    (select value = 1 from public.app_settings where key = 'feature_focus_guild_hall'),
+    'feature_focus_guild_hall pode ser ligada');
+  perform pg_temp.check(
+    (select value = 1 from public.app_settings where key = 'feature_focus_cycle_reset'),
+    'feature_focus_cycle_reset pode ser ligada');
 end $$;
 
 insert into public.habits (id, user_id, title, kind, tool, difficulty, target_qty, start_date)
@@ -255,6 +269,8 @@ update public.app_settings set value = 0 where key = 'feature_focus_bioluminesce
 update public.app_settings set value = 0 where key = 'feature_focus_moonlit_beach';
 update public.app_settings set value = 0 where key = 'feature_focus_snow_tundra';
 update public.app_settings set value = 0 where key = 'feature_focus_rotation';
+update public.app_settings set value = 0 where key = 'feature_focus_guild_hall';
+update public.app_settings set value = 0 where key = 'feature_focus_cycle_reset';
 set local role authenticated;
 do $$ begin
   begin
