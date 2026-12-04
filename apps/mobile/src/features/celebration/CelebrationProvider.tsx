@@ -19,6 +19,7 @@ import {
   saveFeedbackMemory,
 } from '@/features/feedback/prompt';
 import { LevelUpOverlay } from '@/components/celebration/LevelUpOverlay';
+import { StreakMilestoneOverlay } from '@/components/celebration/StreakMilestoneOverlay';
 import { TitleUnlockedOverlay } from '@/components/celebration/TitleUnlockedOverlay';
 import { useProfile } from '@/features/profile/ProfileProvider';
 
@@ -28,6 +29,7 @@ const DEV_FEEDBACK_ALWAYS = 'dev_feedback_prompt_always';
 type Celebration =
   | { kind: 'level'; from: number; to: number }
   | { kind: 'title'; id: TitleId }
+  | { kind: 'streak'; days: number }
   | { kind: 'feedback' };
 
 interface CelebrationState {
@@ -35,6 +37,8 @@ interface CelebrationState {
   celebrateLevelUp: (from: number, to: number) => void;
   /** Mostra a cena de título desbloqueado, uma por título. */
   celebrateTitles: (ids: readonly string[]) => void;
+  /** Mostra a cena de marco de sequência (7, 30, 100 ou 365 dias). */
+  celebrateStreak: (days: number) => void;
   /**
    * Um momento bom aconteceu (dia perfeito, nível, chefe): se as regras deixarem, o pedido de
    * feedback entra no fim da fila, depois das cenas de recompensa.
@@ -45,6 +49,7 @@ interface CelebrationState {
 const CelebrationContext = createContext<CelebrationState>({
   celebrateLevelUp: () => undefined,
   celebrateTitles: () => undefined,
+  celebrateStreak: () => undefined,
   askFeedback: () => undefined,
 });
 
@@ -70,6 +75,10 @@ export function CelebrationProvider({ children }: { children: ReactNode }) {
     },
     [refresh],
   );
+
+  const celebrateStreak = useCallback((days: number) => {
+    setQueue((q) => [...q, { kind: 'streak', days }]);
+  }, []);
 
   // Um pedido por vez: evita dois momentos seguidos (nível + dia perfeito) enfileirarem dois.
   const asking = useRef(false);
@@ -103,7 +112,7 @@ export function CelebrationProvider({ children }: { children: ReactNode }) {
   const hero = profile ? heroLook(profile.hero, level, profile.heroPath, profile.race, profile.cosmetics) : DEFAULT_HERO;
 
   return (
-    <CelebrationContext.Provider value={{ celebrateLevelUp, celebrateTitles, askFeedback }}>
+    <CelebrationContext.Provider value={{ celebrateLevelUp, celebrateTitles, celebrateStreak, askFeedback }}>
       {children}
       {current?.kind === 'level' && (
         <LevelUpOverlay visible fromLevel={current.from} toLevel={current.to} hero={hero} onClose={next} />
@@ -120,6 +129,7 @@ export function CelebrationProvider({ children }: { children: ReactNode }) {
           }}
         />
       )}
+      {current?.kind === 'streak' && <StreakMilestoneOverlay days={current.days} onClose={next} />}
       {current?.kind === 'feedback' && profile && (
         <FeedbackPromptModal
           onAnswer={(answer) => {

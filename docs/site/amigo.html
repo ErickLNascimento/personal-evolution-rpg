@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Convite · Personal Evolution RPG</title>
+<style>
+  body { font: 16px/1.6 system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 40px 20px; color: #1f2430; text-align: center; }
+  .code { font-size: 36px; font-weight: 800; letter-spacing: 6px; margin: 16px 0; }
+  a.btn { display: inline-block; padding: 12px 22px; border-radius: 12px; background: #6d4aff; color: #fff; text-decoration: none; font-weight: 700; }
+  @media (prefers-color-scheme: dark) { body { background: #101116; color: #e6e8ee; } }
+</style>
+</head>
+<body>
+<h1>Um amigo chamou você para evoluir juntos</h1>
+<p>Seu código de convite:</p>
+<div class="code" id="code">······</div>
+<p><a class="btn" id="open" href="#">Abrir no app</a></p>
+<p>Ainda não tem o app? Instale o Personal Evolution RPG, crie sua conta e digite o código em <strong>Fogueira → Convidar</strong>.</p>
+<script>
+  var raw = (new URLSearchParams(location.search).get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  var code = raw.length === 6 ? raw : '';
+  document.getElementById('code').textContent = code ? code.slice(0, 3) + '-' + code.slice(3) : '—';
+  var link = document.getElementById('open');
+  if (code) {
+    link.href = 'evolutionrpg://amigo?code=' + code;
+    setTimeout(function () { location.href = link.href; }, 400);
+  } else {
+    link.style.display = 'none';
+  }
+</script>
+</body>
+</html>

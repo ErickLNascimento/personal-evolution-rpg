@@ -4,12 +4,15 @@
  * - missão relâmpago: aviso 1 hora antes do prazo, se ainda não foi concluída;
  * - promoção disponível: lembrete na manhã seguinte.
  */
+import { comebackLadder, type ComebackInput } from './comeback';
 import { addDays, type LocalDate } from './dates';
+import { heroVoice } from './heroVoice';
 import { DEFAULT_LOCALE, type Locale } from './i18n';
-import { dayProgress, missionsForDay, type Habit } from './schedule';
+import type { PathId } from './paths';
+import { dayProgress, minGoal, missionsForDay, streakDayMet, type Habit } from './schedule';
 
-/** Vagas reservadas para estes avisos, dentro do limite de 64 do iOS (7 + 1 + 1 + 1 + 1). */
-export const SMART_NOTIFICATION_SLOTS = 11;
+/** Vagas reservadas para estes avisos, dentro do limite de 64 do iOS (7 + 1 + 1 + 1 + 1 + 4 + 1). */
+export const SMART_NOTIFICATION_SLOTS = 16;
 export const STREAK_RISK_TIME = { hour: 20, minute: 30 } as const;
 export const PROMOTION_TIME = { hour: 9, minute: 0 } as const;
 export const FLASH_WARNING_MINUTES = 60;
@@ -18,7 +21,7 @@ const STREAK_DAYS_AHEAD = 7;
 export type SmartNotification =
   | {
       id: string;
-      kind: 'streak' | 'promotion' | 'return' | 'ambush';
+      kind: 'streak' | 'promotion' | 'return' | 'ambush' | 'comeback';
       title: string;
       body: string;
       /** Dia e hora locais do aparelho. */
@@ -43,6 +46,14 @@ export interface SmartNotificationInput {
   vacationReturn?: LocalDate | null;
   /** Emboscada da semana: aviso às 9h do dia em que começa (nome e desafio já no idioma). */
   ambush?: { date: LocalDate; name: string; goal: string } | null;
+  /** Horário do aviso de streak em risco (padrão 20h30; ver smartTiming.ts). */
+  riskTime?: { hour: number; minute: number };
+  /** Voz do herói ligada: os textos de streak seguem o caminho (`path` pode ser null). */
+  voice?: { path: PathId | null } | null;
+  /** Escada de volta (ver comeback.ts); sem ela, nenhum aviso de volta. */
+  comeback?: Omit<ComebackInput, 'today' | 'nowMinutes' | 'locale'> | null;
+  /** Meta mínima ligada: o aviso de streak só vale enquanto falta para a metade das missões. */
+  minGoal?: boolean;
   /** Idioma dos textos (padrão português). */
   locale?: Locale;
 }
@@ -50,28 +61,34 @@ export interface SmartNotificationInput {
 export function smartNotifications(input: SmartNotificationInput): SmartNotification[] {
   const out: SmartNotification[] = [];
   const en = (input.locale ?? DEFAULT_LOCALE) === 'en';
-  const riskMinutes = STREAK_RISK_TIME.hour * 60 + STREAK_RISK_TIME.minute;
+  const riskTime = input.riskTime ?? STREAK_RISK_TIME;
+  const riskMinutes = riskTime.hour * 60 + riskTime.minute;
 
   for (let i = 0; i < STREAK_DAYS_AHEAD; i++) {
     const date = addDays(input.today, i);
     const done = i === 0 ? input.completedToday : new Set<string>();
     const progress = dayProgress(missionsForDay(input.habits, done, date));
     if (progress.total === 0) continue;
-    if (i === 0 && (progress.perfect || input.nowMinutes >= riskMinutes)) continue;
-    const left = progress.total - progress.done;
+    const met = streakDayMet(progress, input.minGoal ?? false);
+    if (i === 0 && (met || input.nowMinutes >= riskMinutes)) continue;
+    const left = input.minGoal ? minGoal(progress.total) - progress.done : progress.total - progress.done;
+    const voiced =
+      input.voice && i === 0
+        ? heroVoice('streakRisk', { path: input.voice.path, left, locale: input.locale })
+        : null;
     out.push({
       id: `streak:${date}`,
       kind: 'streak',
-      title: en ? '🔥 Your streak is at risk' : '🔥 Seu streak está em risco',
-      body: en
+      title: voiced?.title ?? (en ? '🔥 Your streak is at risk' : '🔥 Seu streak está em risco'),
+      body: voiced?.body ?? (en
         ? i === 0
           ? `${left === 1 ? '1 mission' : `${left} missions`} left today. Finish to keep your streak.`
           : 'There are still missions for today. Don’t let your streak slip away.'
         : i === 0
           ? `${left === 1 ? 'Falta 1 missão' : `Faltam ${left} missões`} hoje. Conclua para manter a sequência.`
-          : 'Ainda há missões para hoje. Não deixe o streak escapar.',
+          : 'Ainda há missões para hoje. Não deixe o streak escapar.'),
       date,
-      ...STREAK_RISK_TIME,
+      ...riskTime,
     });
   }
 
@@ -134,6 +151,17 @@ export function smartNotifications(input: SmartNotificationInput): SmartNotifica
       date: input.vacationReturn,
       ...PROMOTION_TIME,
     });
+  }
+
+  if (input.comeback) {
+    out.push(
+      ...comebackLadder({
+        ...input.comeback,
+        today: input.today,
+        nowMinutes: input.nowMinutes,
+        locale: input.locale,
+      }),
+    );
   }
   return out;
 }

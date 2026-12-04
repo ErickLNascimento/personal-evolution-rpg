@@ -4,7 +4,7 @@
  * dos registros e das transações de XP lidos do banco.
  */
 import { addDays, compareLocalDates, startOfWeek, type LocalDate } from './dates';
-import { dayProgress, missionsForDay, type Habit } from './schedule';
+import { dayProgress, missionsForDay, streakDayMet, type Habit } from './schedule';
 import {
   computeStreak,
   SHIELD_WINDOW_DAYS,
@@ -49,12 +49,13 @@ export function dayStatuses(
   logs: readonly HabitLogEntry[],
   from: LocalDate,
   to: LocalDate,
+  minGoalOn = false,
 ): Map<LocalDate, DayStatus> {
   const byDate = logsByDate(logs);
   const statuses = new Map<LocalDate, DayStatus>();
   for (const date of dateRange(from, to)) {
     const p = dayProgress(missionsForDay(habits, byDate.get(date) ?? new Set(), date));
-    statuses.set(date, p.total === 0 ? 'none' : p.perfect ? 'complete' : 'missed');
+    statuses.set(date, p.total === 0 ? 'none' : streakDayMet(p, minGoalOn) ? 'complete' : 'missed');
   }
   return statuses;
 }
@@ -94,7 +95,7 @@ export function streakFrom(
   const windowStart = addDays(today, -(windowDays - 1));
   const truncated = compareLocalDates(first, windowStart) < 0;
   const from = truncated ? windowStart : first;
-  const statuses = dayStatuses(habits, logs, from, today);
+  const statuses = dayStatuses(habits, logs, from, today, options.minGoal);
   const result = computeStreak(statuses, today, from, options);
 
   // A contagem não quebrou se cada dia da janela foi completo, perdoado, protegido, sem missão
@@ -126,12 +127,13 @@ export function streakShieldDates(
   today: LocalDate,
   available: number,
   shielded: ReadonlySet<LocalDate>,
+  minGoalOn = false,
 ): LocalDate[] {
   const first = firstHabitDate(habits);
   if (available <= 0 || first === null || compareLocalDates(first, today) > 0) return [];
   const windowStart = addDays(today, -(SHIELD_LOOKBACK_DAYS - 1));
   const from = compareLocalDates(first, windowStart) < 0 ? windowStart : first;
-  const statuses = dayStatuses(habits, logs, from, today);
+  const statuses = dayStatuses(habits, logs, from, today, minGoalOn);
   return shieldTargets(statuses, today, from, available, { openDays: 1, shielded });
 }
 
