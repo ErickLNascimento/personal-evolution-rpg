@@ -233,3 +233,86 @@ Deno.test("resposta fora das regras é rejeitada antes de salvar", () => {
   assert(issues.includes("duplicate_suggestion"), "Duplicate suggestions should be rejected.");
   assert(issues.includes("time_budget_exceeded"), "Daily time budgets should be enforced.");
 });
+
+Deno.test("jornada pede uma única missão-âncora e explica a regra dos 80%", () => {
+  const prompt = buildPlanUserText({
+    kind: "journey",
+    journeyDays: 66,
+    request: { goal: "Voltar a correr", minutes_per_day: 20, free_days: [1, 3, 5], past_attempts: null },
+    context: { habitos_ativos: [{ titulo: "Caminhar 15 minutos", livre_para_jornada: true }] },
+    english: false,
+  });
+  assertIncludes(prompt, "jornada de 66 dias");
+  assertIncludes(prompt, "EXATAMENTE 1 missão-âncora");
+  assertIncludes(prompt, "80% dos dias");
+  assertIncludes(prompt, "livre_para_jornada = true");
+  assertIncludes(prompt, "[1,3,5]");
+});
+
+Deno.test("jornada: só uma missão, e reaproveitar vale apenas para missões livres", () => {
+  const request = { goal: "Voltar a correr", minutes_per_day: 20, free_days: [1, 3, 5], past_attempts: null };
+  const habit = {
+    title: "Correr 10 minutos",
+    difficulty: "easy",
+    estimated_minutes: 10,
+    schedule_days: [1, 3],
+    objective_title: "Voltar a correr",
+    objective_category: "health",
+    rationale: "Começa leve para caber nos dias difíceis.",
+  };
+  const input = {
+    kind: "journey" as const,
+    request,
+    activeHabitTitles: ["Caminhar 15 minutos", "Ler 10 páginas"],
+    reusableHabitTitles: ["Caminhar 15 minutos"],
+  };
+  assertValid({ summary: "Ao fim, você correrá de novo.", habits: [habit] }, input);
+
+  const two = validatePlanResponse({ summary: "s", habits: [habit, { ...habit, title: "Alongar" }] }, input);
+  assert(two.includes("journey_count"), "duas missões numa jornada são recusadas");
+
+  // Missão livre: pode repetir o título, mesmo com dias fora dos livres (o banco usa os dela).
+  assertValid(
+    { summary: "s", habits: [{ ...habit, title: "Caminhar 15 minutos", schedule_days: [0, 6], estimated_minutes: 0 }] },
+    input,
+  );
+
+  const busy = validatePlanResponse({ summary: "s", habits: [{ ...habit, title: "Ler 10 páginas" }] }, input);
+  assert(busy.includes("duplicate_active_habit"), "missão que não está livre não pode ser repetida");
+});
+
+Deno.test("jornada: outra missão não repete a sugestão trocada", () => {
+  const prompt = buildPlanUserText({
+    kind: "journey",
+    journeyDays: 21,
+    request: null,
+    context: {},
+    english: false,
+    swap: { replacedTitle: "Caminhar 15 minutos", otherTitles: [] },
+  });
+  assertIncludes(prompt, "jornada de 21 dias");
+  assertIncludes(prompt, 'não repita "Caminhar 15 minutos"');
+
+  const issues = validatePlanResponse(
+    {
+      summary: "",
+      habits: [{
+        title: "Caminhar 15 minutos",
+        difficulty: "easy",
+        estimated_minutes: 15,
+        schedule_days: [1],
+        objective_title: "Saúde",
+        objective_category: "health",
+        rationale: "r",
+      }],
+    },
+    {
+      kind: "journey",
+      request: null,
+      activeHabitTitles: ["Caminhar 15 minutos"],
+      reusableHabitTitles: ["Caminhar 15 minutos"],
+      swap: { replacedTitle: "Caminhar 15 minutos", otherTitles: [] },
+    },
+  );
+  assert(issues.includes("duplicate_active_habit"), "a troca não devolve a mesma missão");
+});

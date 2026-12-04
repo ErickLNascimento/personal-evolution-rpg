@@ -19,6 +19,7 @@ export * from './tour';
 export * from './smartNotifications';
 export * from './habitStats';
 export * from './challenges';
+export * from './oracleJourney';
 export * from './whatsNew';
 export * from './social';
 export * from './appUpdates';

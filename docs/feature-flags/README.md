@@ -871,6 +871,29 @@ update public.app_settings set value = 1 where key = 'feature_new_celebrations';
 update public.app_settings set value = 0 where key = 'feature_new_celebrations';
 ```
 
+### Jornada guiada pelo Oráculo: `feature_oracle_journey`
+
+O atalho "Nova jornada" da tela Hoje e o botão "Forjar com o Oráculo" em Desafios abrem a tela
+**Forjar jornada**: a pessoa conta o que quer conquistar, escolhe 21 ou 66 dias e o tempo por dia, e o
+Oráculo propõe uma missão-âncora com um juramento (pode ser uma missão que ela já tem e que não está
+em outra jornada). "Selar o pacto" cria a missão, se for nova, e começa a jornada de uma vez
+(`decide_journey_plan`). Durante a jornada, o pop-up do atalho mostra uma fala do Oráculo para cada
+fase (começo, primeira semana, metade, faltas no limite, vitória ou derrota), com textos prontos,
+sem IA. Exige o consentimento de IA; até 3 consultas por dia, e "Pedir outra missão" (até 3 por
+proposta) não conta. Depende também de `feature_oracle` e `feature_challenges`.
+Desligada, a tela some, o atalho volta a abrir Desafios, a Edge Function recusa novos pedidos e trocas,
+e `decide_journey_plan` recusa com `PR050`. **Começa desligada.**
+
+```sql
+-- ligar
+update public.app_settings set value = 1 where key = 'feature_oracle_journey';
+-- desligar
+update public.app_settings set value = 0 where key = 'feature_oracle_journey';
+```
+
+Antes de ligar, publique a Edge Function com o tipo `journey`
+(`npx supabase functions deploy ai-plan`).
+
 ### Horário inteligente: `feature_smart_timing`
 
 O aviso de sequência em risco chega 1h30 depois da hora em que a pessoa costuma concluir as missões

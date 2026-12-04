@@ -3388,6 +3388,152 @@ end $$;
 reset role;
 update public.app_settings set value = 0 where key = 'feature_shop_collection';
 
+-- ── Jornada guiada pelo Oráculo ─────────────────────────────
+reset role;
+insert into auth.users (id, email) values ('0e0e0e0e-1111-1111-1111-111111111111', 'oraculo@teste.dev');
+update public.profiles set timezone = 'America/Manaus', ai_consent_at = now()
+where id = '0e0e0e0e-1111-1111-1111-111111111111';
+insert into public.habits (id, user_id, title, difficulty, start_date) values
+  ('0e0e0e0e-2222-2222-2222-222222222222', '0e0e0e0e-1111-1111-1111-111111111111', 'Caminhar 15 minutos', 'easy', pg_temp.today() - 3);
+insert into public.ai_plans (id, user_id, kind, payload, prompt_version) values
+  ('0e0e0e0e-3333-3333-3333-333333333331', '0e0e0e0e-1111-1111-1111-111111111111', 'journey',
+   '{"summary":"Ao fim de 21 dias, você voltará a correr.","length_days":21,"habits":[{"title":"Correr 10 minutos","difficulty":"easy","estimated_minutes":10,"schedule_days":[1,3,5],"objective_title":"Voltar a correr","objective_category":"health","rationale":"Começa leve."}]}',
+   'plan-v2'),
+  ('0e0e0e0e-3333-3333-3333-333333333332', '0e0e0e0e-1111-1111-1111-111111111111', 'journey',
+   '{"summary":"Seus passos viram rotina.","length_days":66,"habits":[{"title":"Caminhar 15 minutos","difficulty":"easy","estimated_minutes":15,"schedule_days":[0,1,2,3,4,5,6],"objective_title":"Saúde","objective_category":"health","rationale":"Você já faz.","reuse_habit_id":"0e0e0e0e-2222-2222-2222-222222222222"}]}',
+   'plan-v2'),
+  ('0e0e0e0e-3333-3333-3333-333333333333', '0e0e0e0e-1111-1111-1111-111111111111', 'journey',
+   '{"summary":"Calma.","length_days":21,"habits":[{"title":"Meditar 5 minutos","difficulty":"easy","estimated_minutes":5,"schedule_days":[1,2,3],"objective_title":"Paz","objective_category":"wellbeing","rationale":"Curto."}]}',
+   'plan-v2');
+
+-- desligada (padrão): o Oráculo não forja e o pacto não é selado
+do $$ begin
+  perform pg_temp.check((select value from public.app_settings where key = 'feature_oracle_journey') = 0,
+    'jornada guiada começa desligada');
+  perform pg_temp.check(
+    public.ai_plan_block_reason('0e0e0e0e-1111-1111-1111-111111111111', 'journey') like '%desativada%',
+    'flag desligada bloqueia o pedido de jornada');
+  perform pg_temp.check(
+    public.ai_plan_block_reason('0e0e0e0e-1111-1111-1111-111111111111', 'initial') is null,
+    'flag da jornada não afeta o plano comum');
+end $$;
+select set_config('request.jwt.claim.sub', '0e0e0e0e-1111-1111-1111-111111111111', true);
+set local role authenticated;
+do $$ begin
+  begin
+    perform public.decide_journey_plan('0e0e0e0e-3333-3333-3333-333333333331', true);
+    raise exception 'FALHOU: selou o pacto com a flag desligada';
+  exception when sqlstate 'PR050' then null;
+  end;
+  perform pg_temp.check(not exists (select 1 from public.habits where title = 'Correr 10 minutos'),
+    'flag desligada não cria a missão');
+end $$;
+
+reset role;
+update public.app_settings set value = 1 where key = 'feature_oracle_journey';
+do $$ begin
+  perform pg_temp.check(
+    public.ai_plan_block_reason('0e0e0e0e-1111-1111-1111-111111111111', 'journey') like '%3 vezes%',
+    '3 consultas de jornada no dia: bloqueia');
+  delete from public.ai_plans where id = '0e0e0e0e-3333-3333-3333-333333333333';
+  perform pg_temp.check(
+    public.ai_plan_block_reason('0e0e0e0e-1111-1111-1111-111111111111', 'journey') is null,
+    'ligada, com consentimento e abaixo da cota: pode pedir');
+end $$;
+insert into public.ai_plans (id, user_id, kind, payload, prompt_version) values
+  ('0e0e0e0e-3333-3333-3333-333333333333', '0e0e0e0e-1111-1111-1111-111111111111', 'journey',
+   '{"summary":"Calma.","length_days":21,"habits":[{"title":"Meditar 5 minutos","difficulty":"easy","estimated_minutes":5,"schedule_days":[1,2,3],"objective_title":"Paz","objective_category":"wellbeing","rationale":"Curto."}]}',
+   'plan-v2');
+
+-- outra pessoa não decide o plano
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', true);
+set local role authenticated;
+do $$ begin
+  begin
+    perform public.decide_journey_plan('0e0e0e0e-3333-3333-3333-333333333331', true);
+    raise exception 'FALHOU: decidiu o plano de outra pessoa';
+  exception when no_data_found then null;
+  end;
+end $$;
+
+select set_config('request.jwt.claim.sub', '0e0e0e0e-1111-1111-1111-111111111111', true);
+set local role authenticated;
+do $$
+declare
+  r jsonb;
+  v_habit uuid;
+begin
+  -- missão nova: cria objetivo, missão e jornada numa só ação
+  r := public.decide_journey_plan('0e0e0e0e-3333-3333-3333-333333333331', true);
+  select id into v_habit from public.habits where title = 'Correr 10 minutos';
+  perform pg_temp.check(v_habit is not null and (r ->> 'habit_id')::uuid = v_habit, 'pacto cria a missão nova');
+  perform pg_temp.check(
+    (select schedule_days = '{1,3,5}' and difficulty = 'easy' from public.habits where id = v_habit),
+    'missão nasce com a agenda e a dificuldade propostas');
+  perform pg_temp.check(
+    exists (select 1 from public.objectives o join public.habits h on h.objective_id = o.id
+            where h.id = v_habit and o.title = 'Voltar a correr' and o.category = 'health'),
+    'missão nova entra no objetivo proposto');
+  perform pg_temp.check(
+    exists (select 1 from public.journeys where id = (r ->> 'journey_id')::uuid and habit_id = v_habit
+            and length_days = 21 and status = 'active' and start_date = pg_temp.today()),
+    'pacto começa a jornada de 21 dias hoje');
+  perform pg_temp.check(
+    (select status from public.ai_plans where id = '0e0e0e0e-3333-3333-3333-333333333331') = 'accepted',
+    'plano de jornada fica aceito');
+
+  begin
+    perform public.decide_journey_plan('0e0e0e0e-3333-3333-3333-333333333331', true);
+    raise exception 'FALHOU: selou o mesmo pacto duas vezes';
+  exception when invalid_parameter_value then null;
+  end;
+
+  -- plano de jornada não passa pelo decide_ai_plan
+  begin
+    perform public.decide_ai_plan('0e0e0e0e-3333-3333-3333-333333333333', true, array[0]);
+    raise exception 'FALHOU: decide_ai_plan aceitou plano de jornada';
+  exception when invalid_parameter_value then null;
+  end;
+  perform pg_temp.check(not exists (select 1 from public.habits where title = 'Meditar 5 minutos'),
+    'decide_ai_plan não cria missão de jornada');
+
+  -- missão que a pessoa já tem: não duplica, só começa a jornada de 66 dias
+  r := public.decide_journey_plan('0e0e0e0e-3333-3333-3333-333333333332', true);
+  perform pg_temp.check((r ->> 'habit_id')::uuid = '0e0e0e0e-2222-2222-2222-222222222222', 'pacto reaproveita a missão');
+  perform pg_temp.check((select count(*) from public.habits where title = 'Caminhar 15 minutos') = 1,
+    'reaproveitar não duplica a missão');
+  perform pg_temp.check(
+    exists (select 1 from public.journeys where habit_id = '0e0e0e0e-2222-2222-2222-222222222222'
+            and length_days = 66 and status = 'active'),
+    'jornada de 66 dias na missão existente');
+
+  -- recusar não cria nada
+  r := public.decide_journey_plan('0e0e0e0e-3333-3333-3333-333333333333', false);
+  perform pg_temp.check(r ->> 'status' = 'rejected', 'recusa o plano de jornada');
+  perform pg_temp.check(not exists (select 1 from public.habits where title = 'Meditar 5 minutos'),
+    'recusar não cria a missão');
+end $$;
+
+-- missão já em jornada: start_journey recusa e nada fica pela metade
+reset role;
+insert into public.ai_plans (id, user_id, kind, payload, prompt_version) values
+  ('0e0e0e0e-3333-3333-3333-333333333334', '0e0e0e0e-1111-1111-1111-111111111111', 'journey',
+   '{"summary":"De novo.","length_days":21,"habits":[{"title":"Caminhar 15 minutos","difficulty":"easy","estimated_minutes":15,"schedule_days":[1],"objective_title":"Saúde","objective_category":"health","rationale":"r","reuse_habit_id":"0e0e0e0e-2222-2222-2222-222222222222"}]}',
+   'plan-v2');
+set local role authenticated;
+do $$ begin
+  begin
+    perform public.decide_journey_plan('0e0e0e0e-3333-3333-3333-333333333334', true);
+    raise exception 'FALHOU: duas jornadas na mesma missão';
+  exception when sqlstate 'PR030' then null;
+  end;
+  perform pg_temp.check(
+    (select status from public.ai_plans where id = '0e0e0e0e-3333-3333-3333-333333333334') = 'proposed',
+    'falha ao começar a jornada não decide o plano');
+end $$;
+reset role;
+update public.app_settings set value = 0 where key = 'feature_oracle_journey';
+
 -- Excluir a conta apaga tudo em cascata, mesmo hábitos com registros
 reset role;
 delete from auth.users where id = '11111111-1111-1111-1111-111111111111';

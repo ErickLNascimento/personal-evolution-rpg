@@ -3,7 +3,7 @@ import { validatePlanResponse, type PlanResponse } from "./prompt.ts";
 export type PlanInput = Parameters<typeof validatePlanResponse>[1];
 export type ModelResult = { ok: true; text: string; tokens: number } | { ok: false; status: number; error: string };
 
-const COUNT_ISSUES = new Set(["summary_empty", "swap_count", "initial_count", "weekly_count"]);
+const COUNT_ISSUES = new Set(["summary_empty", "swap_count", "initial_count", "weekly_count", "journey_count"]);
 
 /** Mantém, na ordem, só as sugestões que respeitam as regras junto das já aceitas. */
 export function repairPlanResponse(response: PlanResponse, input: PlanInput): PlanResponse {

@@ -53,6 +53,7 @@ import { fetchComeback, type Comeback } from '@/features/comeback/api';
 import { useCelebration } from '@/features/celebration/CelebrationProvider';
 import { checkStreakMilestone } from '@/features/streak/milestone';
 import { BossBanner } from '@/components/challenges/BossCard';
+import { activeJourneyItems, JourneySheet } from '@/components/challenges/JourneySheet';
 import { AppTour } from '@/components/tour/AppTour';
 import { ArtSurveyCard, ArtSurveyModal } from '@/components/feedback/ArtSurveyModal';
 import { loadArtSurveyMemory, saveArtSurveyMemory } from '@/features/feedback/artSurvey';
@@ -88,6 +89,7 @@ import { seenWardrobeLevel } from '@/features/hero/seenItems';
 import { fetchDuoQuests, type DuoQuest } from '@/features/duo/api';
 import { refreshInvites } from '@/features/social/invites';
 import { fetchAmbush } from '@/features/ambush/api';
+import { fetchActiveJourneys, type ActiveJourneysData } from '@/features/challenges/api';
 import { TodayQuickActions } from '@/components/today/TodayQuickActions';
 import * as Sentry from '@sentry/react-native';
 import { syncHeroProgressWidget } from '@/features/widgets/widgetSync';
@@ -170,6 +172,8 @@ function RealToday() {
   const scrollY = useSharedValue(0);
   // Escudos de streak: usados sozinhos ao abrir o app, se algum dia fechado quebraria a sequência.
   const { today, ready: todayReady } = useToday();
+  const loadJourneys = useCallback(() => fetchActiveJourneys(today), [today]);
+  const journeys = useFocusLoad<ActiveJourneysData>(loadJourneys, challengesOn && todayReady);
   const [, bumpArtSurvey] = useState(0);
   const artSurveyMemory = profile ? loadArtSurveyMemory(profile.id) : EMPTY_ART_SURVEY_MEMORY;
   const showArtSurvey =
@@ -281,6 +285,12 @@ function RealToday() {
   // Missões em equipe: o placar muda a cada missão concluída.
   const duoOn = useFeature(FEATURES.duoQuests) && socialOn;
   const pushOn = useFeature(FEATURES.push);
+  const [journeySheetOpen, setJourneySheetOpen] = useState(false);
+  const oracleJourneyOn = useFeature(FEATURES.oracleJourney);
+  const journeyItems =
+    challengesOn && journeys.data
+      ? activeJourneyItems(journeys.data.journeys, day.habits, journeys.data.logged, day.logged, today)
+      : [];
   // Volta ao app: bônus de boas-vindas e herói cansado/adormecido depois de dias sem missão.
   const comebackOn = useFeature(FEATURES.comeback);
   const loadComeback = useCallback(() => fetchComeback(), []);
@@ -357,6 +367,16 @@ function RealToday() {
           });
         }}
       />
+      <JourneySheet
+        items={journeyItems}
+        oracleOn={oracleJourneyOn}
+        visible={journeySheetOpen && journeyItems.length > 0}
+        onClose={() => setJourneySheetOpen(false)}
+        onOpenChallenges={() => {
+          setJourneySheetOpen(false);
+          router.push('/challenges');
+        }}
+      />
       {news.length > 0 && (
         <NewsSheet
           visible={showNews}
@@ -379,7 +399,10 @@ function RealToday() {
       ) : null}
       <Screen
         title={t('today.title')}
-        onRefresh={day.refresh}
+        onRefresh={() => {
+          day.refresh();
+          journeys.refresh();
+        }}
         refreshing={day.refreshing}
         scrollY={scrollY}
         overlay={
@@ -520,7 +543,30 @@ function RealToday() {
                       }}
                     />
                   ) : null}
-                  <TodayQuickActions />
+                  <TodayQuickActions
+                    journey={
+                      journeyItems[0]
+                        ? {
+                            title: journeyItems[0].habit.title,
+                            day: journeyItems[0].progress.day,
+                            total: journeyItems[0].journey.lengthDays,
+                            count: journeyItems.length,
+                            onPress: () => setJourneySheetOpen(true),
+                          }
+                        : // Sem jornada ativa: convite para começar (só depois de carregar sem erro).
+                          challengesOn && day.hasHabits && journeys.data?.journeys.length === 0
+                          ? {
+                              title: null,
+                              day: 0,
+                              total: 0,
+                              count: 0,
+                              onPress: () =>
+                                router.push(oracleJourneyOn ? '/journey-forge' : '/challenges'),
+                            }
+                          : null
+                    }
+                  />
+                  {challengesOn && journeys.error ? <FormMessage text={journeys.error} /> : null}
                 </>
               }
               missions={day.missions}

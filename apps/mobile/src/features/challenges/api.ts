@@ -29,6 +29,12 @@ export interface ChallengesData {
   crystals: number;
 }
 
+export interface ActiveJourneysData {
+  journeys: JourneyRecord[];
+  /** Registros da jornada desde o hábito ativo mais antigo. */
+  logged: Map<LocalDate, Set<string>>;
+}
+
 function client() {
   if (!supabase) throw new Error('Supabase não configurado');
   return supabase;
@@ -49,6 +55,17 @@ interface JourneyRow {
   start_date: string;
   status: JourneyStatus;
   finished_at: string | null;
+}
+
+function fromJourneyRow(j: JourneyRow): JourneyRecord {
+  return {
+    id: j.id,
+    habitId: j.habit_id,
+    lengthDays: j.length_days,
+    startDate: j.start_date,
+    status: j.status,
+    finishedAt: j.finished_at,
+  };
 }
 
 export async function fetchChallenges(today: LocalDate): Promise<Result<ChallengesData>> {
@@ -82,14 +99,7 @@ export async function fetchChallenges(today: LocalDate): Promise<Result<Challeng
   if (habits.error !== null) return habits;
   if (journeys.error) return failure(journeys.error, t('challenges.errorLoad'));
 
-  const list: JourneyRecord[] = journeys.data.map((j) => ({
-    id: j.id,
-    habitId: j.habit_id,
-    lengthDays: j.length_days,
-    startDate: j.start_date,
-    status: j.status,
-    finishedAt: j.finished_at,
-  }));
+  const list = journeys.data.map(fromJourneyRow);
   const from = list
     .filter((j) => j.status === 'active')
     .reduce((min, j) => (j.startDate < min ? j.startDate : min), monthFrom < lastWeek ? monthFrom : lastWeek);
@@ -130,6 +140,46 @@ export async function fetchChallenges(today: LocalDate): Promise<Result<Challeng
     },
     error: null,
   };
+}
+
+/** Dados mínimos para destacar as jornadas ativas na tela Hoje. */
+export async function fetchActiveJourneys(today: LocalDate): Promise<Result<ActiveJourneysData>> {
+  const { data, error } = await client()
+    .from('journeys')
+    .select('id, habit_id, length_days, start_date, status, finished_at')
+    .eq('status', 'active')
+    .order('created_at', { ascending: true })
+    .limit(3)
+    .returns<JourneyRow[]>();
+  if (error) return failure(error, t('challenges.errorLoad'));
+  if (!data) return { data: null, error: t('challenges.errorLoad') };
+
+  const journeys = data.map(fromJourneyRow);
+  if (journeys.length === 0) return { data: { journeys, logged: new Map() }, error: null };
+
+  const from = journeys.reduce(
+    (min, journey) => (journey.startDate < min ? journey.startDate : min),
+    journeys[0]!.startDate,
+  );
+  const rows = await fetchAll<{ habit_id: string; local_date: string }>((a, b) =>
+    client()
+      .from('habit_logs')
+      .select('habit_id, local_date')
+      .gte('local_date', from)
+      .lte('local_date', today)
+      .order('local_date')
+      .order('id')
+      .range(a, b),
+  );
+  if (!rows) return { data: null, error: t('challenges.errorLoad') };
+
+  const logged = new Map<LocalDate, Set<string>>();
+  for (const row of rows) {
+    const ids = logged.get(row.local_date) ?? new Set<string>();
+    ids.add(row.habit_id);
+    logged.set(row.local_date, ids);
+  }
+  return { data: { journeys, logged }, error: null };
 }
 
 export async function startJourney(habitId: string, lengthDays: 21 | 66): Promise<Result<true>> {

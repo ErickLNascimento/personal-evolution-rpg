@@ -35,6 +35,35 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: 54,
+    date: '2026-12-04',
+    items: [{
+      icon: 'trophy-outline',
+      title: 'Jornada sempre à vista',
+      text: 'Um atalho na tela Hoje, ao lado do Oráculo, mostra o dia e a missão da sua jornada. Toque nele para ver o progresso até a meta, as faltas que ainda cabem e o prêmio. Sem jornada? O atalho convida você a começar uma.',
+      summary: 'Atalho na tela Hoje com o dia e a missão da jornada; toque para ver mais.',
+      route: '/challenges',
+      flag: 'feature_challenges',
+      en: {
+        title: 'Your journey, always in sight',
+        text: 'A shortcut on Today, next to the Oracle, shows your journey day and mission. Tap it to see progress toward the goal, remaining misses and the reward. No journey yet? The shortcut invites you to start one.',
+        summary: 'A Today shortcut with your journey day and mission; tap for details.',
+      },
+    }, {
+      icon: 'sparkles-outline',
+      title: 'Jornada guiada pelo Oráculo',
+      text: 'Conte ao Oráculo o que você quer conquistar: ele forja a missão da sua jornada de 21 ou 66 dias, com um juramento só seu. Ao selar o pacto, a jornada começa na hora, e o Oráculo comenta cada fase do caminho.',
+      summary: 'O Oráculo forja a missão da sua jornada e acompanha cada fase dela.',
+      route: '/journey-forge',
+      flag: 'feature_oracle_journey',
+      en: {
+        title: 'Oracle-guided journey',
+        text: 'Tell the Oracle what you want to achieve: it forges the mission of your 21- or 66-day journey, with an oath of your own. Seal the pact and the journey starts right away, with the Oracle commenting on every phase.',
+        summary: 'The Oracle forges your journey mission and guides you through each phase.',
+      },
+    }],
+  },
+  {
     version: 53,
     date: '2026-12-04',
     items: [{

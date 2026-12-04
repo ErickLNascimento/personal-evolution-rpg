@@ -3,12 +3,16 @@
 // aceita (decide_ai_plan), e XP só existe por log_habit. Nada aqui toca em XP.
 //
 // POST { "kind": "initial" | "weekly", "locale"?: "en" }  (Authorization: Bearer <jwt do usuário>)
+// POST { "kind": "journey", "length_days": 21 | 66, "request": { goal, … } }: jornada guiada (uma
+// missão-âncora, nova ou reaproveitada); o pacto é selado por decide_journey_plan.
 // Com locale "en", o plano e as mensagens de erro vêm em inglês.
 import Anthropic from "npm:@anthropic-ai/sdk@1.12.0";
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 import {
   buildPlanUserText,
+  JOURNEY_LENGTHS,
   MAX_HABITS,
+  normalizedTitle,
   PROMPT_VERSION,
   SYSTEM_PROMPT,
   type Kind,
@@ -64,6 +68,9 @@ const ERRORS_EN: Record<string, string> = {
   "Você já pediu 3 planos hoje. Tente de novo amanhã.": "You've already asked for 3 plans today. Try again tomorrow.",
   "Você já pediu 2 revisões nesta semana. Tente de novo na segunda.": "You've already asked for 2 reviews this week. Try again on Monday.",
   "Tipo de plano inválido.": "Invalid plan type.",
+  "A jornada guiada pelo Oráculo está desativada no momento.": "The Oracle-guided journey is turned off right now.",
+  "Você já consultou o Oráculo 3 vezes hoje sobre jornadas. Tente de novo amanhã.": "You've already asked the Oracle about journeys 3 times today. Try again tomorrow.",
+  "Conte ao Oráculo o que você quer conquistar.": "Tell the Oracle what you want to achieve.",
 };
 
 /** Resposta de erro no idioma pedido (as mensagens nascem em português). */
@@ -411,6 +418,7 @@ Deno.serve(async (req) => {
   let kind: Kind;
   let request: PlanRequest | null = null;
   let swap: { planId: string; index: number } | null = null;
+  let journeyDays: number | undefined;
   let english = false;
   try {
     const body = await req.json();
@@ -425,11 +433,18 @@ Deno.serve(async (req) => {
     } else if (body?.kind === "initial" || body?.kind === "weekly") {
       kind = body.kind;
       request = sanitizeRequest(body.request);
+    } else if (body?.kind === "journey" && (JOURNEY_LENGTHS as readonly number[]).includes(body.length_days)) {
+      kind = "journey";
+      journeyDays = body.length_days;
+      request = sanitizeRequest(body.request);
     } else {
       throw new Error();
     }
   } catch {
-    return reply(400, { error: 'Envie { "kind": "initial" | "weekly" } ou { "kind": "swap", "plan_id", "index" }.' });
+    return reply(400, { error: 'Envie { "kind": "initial" | "weekly" }, { "kind": "journey", "length_days" } ou { "kind": "swap", "plan_id", "index" }.' });
+  }
+  if (kind === "journey" && !request?.goal) {
+    return replyIn(english, 400, { error: "Conte ao Oráculo o que você quer conquistar." });
   }
 
   const send = (status: number, body: { error: string } | { plan: unknown }) => replyIn(english, status, body);
@@ -455,7 +470,12 @@ Deno.serve(async (req) => {
   const { data: oracleOn } = await admin.rpc("feature_on", { p_key: "feature_oracle", p_default: 1 });
   if (oracleOn === false) return send(403, { error: "O Oráculo está desativado no momento. Tente mais tarde." });
 
-  type SwapPlan = { id: string; kind: Kind; payload: { summary?: string; habits?: Record<string, unknown>[] }; swaps: number };
+  type SwapPlan = {
+    id: string;
+    kind: Kind;
+    payload: { summary?: string; habits?: Record<string, unknown>[]; length_days?: number; request?: unknown };
+    swaps: number;
+  };
   let swapPlan: SwapPlan | null = null;
   if (swap) {
     // Lido com o JWT do usuário: o RLS garante que o plano é dele.
@@ -474,6 +494,12 @@ Deno.serve(async (req) => {
     if (consent.error || !consent.data.ai_consent_at) return send(403, { error: "Ative a permissão da IA no Perfil." });
     swapPlan = data as unknown as SwapPlan;
     kind = data.kind as Kind;
+    if (kind === "journey") {
+      const { data: journeyOn } = await admin.rpc("feature_on", { p_key: "feature_oracle_journey", p_default: 0 });
+      if (journeyOn !== true) return send(403, { error: "A jornada guiada pelo Oráculo está desativada no momento." });
+      journeyDays = swapPlan.payload.length_days === 66 ? 66 : 21;
+      request = sanitizeRequest(swapPlan.payload.request);
+    }
   } else {
     const { data: blockReason, error: quotaError } = await admin.rpc("ai_plan_block_reason", {
       p_user_id: userId,
@@ -489,13 +515,16 @@ Deno.serve(async (req) => {
   if (tooManyFailures) return send(429, { error: "A IA falhou várias vezes hoje. Tente de novo mais tarde." });
 
   const since = new Date(Date.now() - 15 * 86_400_000).toISOString().slice(0, 10);
-  const [profile, objectives, habits, logs] = await Promise.all([
+  const [profile, objectives, habits, logs, journeys] = await Promise.all([
     asUser.from("profiles").select("timezone, difficulty, focus_areas").eq("id", userId).single(),
     asUser.from("objectives").select("title, category").eq("status", "active"),
     asUser.from("habits").select("id, title, difficulty, schedule_days, start_date, archived_on"),
     asUser.from("habit_logs").select("habit_id, local_date").gte("local_date", since),
+    kind === "journey"
+      ? asUser.from("journeys").select("habit_id").eq("status", "active")
+      : Promise.resolve({ data: [] as { habit_id: string }[], error: null }),
   ]);
-  if (profile.error || objectives.error || habits.error || logs.error) {
+  if (profile.error || objectives.error || habits.error || logs.error || journeys.error) {
     return send(500, { error: "Não foi possível ler os seus dados." });
   }
 
@@ -503,21 +532,25 @@ Deno.serve(async (req) => {
   const logsByHabit = new Map<string, string[]>();
   for (const l of logs.data) logsByHabit.set(l.habit_id, [...(logsByHabit.get(l.habit_id) ?? []), l.local_date]);
 
+  const inJourney = new Set((journeys.data ?? []).map((j) => j.habit_id));
+  const activeHabits = habits.data.filter((h) => !h.archived_on);
+  // Jornada: missões que o Oráculo pode reaproveitar (ativas e fora de outra jornada).
+  const reusableHabits = kind === "journey" ? activeHabits.filter((h) => !inJourney.has(h.id)) : [];
+
   // Só o necessário: sem e-mail, nome ou ids internos.
   const context = {
     hoje: today,
     dificuldade_preferida: profile.data.difficulty,
     areas_de_foco: profile.data.focus_areas,
     objetivos_ativos: objectives.data,
-    habitos_ativos: habits.data
-      .filter((h) => !h.archived_on)
-      .map((h) => ({
-        titulo: h.title,
-        dificuldade: h.difficulty,
-        dias_da_semana: h.schedule_days,
-        desde: h.start_date,
-        registros_ultimos_14_dias: kind === "weekly" ? (logsByHabit.get(h.id) ?? []).sort() : undefined,
-      })),
+    habitos_ativos: activeHabits.map((h) => ({
+      titulo: h.title,
+      dificuldade: h.difficulty,
+      dias_da_semana: h.schedule_days,
+      desde: h.start_date,
+      registros_ultimos_14_dias: kind === "weekly" ? (logsByHabit.get(h.id) ?? []).sort() : undefined,
+      livre_para_jornada: kind === "journey" ? !inJourney.has(h.id) : undefined,
+    })),
     pedido_do_usuario: request ?? undefined,
   };
 
@@ -533,7 +566,7 @@ Deno.serve(async (req) => {
         planSummary: swapPlan?.payload.summary ?? "",
       }
     : undefined;
-  const userText = buildPlanUserText({ kind, request, context, english, swap: swapPrompt });
+  const userText = buildPlanUserText({ kind, request, context, english, swap: swapPrompt, journeyDays });
   const startedAt = Date.now();
   const result = await requestValidPlan({
     userText,
@@ -542,6 +575,7 @@ Deno.serve(async (req) => {
       request,
       activeHabitTitles: context.habitos_ativos.map((habit) => habit.titulo),
       swap: swapPrompt,
+      reusableHabitTitles: reusableHabits.map((habit) => habit.title),
     },
     ask: (text) => callAI(text, { geminiKey, anthropicKey, groqKey }),
     // Alguns modelos embrulham o JSON em ```json … ```; tira isso antes de ler.
@@ -554,7 +588,20 @@ Deno.serve(async (req) => {
     },
   });
   if (!result.ok) return send(result.status, { error: result.error });
-  const payload = result.plan;
+  const payload = kind === "journey" ? { ...result.plan, habits: result.plan.habits.map(markReuse) } : result.plan;
+
+  /** Missão que a pessoa já tem: guarda o id e usa o título, a dificuldade e os dias reais dela. */
+  function markReuse(habit: PlanResponse["habits"][number]) {
+    const existing = reusableHabits.find((h) => normalizedTitle(h.title) === normalizedTitle(habit.title));
+    if (!existing) return habit;
+    return {
+      ...habit,
+      title: existing.title,
+      difficulty: existing.difficulty,
+      schedule_days: existing.schedule_days,
+      reuse_habit_id: existing.id,
+    };
+  }
 
   if (swapPlan && swap) {
     const fresh = payload.habits[0];
@@ -579,7 +626,8 @@ Deno.serve(async (req) => {
     .insert({
       user_id: userId,
       kind,
-      payload,
+      // A jornada guarda a duração e o pedido (para "outra missão" manter o mesmo rumo).
+      payload: kind === "journey" ? { ...payload, length_days: journeyDays, request } : payload,
       prompt_version: PROMPT_VERSION,
       tokens_used: result.tokens,
     })

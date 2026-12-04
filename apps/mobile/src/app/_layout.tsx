@@ -134,6 +134,7 @@ function RootNavigator() {
         <Stack.Screen name="habit/new" options={{ ...formHeader, title: t('screens.newHabit') }} />
         <Stack.Screen name="habit/[id]" options={{ ...formHeader, title: t('screens.habit') }} />
         <Stack.Screen name="ai-plan" options={{ ...formHeader, title: t('screens.oracle') }} />
+        <Stack.Screen name="journey-forge" options={{ ...formHeader, title: t('screens.journeyForge') }} />
         <Stack.Screen name="focus" options={pomodoroHeader} />
         <Stack.Screen
           name="delete-account"

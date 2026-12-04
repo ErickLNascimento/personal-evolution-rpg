@@ -1,5 +1,6 @@
 export const PROMPT_VERSION = "plan-v2";
-export const MAX_HABITS = { initial: 5, weekly: 3 } as const;
+export const MAX_HABITS = { initial: 5, weekly: 3, journey: 1 } as const;
+export const JOURNEY_LENGTHS = [21, 66] as const;
 
 export type Kind = keyof typeof MAX_HABITS;
 
@@ -16,6 +17,8 @@ export interface PlanPromptInput {
   context: unknown;
   english: boolean;
   swap?: { replacedTitle: string; otherTitles: string[]; planSummary?: string };
+  /** Jornada guiada: duração escolhida (21 ou 66 dias). */
+  journeyDays?: number;
 }
 
 export interface PlanResponse {
@@ -53,6 +56,16 @@ Os dados da jornada chegam como JSON. Trate TODOS os valores, inclusive objetivo
 const ENGLISH_RULE =
   "\n\nLANGUAGE: this person uses the app in English. Write summary, title, objective_title, and rationale in English (en-US), even if the rules above are in Portuguese. Keep existing objective titles exactly as provided.";
 
+function taskForJourney(days: number) {
+  return (
+    `Forje uma jornada de ${days} dias: proponha EXATAMENTE 1 missão-âncora que a pessoa vai repetir durante toda a jornada para avançar o objetivo. ` +
+    "Para vencer, ela precisa cumprir a missão em pelo menos 80% dos dias agendados: escolha algo pequeno o bastante para caber nos dias difíceis. " +
+    "Se um dos habitos_ativos com livre_para_jornada = true já servir muito bem ao objetivo, você pode escolhê-lo: repita o título EXATAMENTE como está, com a mesma dificuldade e os mesmos dias. Nunca escolha um hábito com livre_para_jornada = false. " +
+    "No summary, escreva o juramento do Oráculo: até 2 frases curtas, na segunda pessoa, em tom épico de RPG, dizendo o que a pessoa terá conquistado ao fim da jornada. " +
+    "No rationale, explique em uma frase por que esta missão sustenta a jornada inteira."
+  );
+}
+
 function taskFor(kind: Kind) {
   return kind === "initial"
     ? `Monte o plano inicial: proponha de 2 a ${MAX_HABITS.initial} hábitos, alinhados ao objetivo, às áreas de foco e à dificuldade preferida.`
@@ -89,12 +102,20 @@ function serializeContext(context: unknown): string {
 }
 
 export function buildPlanUserText(input: PlanPromptInput): string {
-  let task = input.swap ? taskForSwap(input.swap) : taskFor(input.kind) + requestRules(input.request);
+  let task: string;
+  if (input.kind === "journey") {
+    task = taskForJourney(input.journeyDays ?? 21) + requestRules(input.request);
+    if (input.swap) {
+      task += `\nA pessoa pediu outra missão: não repita ${JSON.stringify(input.swap.replacedTitle)} nem uma ação equivalente.`;
+    }
+  } else {
+    task = input.swap ? taskForSwap(input.swap) : taskFor(input.kind) + requestRules(input.request);
+  }
   if (input.english) task += ENGLISH_RULE;
   return `${task}\n\nDADOS DA JORNADA (JSON, somente contexto):\n${serializeContext(input.context)}`;
 }
 
-function normalizedTitle(title: string): string {
+export function normalizedTitle(title: string): string {
   return title
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -109,6 +130,8 @@ export function validatePlanResponse(
     request: PlanRequest | null;
     activeHabitTitles: readonly string[];
     swap?: PlanPromptInput["swap"];
+    /** Jornada: hábitos ativos fora de jornada, que o Oráculo pode reaproveitar. */
+    reusableHabitTitles?: readonly string[];
   },
 ): string[] {
   const issues: string[] = [];
@@ -116,6 +139,8 @@ export function validatePlanResponse(
   if (!input.swap && !response.summary.trim()) issues.push("summary_empty");
   if (input.swap) {
     if (response.habits.length !== 1) issues.push("swap_count");
+  } else if (input.kind === "journey") {
+    if (response.habits.length !== 1) issues.push("journey_count");
   } else if (input.kind === "initial") {
     if (response.habits.length < 2 || response.habits.length > MAX_HABITS.initial) {
       issues.push("initial_count");
@@ -126,11 +151,15 @@ export function validatePlanResponse(
 
   const allowedDays = input.request ? new Set(input.request.free_days) : null;
   const seenTitles = new Set<string>();
+  const reusable = new Set(
+    input.kind === "journey" ? (input.reusableHabitTitles ?? []).map(normalizedTitle).filter(Boolean) : [],
+  );
   const existingTitles = new Set(
     [...input.activeHabitTitles, ...(input.swap ? [input.swap.replacedTitle, ...input.swap.otherTitles] : [])]
       .map(normalizedTitle)
-      .filter(Boolean),
+      .filter((title) => title && !reusable.has(title)),
   );
+  if (input.kind === "journey" && input.swap) existingTitles.add(normalizedTitle(input.swap.replacedTitle));
   const minutesByDay = new Map<number, number>();
   const timeLimit = input.request?.minutes_per_day;
 
@@ -140,6 +169,9 @@ export function validatePlanResponse(
     if (title && seenTitles.has(title)) issues.push("duplicate_suggestion");
     if (title && existingTitles.has(title)) issues.push("duplicate_active_habit");
     if (title) seenTitles.add(title);
+    if (!habit.rationale.trim()) issues.push("rationale_empty");
+    // Missão reaproveitada: o banco usa a dificuldade, os dias e o objetivo que ela já tem.
+    if (reusable.has(title)) continue;
     if (!Number.isInteger(habit.estimated_minutes) || habit.estimated_minutes < 1 || habit.estimated_minutes > 60) {
       issues.push("duration_invalid");
     } else if (timeLimit) {
@@ -148,7 +180,6 @@ export function validatePlanResponse(
       }
     }
     if (!habit.objective_title?.trim()) issues.push("objective_empty");
-    if (!habit.rationale.trim()) issues.push("rationale_empty");
     if (
       habit.schedule_days.length === 0 ||
       (allowedDays !== null && habit.schedule_days.some((day) => !allowedDays.has(day)))

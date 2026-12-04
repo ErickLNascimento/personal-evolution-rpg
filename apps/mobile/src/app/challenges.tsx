@@ -17,7 +17,9 @@ import {
   type JourneyLength,
   type LocalDate,
   FEATURES,
+  MAX_ACTIVE_JOURNEYS,
 } from '@per/domain';
+import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
@@ -75,6 +77,7 @@ function ChallengesScreen() {
   const weaknessOn = useFeature(FEATURES.bossWeakness);
   const monthlyOn = useFeature(FEATURES.monthlyBoss);
   const multiAreaOn = useFeature(FEATURES.multiArea);
+  const oracleJourneyOn = useFeature(FEATURES.oracleJourney);
   const { profile } = useProfile();
 
   // Carrega e já fecha no banco as jornadas com resultado decidido (o banco confere e paga).
@@ -281,6 +284,14 @@ function ChallengesScreen() {
         ) : null;
       })}
 
+      {oracleJourneyOn && active.length < MAX_ACTIVE_JOURNEYS && (
+        <View style={[styles.card, styles.forge]}>
+          <Text style={typography.label}>{t('challenges.forgeWithOracle').toUpperCase()}</Text>
+          <Text style={typography.caption}>{t('challenges.forgeHint')}</Text>
+          <Button title={t('challenges.forgeWithOracle')} onPress={() => router.push('/journey-forge')} />
+        </View>
+      )}
+
       <NewJourney
         habits={data.habits.filter((h) => !h.archivedOn)}
         journeys={data.journeys}
@@ -457,6 +468,7 @@ const styles = StyleSheet.create({
   fill: { height: 8, borderRadius: 4, backgroundColor: colors.accent },
   historyRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   won: { color: colors.accent, fontWeight: '700' },
+  forge: { borderColor: '#5CF2E0' },
 });
 
 export default function ChallengesScreenRoute() {

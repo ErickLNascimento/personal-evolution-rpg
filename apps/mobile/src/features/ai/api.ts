@@ -1,9 +1,12 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import {
   parseAiPlan,
+  parseJourneyPlan,
   type AiPlanContent,
   type AiPlanKind,
   type AiPlanStatus,
+  type JourneyLength,
+  type JourneyPlanContent,
   type PlanRequest,
   type SuggestionEdit,
 } from '@per/domain';
@@ -24,7 +27,7 @@ export interface AiPlan extends AiPlanContent {
 
 interface PlanRow {
   id: string;
-  kind: AiPlanKind;
+  kind: AiPlanKind | 'journey';
   status: AiPlanStatus;
   payload: unknown;
   created_at: string;
@@ -34,7 +37,7 @@ interface PlanRow {
 function fromRow(row: PlanRow): AiPlan {
   return {
     id: row.id,
-    kind: row.kind,
+    kind: row.kind === 'weekly' ? 'weekly' : 'initial',
     status: row.status,
     createdAt: row.created_at,
     swaps: Number(row.swaps ?? 0),
@@ -52,6 +55,8 @@ export async function latestPlan(): Promise<Result<AiPlan | null>> {
   const { data, error } = await client()
     .from('ai_plans')
     .select('id, kind, status, payload, created_at, swaps')
+    // Planos de jornada têm tela própria (Forjar jornada).
+    .in('kind', ['initial', 'weekly'])
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle<PlanRow>();
@@ -59,7 +64,7 @@ export async function latestPlan(): Promise<Result<AiPlan | null>> {
   return { data: data ? fromRow(data) : null, error: null };
 }
 
-async function invokeAiPlan(body: Record<string, unknown>): Promise<Result<AiPlan>> {
+async function invokeRaw(body: Record<string, unknown>): Promise<Result<PlanRow>> {
   const { data, error } = await client().functions.invoke<{ plan: PlanRow }>('ai-plan', {
     body: { ...body, locale: currentLocale() },
   });
@@ -72,7 +77,12 @@ async function invokeAiPlan(body: Record<string, unknown>): Promise<Result<AiPla
     return { data: null, error: t('apiErrors.aiUnreachable') };
   }
   if (!data?.plan) return { data: null, error: t('apiErrors.aiNoPlan') };
-  return { data: fromRow(data.plan), error: null };
+  return { data: data.plan, error: null };
+}
+
+async function invokeAiPlan(body: Record<string, unknown>): Promise<Result<AiPlan>> {
+  const r = await invokeRaw(body);
+  return r.error !== null ? r : { data: fromRow(r.data), error: null };
 }
 
 /** Pede um plano à Edge Function ai-plan, com o que a pessoa contou no formulário. */
@@ -104,4 +114,73 @@ export async function decidePlan(
     return { data: null, error: t('apiErrors.planDecide') };
   }
   return { data: { habitsCreated: Number((data as { habits_created: number }).habits_created) }, error: null };
+}
+
+// ─────────────────────────────────────────────────────────────
+// Jornada guiada pelo Oráculo (feature_oracle_journey)
+// ─────────────────────────────────────────────────────────────
+export interface JourneyPlan extends JourneyPlanContent {
+  id: string;
+  status: AiPlanStatus;
+  createdAt: string;
+  swaps: number;
+}
+
+function journeyFromRow(row: PlanRow): JourneyPlan {
+  return {
+    id: row.id,
+    status: row.status,
+    createdAt: row.created_at,
+    swaps: Number(row.swaps ?? 0),
+    ...parseJourneyPlan(row.payload),
+  };
+}
+
+/** Proposta de jornada ainda pendente (a pessoa saiu antes de decidir), se houver. */
+export async function pendingJourneyPlan(): Promise<Result<JourneyPlan | null>> {
+  const { data, error } = await client()
+    .from('ai_plans')
+    .select('id, kind, status, payload, created_at, swaps')
+    .eq('kind', 'journey')
+    .eq('status', 'proposed')
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle<PlanRow>();
+  if (error) return { data: null, error: t('apiErrors.loadPlan') };
+  return { data: data ? journeyFromRow(data) : null, error: null };
+}
+
+/** Pede ao Oráculo a missão-âncora de uma jornada. */
+export async function requestJourneyPlan(
+  request: PlanRequest,
+  lengthDays: JourneyLength,
+): Promise<Result<JourneyPlan>> {
+  const r = await invokeRaw({ kind: 'journey', length_days: lengthDays, request });
+  return r.error !== null ? r : { data: journeyFromRow(r.data), error: null };
+}
+
+/** "Outra missão": troca a sugestão da jornada (até 3 por plano). */
+export async function swapJourneySuggestion(planId: string): Promise<Result<JourneyPlan>> {
+  const r = await invokeRaw({ kind: 'swap', plan_id: planId, index: 0 });
+  return r.error !== null ? r : { data: journeyFromRow(r.data), error: null };
+}
+
+/** Sela o pacto (cria a missão, se nova, e começa a jornada) ou recusa a proposta. */
+export async function decideJourneyPlan(
+  planId: string,
+  accept: boolean,
+): Promise<Result<{ lengthDays: number }>> {
+  const { data, error } = await client().rpc('decide_journey_plan', {
+    p_plan_id: planId,
+    p_accept: accept,
+  });
+  if (error) {
+    if (error.code === 'PR050') return { data: null, error: t('journeyForge.off') };
+    if (error.code === 'PR030') return { data: null, error: t('challenges.errorBusy') };
+    if (error.code === 'PR031') return { data: null, error: t('challenges.errorMax') };
+    if (error.code === '22023') return { data: null, error: t('apiErrors.planChanged') };
+    if (/network|fetch/i.test(error.message)) return { data: null, error: t('common.noConnection') };
+    return { data: null, error: t('journeyForge.errorSeal') };
+  }
+  return { data: { lengthDays: Number((data as { length_days?: number }).length_days ?? 21) }, error: null };
 }
