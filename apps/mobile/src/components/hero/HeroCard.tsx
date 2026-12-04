@@ -45,7 +45,7 @@ export function HeroCard({
   animateXp = false,
   crystalGain,
 }: {
-  /** Último ganho de Cristais: o selo pulsa e mostra "+N" (feature_new_celebrations). */
+  /** Último ganho de Cristais: o selo pulsa e mostra "+N". */
   crystalGain?: { amount: number; key: number } | null;
   /** A barra de XP anima o ganho (feature_new_celebrations). */
   animateXp?: boolean;

@@ -8,7 +8,6 @@ const en: Translations = {
     ok: 'Got it',
     noConnection: 'No connection. Check your internet and try again.',
     crystals: '{amount} Crystals',
-    plusCrystals: '+{amount} Crystals',
     xp: '{xp} XP',
     plusXp: '+{xp} XP',
     demoHabits: 'Demo mode: set up Supabase in .env.local to create your habits.',

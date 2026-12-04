@@ -63,7 +63,6 @@ import { DaySwitch } from '@/components/today/DaySwitch';
 import { XpBar } from '@/components/XpBar';
 import { PerfectDayBanner } from '@/components/celebration/PerfectDayBanner';
 import { PerfectDaySeal, PerfectDaySealPop } from '@/components/celebration/PerfectDaySeal';
-import { CrystalToast } from '@/components/crystals/Crystals';
 import { HeroCard } from '@/components/hero/HeroCard';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { fetchHeroPath, type HeroPathInfo } from '@/features/hero/pathApi';
@@ -468,8 +467,6 @@ function RealToday() {
                 }
               />
             )}
-            {/* Comemoração nova: o ganho aparece no selo de Cristais do herói, sem empurrar a lista. */}
-            {celebrationsOn ? null : <CrystalToast gain={day.crystalGain} />}
             {day.notice ? (
               celebrationsOn ? (
                 <PerfectDaySeal text={day.notice} hero={hero} />
@@ -508,7 +505,7 @@ function RealToday() {
                         />
                       }
                       animateXp={celebrationsOn}
-                      crystalGain={celebrationsOn ? day.crystalGain : null}
+                      crystalGain={day.crystalGain}
                       compact
                     />
                     </View>

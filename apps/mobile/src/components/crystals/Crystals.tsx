@@ -1,10 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import Animated, {
   Easing,
-  FadeInUp,
-  FadeOutUp,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -83,32 +81,6 @@ export function CrystalBadge({
   );
 }
 
-/** "+N Cristais" que aparece por 1,8 s quando uma missão rende Cristais. */
-export function CrystalToast({ gain }: { gain: { amount: number; key: number } | null }) {
-  const { t } = useT();
-  // Some sozinho: guarda qual ganho já foi dispensado; um ganho novo (outra `key`) aparece de novo.
-  const [dismissed, setDismissed] = useState<number | null>(null);
-  useEffect(() => {
-    if (!gain) return;
-    const t = setTimeout(() => setDismissed(gain.key), 1800);
-    return () => clearTimeout(t);
-  }, [gain]);
-  const shown = gain && gain.key !== dismissed ? gain : null;
-  if (!shown) return null;
-  return (
-    <Animated.View
-      key={shown.key}
-      entering={FadeInUp.springify().damping(12)}
-      exiting={FadeOutUp.duration(250)}
-      style={styles.toast}
-      accessibilityLiveRegion="polite"
-    >
-      <Ionicons name="diamond" size={16} color={CRYSTAL} />
-      <Text style={styles.toastText}>{t('common.plusCrystals', { amount: shown.amount })}</Text>
-    </Animated.View>
-  );
-}
-
 const styles = StyleSheet.create({
   badge: {
     flexDirection: 'row',
@@ -124,18 +96,6 @@ const styles = StyleSheet.create({
   badgeSm: { paddingVertical: 2, paddingHorizontal: 6 },
   amount: { fontSize: 15, fontWeight: '800', color: CRYSTAL },
   amountSm: { fontSize: 12 },
-  toast: {
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.pill,
-    backgroundColor: '#12303A',
-    borderWidth: 1,
-    borderColor: CRYSTAL,
-  },
   gain: {
     position: 'absolute',
     right: 0,
@@ -144,5 +104,4 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     color: CRYSTAL,
   },
-  toastText: { fontSize: 15, fontWeight: '800', color: CRYSTAL },
 });

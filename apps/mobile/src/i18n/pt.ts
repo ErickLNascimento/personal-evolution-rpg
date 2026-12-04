@@ -9,7 +9,6 @@ const pt = {
     ok: 'Entendi',
     noConnection: 'Sem conexão. Verifique a internet e tente de novo.',
     crystals: '{amount} Cristais',
-    plusCrystals: '+{amount} Cristais',
     xp: '{xp} XP',
     plusXp: '+{xp} XP',
     demoHabits: 'Modo demonstração: configure o Supabase no .env.local para criar seus hábitos.',

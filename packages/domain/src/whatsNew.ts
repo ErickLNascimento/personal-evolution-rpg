@@ -57,6 +57,15 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
         title: 'Perfect day on the right day',
         text: 'Yesterday’s perfect-day notice no longer shows up on today’s missions.',
       },
+    }, {
+      kind: 'fix',
+      icon: 'diamond-outline',
+      title: 'Cristais sem pulo na tela',
+      text: 'Ganhar Cristais não empurra mais a lista: o ganho aparece no selo de Cristais do herói.',
+      en: {
+        title: 'Crystals without the jump',
+        text: 'Earning Crystals no longer pushes the list down: the gain shows on the hero’s Crystal badge.',
+      },
     }],
   },
   {
