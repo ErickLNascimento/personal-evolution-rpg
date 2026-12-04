@@ -24,4 +24,5 @@ export const FOCUS_SHEETS: Record<WidgetScene, readonly [number, SpriteMeta]> = 
   ruins: [require('../../../assets/sprites/focus/focus_ruins_idle.png'), require('../../../assets/sprites/focus/focus_ruins_idle.json')],
   dawn: [require('../../../assets/sprites/focus/focus_dawn_idle.png'), require('../../../assets/sprites/focus/focus_dawn_idle.json')],
   camp: [require('../../../assets/sprites/focus/focus_camp_idle.png'), require('../../../assets/sprites/focus/focus_camp_idle.json')],
+  guildHall: [require('../../../assets/sprites/focus/focus_guild_hall_idle.png'), require('../../../assets/sprites/focus/focus_guild_hall_idle.json')],
 };

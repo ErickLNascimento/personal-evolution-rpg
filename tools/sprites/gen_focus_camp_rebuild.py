@@ -1,8 +1,12 @@
 """Acampamento reconstruído do zero."""
 import os
+import sys
 from math import pi, sin
 
-from sprite_tools import build_sheet, grid_to_rgba, hex_rgb
+from focus_sky import (
+    CLOUD_PERIOD, draw_continuous_clouds, draw_crescent_moon, paint_sky_bands, save_calm_gif,
+)
+from sprite_tools import build_sheet, grid_to_rgba, hex_rgb, write_color_sheet
 
 W, H, N = 192, 170, 8
 COLORS = (
@@ -109,21 +113,29 @@ def fire(g, x, ground, phase):
         ellipse(g, sx - 2, sy - 8, 4, 3, idx("#83778B"))
 
 
-def frame(number):
-    phase = 2 * pi * number / N
+def frame(number, cloud_shift=None):
+    phase = 2 * pi * (number % N) / N
+    if cloud_shift is None:
+        cloud_shift = (number * CLOUD_PERIOD) // N
     g = [[idx("#10172C") for _ in range(W)] for _ in range(H)]
-    for y0, y1, color in (
+    paint_sky_bands(g, (
         (0, 34, "#10172C"), (35, 62, "#1B2540"), (63, 90, "#2B3653"),
         (91, 116, "#414B63"), (117, 137, "#657085"),
-    ):
-        rect(g, 0, y0, W - 1, y1, idx(color))
-    ellipse(g, 153, 28, 12, 12, idx("#D7D3B8"))
-    ellipse(g, 153, 28, 7, 7, idx("#F0E0A7"))
-    for x, y in ((12, 17), (38, 35), (76, 21), (111, 45), (179, 18)):
-        setp(g, x, y, idx("#D7D3B8"))
-    for cx, cy in ((25, 49), (76, 36), (128, 55)):
-        ellipse(g, cx - 7, cy, 11, 3, idx("#2B3653"))
-        ellipse(g, cx + 3, cy - 2, 9, 3, idx("#414B63"))
+    ), idx, seed=17)
+    # Lua crescente na esquerda alta (equilibra a fogueira à direita!).
+    draw_crescent_moon(
+        g, 32, 25, 10, idx("#2B3653"), idx("#D7D3B8"), idx("#F0E0A7"),
+        shadow_dx=4, shadow_dy=-2,
+    )
+    for x, y in ((12, 14), (48, 16), (16, 42), (147, 19), (166, 31), (181, 15), (174, 46)):
+        setp(g, x, y, idx("#F0E0A7") if (x + y) % 3 == 0 else idx("#D7D3B8"))
+    draw_continuous_clouds(
+        g, cloud_shift,
+        ((8, 49, 24, 3), (58, 69, 17, -2)),
+        idx("#1B2540"), idx("#2B3653"), idx("#414B63"),
+        light_pos=(32, 25, 32), c_lit_body=idx("#414B63"), c_lit_crest=idx("#657085"),
+        avoid_disc=(32, 25, 13),
+    )
 
     polygon(g, [(0, 126), (22, 101), (49, 124), (77, 92),
                 (105, 126), (137, 99), (164, 124), (191, 106),
@@ -195,15 +207,22 @@ def frame(number):
 
 
 if __name__ == "__main__":
+    root = os.path.dirname(os.path.abspath(__file__))
     preview = os.environ.get(
         "FOCUS_CAMP_REBUILD_PREVIEW",
-        os.path.join(os.path.dirname(__file__), "out", "camp_rebuild_preview"),
+        os.path.join(root, "out", "camp_rebuild_preview"),
     )
     frames = [grid_to_rgba(frame(i), PALETTE) for i in range(N)]
-    print(build_sheet(
+    if "--apply-active" in sys.argv:
+        active_dir = os.path.join(root, "..", "..", "apps", "mobile", "assets", "sprites", "focus")
+        write_color_sheet(frames, active_dir, "focus_camp_idle", fps=8, loop=True)
+    cs = build_sheet(
         frames, preview, "focus_camp_rebuild", fps=8, loop=True, preview_scale=4,
-    ))
+    )
     build_sheet(
         frames, preview, "focus_camp_rebuild_light", fps=8,
         loop=True, preview_scale=4, bg=(236, 236, 240, 255),
     )
+    save_calm_gif(frame, PALETTE, preview, "focus_camp_rebuild", scale=4)
+    save_calm_gif(frame, PALETTE, preview, "focus_camp_rebuild_light", scale=4, bg=(236, 236, 240, 255))
+    print(cs)

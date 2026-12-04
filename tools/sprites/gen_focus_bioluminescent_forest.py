@@ -6,6 +6,8 @@ import os
 import sys
 from math import pi, sin
 
+from focus_roads import road_bioluminescent_forest
+from focus_sky import draw_crescent_moon, paint_sky_bands, save_calm_gif
 from sprite_tools import build_sheet, grid_to_rgba, hex_rgb, write_color_sheet
 
 W, H, N = 192, 170, 8
@@ -78,32 +80,134 @@ def ellipse(g, cx, cy, rx, ry, color):
                 g[y][x] = color
 
 
-def canopy(g, x, y, rx, ry):
-    ellipse(g, x - rx // 3, y, rx, ry, idx("#294037"))
-    ellipse(g, x + rx // 3, y - 4, rx, ry, idx("#3E5A43"))
-    ellipse(g, x, y - ry // 2, rx * 3 // 4, ry * 3 // 4, idx("#56744F"))
-    for dx, dy in ((-rx // 2, -2), (rx // 3, -ry // 2), (rx // 2, 1)):
-        setp(g, x + dx, y + dy, idx("#9AB47A"))
+def canopy_cluster(g, x, y, rx, ry, lit_right=True):
+    """Agrupamento recortado de folhagem noturna com tufos orgânicos e brilho bioluminescente sutil."""
+    sign = 1 if lit_right else -1
+    c_deep = idx("#122438")
+    c_dark = idx("#294037")
+    c_mid = idx("#3E5A43")
+    c_lit = idx("#56744F")
+    c_rim = idx("#749563")
+    c_glow = idx("#9AB47A")
+
+    blobs = (
+        (0, 2, rx, ry - 1, c_deep),
+        (-rx // 2, 2, max(4, rx * 2 // 3), max(3, ry - 2), c_dark),
+        (rx // 2, 2, max(4, rx * 2 // 3), max(3, ry - 2), c_dark),
+        (-rx // 4, -1, max(4, rx * 3 // 4), max(3, ry - 2), c_dark),
+        (sign * (rx // 4), -2, max(4, rx * 2 // 3), max(3, ry - 3), c_mid),
+        (-sign * (rx // 3), 0, max(3, rx // 2), max(2, ry // 2), c_mid),
+        (sign * (rx // 3), -3, max(3, rx // 2), max(2, ry // 2 - 1), c_lit),
+    )
+    for dx, dy, brx, bry, col in blobs:
+        ellipse(g, x + dx, y + dy, brx, bry, col)
+
+    # Fendas internas de sombra entre sub-clusters (quebra qualquer interior oval liso!):
+    line(g, x - 2, y + 1, x + 1, y + 3, c_deep)
+    line(g, x + sign * 4, y, x + sign * 2, y + 2, c_dark)
+    # Recortes foliares irregulares na silhueta superior + pontinhos sutis de luz:
+    line(g, x + sign * 2, y - ry + 2, x + sign * (rx // 2), y - ry + 3, c_rim)
+    setp(g, x + sign * (rx // 3), y - ry + 1, c_glow)
+    setp(g, x - sign * (rx // 2), y - 1, c_lit)
 
 
 def tree(g, x, height, phase, front=False):
-    base = 151
+    """Árvore ancestral com tronco acinturado, raízes serpenteando até o solo/riacho,
+    fungos luminosos na casca, copa em clusters e cipós bioluminescentes pendentes.
+    """
+    base = 149
     dark = idx("#4A3733")
     mid = idx("#6B4D3C")
+    bark = idx("#8D6950")
     light = idx("#B18B65")
-    width = 7 if front else 4
-    rect(g, x - width, base - height, x + width, base, dark)
-    rect(g, x - 2, base - height + 3, x + 2, base - 2, mid)
-    for yy in range(base - height + 12, base - 5, 12):
-        line(g, x - width + 1, yy, x - 1, yy + 2, light)
-        setp(g, x + width - 2, yy + 5, idx("#294037"))
-    line(g, x - width, base - height + 38, x - width - 18, base - height + 26, dark, 4)
-    line(g, x + width, base - height + 30, x + width + 19, base - height + 16, dark, 4)
-    canopy(g, x - 14, base - height + 27, 15, 10)
-    canopy(g, x + 17, base - height + 18, 17, 11)
-    canopy(g, x, base - height + 7, 20, 13)
-    sway = round(sin(phase) * 1)
-    setp(g, x + 7 + sway, base - height - 5, idx("#C5D590"))
+    lit_right = x < 96  # árvores da esquerda recebem luar da direita (x=148) e reflexo do riacho!
+    sign = 1 if lit_right else -1
+    top_y = base - height
+    base_hw = 6 if front else 4
+
+    # 1. Tronco orgânico acinturado que se alarga na base em raízes sinuosas (y <= 149 para zero corte em y=150!):
+    for s in range(height - 6):
+        t = s / max(1, height - 6)
+        flare = ((1.0 - t) ** 3) * (3.5 if front else 2.2)
+        bend = round(sin(t * 2.2 + x * 0.07) * 1.5)
+        cx = x + bend
+        cy = base - s
+        hw = max(2, round((base_hw * (1.0 - t * 0.38)) + flare))
+        rect(g, cx - hw, cy, cx + hw, cy, dark)
+        rect(g, cx - hw + 1, cy, cx + hw - 1, cy, mid)
+        # Luz lateral da casca e veio de musgo escuro:
+        edge_x = cx + sign * (hw - 1)
+        setp(g, edge_x, cy, light if s % 5 != 0 else bark)
+        if hw >= 4 and s % 6 == 0:
+            setp(g, cx - sign * (hw - 2), cy, idx("#294037"))
+
+    # Raízes salientes abraçando o chão/margem do riacho (y = 145..149):
+    for rdx, rlen in ((-base_hw - 6, 4), (-base_hw - 2, 3), (base_hw + 2, 3), (base_hw + 7, 4)):
+        line(g, x + (rdx // 3), base - 4, x + rdx, min(149, base + rlen - 3), dark, 2)
+        line(g, x + (rdx // 3), base - 5, x + (rdx * 2 // 3), base - 2, mid, 1)
+        if x < 40 and rdx > 0:
+            # Raiz da árvore esquerda tocando a margem luminosa do riacho:
+            setp(g, x + rdx, min(149, base + rlen - 3), idx("#79C0B5"))
+
+    # Orelhas-de-pau / fungos de prateleira PROJETADOS para fora da silhueta do tronco (com aba superior e himênio brilhante embaixo!):
+    shelf_specs = ((16, 1, False), (29, -1, True), (44, 1, True)) if front else ((14, 1 if x < 96 else -1, False), (27, -1 if x < 96 else 1, True))
+    for fy_off, f_side, is_violet in shelf_specs:
+        if fy_off < height - 18:
+            fy = base - fy_off
+            t_f = fy_off / max(1, height - 6)
+            cx_f = x + round(sin(t_f * 2.2 + x * 0.07) * 1.5)
+            hw_f = max(2, round(base_hw * (1.0 - t_f * 0.38)))
+            fx = cx_f + f_side * hw_f
+            cap_top = idx("#8D69A6") if is_violet else idx("#2F6D88")
+            cap_mid = idx("#B98CC4") if is_violet else idx("#4A94A8")
+            cap_glow = idx("#E0B8E0") if is_violet else idx("#B4E2C9")
+            x_a, x_b = sorted((fx - f_side, fx + f_side * 4))
+            line(g, x_a, fy - 1, x_b - (1 if f_side > 0 else 0), fy - 1, cap_top)
+            line(g, x_a, fy, x_b, fy, cap_mid)
+            line(g, x_a + 1, fy + 1, x_b - 1, fy + 1, cap_glow)
+
+    # 2. Galhos curvos sustentando múltiplos agrupamentos de copa (preservando a clareira da lua em x=148, y=20!):
+    line(g, x, top_y + 30, x - 16, top_y + 18, dark, 3)
+    line(g, x, top_y + 24, x + 16, top_y + 13, dark, 3)
+
+    # Desenha a copa ANTES dos cipós bioluminescentes para que os cipós pendam visíveis abaixo da folhagem!
+    left_drop = 6 if x > 160 else 0
+    canopy_cluster(g, x - 15, top_y + 20 + left_drop, 13, 9, lit_right=lit_right)
+    canopy_cluster(g, x + 16, top_y + 14, 14, 9, lit_right=lit_right)
+    canopy_cluster(g, x - 5, top_y + 9 + left_drop // 2, 14, 9, lit_right=lit_right)
+    canopy_cluster(g, x + 6, top_y + 6, 13, 8, lit_right=lit_right)
+
+    # 3. Cipós e grinaldas bioluminescentes BEM VISÍVEIS pendendo das copas (inclusive nas árvores médias x=48/146 que aparecem na tela cheia!):
+    vines = (
+        (-19, 25 + left_drop, 16),
+        (-9, 17 + left_drop // 2, 14),
+        (8, 14, 15),
+        (18, 21, 17),
+    ) if front else (
+        (-13, 24, 13),
+        (12, 19, 15),
+        (19 if x < 96 else -19, 22, 12),
+    )
+    for vi, (vdx, vdy, vlen) in enumerate(vines):
+        vx = x + vdx
+        if 72 <= vx <= 120:
+            continue
+        vy0 = top_y + vdy
+        vy1 = min(145, vy0 + vlen)
+        if vy1 <= vy0 + 3:
+            continue
+        for yy in range(vy0, vy1 + 1):
+            prog = (yy - vy0) / max(1, vy1 - vy0)
+            sway_x = vx + round(sin(prog * 2.5 + vi) * 1.0)
+            # Cordão vegetal verde-azulado visível contra o fundo escuro + nós bioluminescentes espaçados:
+            if (yy - vy0) % 4 == 2:
+                setp(g, sway_x, yy, idx("#79C0B5"))
+                setp(g, sway_x, max(vy0, yy - 1), idx("#4A94A8"))
+            else:
+                setp(g, sway_x, yy, idx("#56744F") if prog < 0.5 else idx("#4A94A8"))
+        end_x = vx + round(sin(2.5 + vi) * 1.0)
+        setp(g, end_x, vy1, idx("#B4E2C9") if vi % 2 == 0 else idx("#C5D590"))
+        setp(g, end_x, max(vy0, vy1 - 1), idx("#79C0B5"))
 
 
 def mushroom(g, x, y, scale, phase, violet=False):
@@ -125,31 +229,35 @@ def firefly(g, x, y, bright):
         setp(g, x + dx, y + dy, idx("#4A94A8"))
 
 
-def frame(number):
-    phase = 2 * pi * number / N
+def frame(number, cloud_shift=None):
+    phase = 2 * pi * (number % N) / N
     g = [[idx("#0B1422") for _ in range(W)] for _ in range(H)]
-    for y0, y1, color in (
+    paint_sky_bands(g, (
         (0, 34, "#0B1422"), (35, 64, "#122438"), (65, 92, "#1A3A4B"),
         (93, 120, "#26515A"), (121, 142, "#397076"),
-    ):
-        rect(g, 0, y0, W - 1, y1, idx(color))
+    ), idx, seed=103)
 
-    for x, y in ((35, 20), (78, 37), (144, 24), (171, 58)):
-        radius = 2 + (x % 3)
+    # Fina lua crescente prateada-turquesa espiando na clareira alta entre as copas à direita (x=148, y=20).
+    draw_crescent_moon(
+        g, 148, 20, 8, idx("#1A3A4B"), idx("#96B9A3"), idx("#D0E4EE"),
+        shadow_dx=-3, shadow_dy=-2,
+    )
+    for x, y in ((35, 20), (47, 13), (163, 14), (171, 34)):
         setp(g, x, y, idx("#96B9A3"))
-        if radius == 3:
-            for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-                setp(g, x + dx, y + dy, idx("#26515A"))
 
-    # Fundo enevoado com árvores menores.
-    polygon(g, [(0, 126), (22, 102), (48, 122), (74, 96),
-                (101, 124), (131, 99), (158, 123), (182, 103),
-                (191, 112), (191, 148), (0, 148)], idx("#294037"))
-    for x in (12, 34, 54, 76, 103, 130, 151, 178):
-        height = 18 + x % 9
-        rect(g, x - 2, 126 - height, x + 2, 142, idx("#4A3733"))
-        ellipse(g, x, 123 - height, 10, 8, idx("#3E5A43"))
-        setp(g, x + 3, 124 - height, idx("#56744F"))
+    # Fundo enevoado com silhueta orgânica de mata e copas irregulares (sem pirulitos ovais iguais!).
+    polygon(g, [
+        (0, 122), (16, 108), (31, 104), (47, 115), (64, 101), (79, 107),
+        (94, 121), (109, 119), (124, 105), (141, 101), (157, 114),
+        (174, 104), (191, 111), (191, 148), (0, 148),
+    ], idx("#294037"))
+    for x in (12, 33, 56, 75, 116, 134, 155, 179):
+        height = 17 + (x * 3) % 10
+        lean = 1 if x % 2 == 0 else -1
+        # Troncos distantes afinados com base de raiz (em vez de postes retangulares!):
+        polygon(g, [(x - 2, 142), (x + 2, 142), (x + lean + 1, 126 - height), (x + lean, 126 - height)], idx("#4A3733"))
+        line(g, x + (1 if x < 96 else -1), 140, x + lean, 128 - height, idx("#6B4D3C"))
+        canopy_cluster(g, x + lean, 123 - height, 8, 6, lit_right=(x < 96))
 
     polygon(g, [(0, 143), (37, 132), (72, 142), (111, 132),
                 (152, 143), (191, 134), (191, 170), (0, 170)], idx("#294037"))
@@ -189,13 +297,7 @@ def frame(number):
         ellipse(g, x, y, width, 2, idx("#6B4D3C"))
         line(g, x - width + 1, y - 1, x + width - 1, y - 1, idx("#B18B65"))
         setp(g, x + width, y, idx("#79C0B5"))
-    polygon(g, [(85, 142), (107, 141), (126, 170), (65, 170)], idx("#6B4D3C"))
-    polygon(g, [(91, 143), (102, 143), (114, 170), (78, 170)], idx("#8D6950"))
-    for y in (148, 154, 160, 166):
-        half = (y - 141) // 2
-        line(g, 89 - half, y, 106 + half, y, idx("#B18B65"))
-        if y % 4:
-            setp(g, 97, y + 1, idx("#D2AE78"))
+    road_bioluminescent_forest(g, idx)
 
     # Árvores principais no primeiro e segundo plano.
     tree(g, 17, 109, phase)
@@ -205,7 +307,7 @@ def frame(number):
 
     # Musgo e touceiras luminosas.
     for cluster, x in enumerate(range(3, 190, 9)):
-        if 66 < x < 126:
+        if 62 < x < 128:
             continue
         y = 157 + cluster % 5
         height = 5 + cluster % 6
@@ -246,11 +348,14 @@ if __name__ == "__main__":
         write_color_sheet(
             frames, active_dir, "focus_bioluminescent_forest_idle", fps=8, loop=True,
         )
-    print(build_sheet(
+    cs = build_sheet(
         frames, preview, "focus_bioluminescent_forest", fps=8,
         loop=True, preview_scale=4,
-    ))
+    )
     build_sheet(
         frames, preview, "focus_bioluminescent_forest_light", fps=8,
         loop=True, preview_scale=4, bg=(236, 236, 240, 255),
     )
+    save_calm_gif(frame, PALETTE, preview, "focus_bioluminescent_forest", scale=4)
+    save_calm_gif(frame, PALETTE, preview, "focus_bioluminescent_forest_light", scale=4, bg=(236, 236, 240, 255))
+    print(cs)

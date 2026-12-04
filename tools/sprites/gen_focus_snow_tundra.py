@@ -6,6 +6,10 @@ import os
 import sys
 from math import pi, sin
 
+from focus_roads import road_snow_tundra
+from focus_sky import (
+    CLOUD_PERIOD, draw_continuous_clouds, draw_crescent_moon, paint_sky_bands, save_calm_gif,
+)
 from sprite_tools import build_sheet, grid_to_rgba, hex_rgb, write_color_sheet
 
 W, H, N = 192, 170, 8
@@ -115,33 +119,58 @@ def cabin(g, x, base, phase):
         ellipse(g, x + 13 + drift, base - 63 - i * 6, 3, 2, idx("#6E899A"))
 
 
-def frame(number):
-    phase = 2 * pi * number / N
+def frame(number, cloud_shift=None):
+    phase = 2 * pi * (number % N) / N
+    if cloud_shift is None:
+        cloud_shift = (number * CLOUD_PERIOD) // N
     g = [[idx("#11192E") for _ in range(W)] for _ in range(H)]
-    for y0, y1, color in (
+    paint_sky_bands(g, (
         (0, 30, "#11192E"), (31, 56, "#1C2945"), (57, 82, "#304462"),
         (83, 108, "#49627B"), (109, 132, "#6E899A"),
-    ):
-        rect(g, 0, y0, W - 1, y1, idx(color))
+    ), idx, seed=113)
 
-    ellipse(g, 154, 27, 13, 13, idx("#C8D6D4"))
-    ellipse(g, 154, 27, 8, 8, idx("#E5ECE7"))
-    ellipse(g, 154, 27, 4, 4, idx("#F5F3E8"))
-    for x, y in ((14, 17), (37, 39), (62, 16), (83, 45), (111, 22),
-                 (132, 41), (177, 18), (188, 49)):
-        setp(g, x, y, idx("#C8D6D4"))
-        if x % 2:
-            setp(g, x - 1, y, idx("#49627B"))
+    # Lua crescente ártica na esquerda alta (x = 36, y = 24), diretamente sobre o rio congelado
+    # à esquerda e equilibrando a cabana aquecida à direita!
+    draw_crescent_moon(
+        g, 36, 24, 11, idx("#304462"), idx("#E5ECE7"), idx("#F5F3E8"),
+        shadow_dx=4, shadow_dy=-2,
+    )
+    for x, y in ((14, 17), (19, 43), (50, 14), (146, 16), (164, 28), (179, 15), (186, 44)):
+        setp(g, x, y, idx("#E5ECE7") if x % 2 == 0 else idx("#C8D6D4"))
+    draw_continuous_clouds(
+        g, cloud_shift,
+        ((10, 48, 22, 3), (62, 66, 17, -2)),
+        idx("#1C2945"), idx("#304462"), idx("#49627B"),
+        light_pos=(36, 24, 34), c_lit_body=idx("#6E899A"), c_lit_crest=idx("#C8D6D4"),
+        avoid_disc=(36, 24, 14),
+    )
 
-    polygon(g, [(0, 121), (20, 85), (42, 112), (69, 70),
-                (96, 117), (123, 78), (151, 113), (178, 82),
-                (191, 105), (191, 145), (0, 145)], idx("#6E899A"))
-    polygon(g, [(0, 131), (29, 108), (59, 128), (89, 96),
-                (120, 129), (151, 105), (191, 127), (191, 153), (0, 153)], idx("#9CB5BD"))
-    polygon(g, [(20, 85), (28, 102), (36, 111), (42, 112)], idx("#F5F3E8"))
-    polygon(g, [(69, 70), (78, 91), (69, 85), (61, 93)], idx("#E5ECE7"))
-    polygon(g, [(123, 78), (134, 98), (124, 92), (116, 99)], idx("#F5F3E8"))
-    polygon(g, [(178, 82), (187, 101), (178, 95), (171, 103)], idx("#E5ECE7"))
+    # Relevo glacial nórdico: platô escarpado à esquerda sob a lua crescente (x = 36),
+    # sela baixa no centro e cristas glaciais assimétricas emoldurando a cabana à direita.
+    arctic_far = [
+        (0, 114), (8, 96), (15, 83), (24, 80), (33, 82), (42, 95),
+        (53, 106), (66, 98), (74, 94), (86, 108), (101, 112),
+        (114, 99), (124, 86), (132, 72), (138, 78), (147, 94),
+        (158, 88), (169, 77), (177, 79), (185, 92), (191, 101),
+        (191, 145), (0, 145),
+    ]
+    polygon(g, arctic_far, idx("#526D79"))
+    # Faces oeste banhadas pelo luar da esquerda (x = 36):
+    polygon(g, [(8, 96), (15, 83), (24, 80), (27, 89), (19, 98), (11, 105)], idx("#E5ECE7"))
+    line(g, 15, 83, 24, 80, idx("#F5F3E8"))
+    polygon(g, [(62, 101), (66, 98), (74, 94), (75, 101), (67, 106)], idx("#C8D6D4"))
+    polygon(g, [(118, 94), (124, 86), (132, 72), (134, 83), (127, 94), (121, 102)], idx("#F5F3E8"))
+    polygon(g, [(160, 87), (169, 77), (177, 79), (173, 88), (164, 95)], idx("#E5ECE7"))
+
+    # Encostas glaciais médias com cornijas suaves de neve.
+    arctic_mid = [
+        (0, 129), (21, 113), (36, 110), (54, 122), (74, 114),
+        (91, 119), (109, 123), (126, 111), (142, 107), (159, 116),
+        (176, 109), (191, 118), (191, 153), (0, 153),
+    ]
+    polygon(g, arctic_mid, idx("#9CB5BD"))
+    line(g, 21, 113, 36, 110, idx("#E5ECE7"))
+    line(g, 126, 111, 142, 107, idx("#D6E4DF"))
 
     # Vale nevado e rio parcialmente congelado.
     polygon(g, [(0, 138), (33, 126), (67, 138), (103, 124),
@@ -157,16 +186,8 @@ def frame(number):
         polygon(g, [(x - 6, y), (x + 1, y - 3), (x + 8, y),
                     (x + 4, y + 2), (x - 4, y + 2)], idx("#B8D7DF"))
 
-    # Trilha limpa até a cabana.
-    polygon(g, [(91, 139), (108, 139), (126, 170), (65, 170)], idx("#A6BDC0"))
-    polygon(g, [(96, 141), (104, 141), (116, 170), (77, 170)], idx("#F5F3E8"))
-    for y in (148, 154, 160, 166):
-        half = (y - 140) // 2
-        line(g, 94 - half, y, 105 + half, y, idx("#C8D6D4"))
-        if y % 4:
-            setp(g, 99 + (y // 8) % 3, y + 1, idx("#9CB5BD"))
-    for x, y in ((84, 154), (111, 160), (76, 166), (117, 167)):
-        ellipse(g, x, y, 3, 1, idx("#A6BDC0"))
+    # Trilha afundada na neve fofa com bermas iluminadas e pegadas rumo à cabana.
+    road_snow_tundra(g, idx)
 
     cabin(g, 141, 142, phase)
     for x, base, height, front in (
@@ -200,10 +221,13 @@ if __name__ == "__main__":
             "apps", "mobile", "assets", "sprites", "focus",
         )
         write_color_sheet(frames, active_dir, "focus_snow_tundra_idle", fps=8, loop=True)
-    print(build_sheet(
+    cs = build_sheet(
         frames, preview, "focus_snow_tundra", fps=8, loop=True, preview_scale=4,
-    ))
+    )
     build_sheet(
         frames, preview, "focus_snow_tundra_light", fps=8,
         loop=True, preview_scale=4, bg=(236, 236, 240, 255),
     )
+    save_calm_gif(frame, PALETTE, preview, "focus_snow_tundra", scale=4)
+    save_calm_gif(frame, PALETTE, preview, "focus_snow_tundra_light", scale=4, bg=(236, 236, 240, 255))
+    print(cs)

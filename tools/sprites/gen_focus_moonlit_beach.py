@@ -4,8 +4,10 @@ Oito quadros 192x170 a 8 fps. Não altera assets ativos.
 """
 import os
 import sys
-from math import pi, sin
+from math import cos, pi, sin
 
+from focus_roads import road_moonlit_beach
+from focus_sky import CLOUD_PERIOD, draw_continuous_clouds, paint_sky_bands, save_calm_gif
 from sprite_tools import build_sheet, grid_to_rgba, hex_rgb, write_color_sheet
 
 W, H, N = 192, 170, 8
@@ -77,145 +79,216 @@ def ellipse(g, cx, cy, rx, ry, color):
                 g[y][x] = color
 
 
-def palm(g, x, ground, height, phase):
-    trunk = idx("#7B5F49")
-    light = idx("#C4A36A")
-    green = idx("#47735C")
-    sway = round(sin(phase) * 2)
-    line(g, x, ground, x + 4, ground - height, trunk, 5)
-    line(g, x + 1, ground - 2, x + 5, ground - height + 3, light, 2)
-    top_x, top_y = x + 4, ground - height
-    for dx, dy in ((-18, -2), (-14, -10), (-6, -14), (8, -13),
-                   (17, -7), (18, 3), (11, 9), (-10, 8)):
-        line(g, top_x, top_y, top_x + dx + sway, top_y + dy, green, 2)
-        setp(g, top_x + dx + sway, top_y + dy, idx("#89A16A"))
+def palm(g, x, ground, height, phase, lean_dir=-1):
+    """Palmeira costeira com tronco curvo anelado e folhas arqueadas em leque."""
+    sway = round(sin(phase) * 1.5)
+    # Tronco suavemente arqueado (mais largo na base, afinando até a copa):
+    top_x = x + lean_dir * 6
+    top_y = ground - height
+    steps = height
+    for s in range(steps + 1):
+        t = s / max(1, steps)
+        # Curva quadrática suave:
+        cx = round(x + (top_x - x) * (t ** 1.35))
+        cy = round(ground - s)
+        half_w = 2 if t < 0.35 else (1 if t < 0.8 else 1)
+        rect(g, cx - half_w, cy, cx + half_w, cy, idx("#7B5F49"))
+        # Lado direito iluminado pelo luar (lua em x = 152):
+        setp(g, cx + half_w, cy, idx("#C4A36A") if s % 4 != 0 else idx("#9D7D55"))
+        if s % 4 == 0 and half_w >= 1:
+            line(g, cx - half_w, cy, cx + half_w - 1, cy, idx("#9D7D55"))
+
+    # Cocos escuros sob a copa:
+    for dx, dy in ((-2, 2), (1, 2), (0, 3)):
+        setp(g, top_x + dx, top_y + dy, idx("#7B5F49"))
+
+    # Folhas curvas arqueadas com gravidade (não varetas retas!), iluminadas por cima pelo luar:
+    fronds = (
+        (-19, 3, -9, -5, True),
+        (-15, -4, -7, -8, True),
+        (-7, -10, -3, -7, False),
+        (7, -11, 4, -7, True),
+        (16, -4, 9, -8, True),
+        (20, 4, 11, -4, True),
+        (-12, 9, -6, 2, False),
+        (13, 9, 7, 2, False),
+    )
+    for end_dx, end_dy, ctrl_dx, ctrl_dy, rim_lit in fronds:
+        ex = top_x + end_dx + sway
+        ey = top_y + end_dy
+        mx = top_x + ctrl_dx + sway // 2
+        my = top_y + ctrl_dy
+        for k in range(15):
+            u = k / 14.0
+            px = round((1 - u) ** 2 * top_x + 2 * (1 - u) * u * mx + u ** 2 * ex)
+            py = round((1 - u) ** 2 * top_y + 2 * (1 - u) * u * my + u ** 2 * ey)
+            c_main = idx("#47735C") if rim_lit else idx("#34564E")
+            setp(g, px, py, c_main)
+            # Folíolos pendentes dando volume de folha de coqueiro:
+            if 0.2 < u < 0.9 and k % 2 == 1:
+                setp(g, px, py + 1, idx("#34564E"))
+                if k % 4 == 1:
+                    setp(g, px, py + 2, idx("#34564E"))
+            if rim_lit and 0.15 < u < 0.78:
+                setp(g, px, py - 1, idx("#89A16A") if u < 0.55 else idx("#65885D"))
 
 
 def lighthouse(g, x, base, phase):
-    # Base rochosa e torre cônica com alvenaria visível.
-    polygon(g, [(x - 18, base), (x - 12, base - 4), (x + 12, base - 4),
-                (x + 19, base)], idx("#657B8E"))
-    line(g, x - 16, base - 1, x + 16, base - 1, idx("#BEC8C2"))
-    polygon(g, [(x - 13, base - 4), (x - 8, base - 38),
+    # Promontório rochoso costeiro e torre cônica com alvenaria visível.
+    polygon(g, [(0, base + 2), (x - 16, base - 5), (x + 14, base - 4),
+                (x + 24, base + 2), (0, base + 5)], idx("#315B7D"))
+    polygon(g, [(x - 15, base - 1), (x - 10, base - 5), (x + 11, base - 5),
+                (x + 18, base)], idx("#657B8E"))
+    line(g, x - 12, base - 4, x + 12, base - 4, idx("#BEC8C2"))
+
+    polygon(g, [(x - 12, base - 5), (x - 8, base - 38),
                 (x - 6, base - 51), (x + 6, base - 51),
-                (x + 9, base - 38), (x + 14, base - 4)], idx("#BEC8C2"))
-    polygon(g, [(x - 8, base - 38), (x - 4, base - 38),
-                (x - 3, base - 4), (x - 13, base - 4)], idx("#E1DCC3"))
-    polygon(g, [(x + 4, base - 38), (x + 9, base - 38),
-                (x + 14, base - 4), (x + 4, base - 4)], idx("#8797A2"))
+                (x + 8, base - 38), (x + 13, base - 5)], idx("#BEC8C2"))
+    # Face direita banhada pelo luar (lua à direita x = 152) e esquerda em meia-sombra:
+    polygon(g, [(x + 2, base - 51), (x + 6, base - 51),
+                (x + 8, base - 38), (x + 13, base - 5), (x + 3, base - 5)], idx("#E1DCC3"))
+    polygon(g, [(x - 12, base - 5), (x - 8, base - 38),
+                (x - 6, base - 51), (x - 2, base - 51), (x - 3, base - 5)], idx("#8797A2"))
     for y, left, right in (
-        (base - 13, x - 12, x + 12), (base - 25, x - 10, x + 10),
-        (base - 38, x - 8, x + 9),
+        (base - 14, x - 11, x + 11), (base - 26, x - 9, x + 9),
+        (base - 38, x - 8, x + 8),
     ):
-        line(g, left, y, right, y, idx("#315B7D"), 3)
+        line(g, left, y, right, y, idx("#315B7D"), 2)
         line(g, left + 1, y - 1, right - 1, y - 1, idx("#79A0AC"))
-    for yy in range(base - 47, base - 7, 8):
-        setp(g, x - 7 + (yy // 8) % 3, yy, idx("#657B8E"))
-        setp(g, x + 5 - (yy // 8) % 2, yy + 2, idx("#D9DED0"))
 
     # Porta e pequenas janelas acesas.
-    rect(g, x - 4, base - 17, x + 3, base - 4, idx("#244266"))
-    rect(g, x - 2, base - 15, x + 1, base - 10, idx("#F3EACD"))
+    rect(g, x - 3, base - 16, x + 3, base - 5, idx("#244266"))
+    rect(g, x - 1, base - 14, x + 1, base - 10, idx("#F3EACD"))
     for yy in (base - 31, base - 44):
-        rect(g, x - 2, yy, x + 2, yy + 5, idx("#315B7D"))
-        rect(g, x - 1, yy + 1, x + 1, yy + 4, idx("#F3EACD"))
+        rect(g, x - 2, yy, x + 2, yy + 4, idx("#244266"))
+        rect(g, x - 1, yy + 1, x + 1, yy + 3, idx("#F3EACD"))
 
-    # Varanda, lanterna e telhado pontiagudo.
-    rect(g, x - 12, base - 55, x + 12, base - 52, idx("#244266"))
-    rect(g, x - 10, base - 62, x + 10, base - 55, idx("#315B7D"))
-    for xx in range(x - 8, x + 9, 5):
-        line(g, xx, base - 62, xx, base - 55, idx("#BEC8C2"))
-    polygon(g, [(x - 14, base - 62), (x, base - 74), (x + 14, base - 62)], idx("#244266"))
-    line(g, x, base - 74, x, base - 79, idx("#657B8E"), 2)
-    setp(g, x, base - 80, idx("#F3EACD"))
-    glow = round((sin(phase) + 1) / 2)
-    rect(g, x - 4 - glow, base - 57, x + 4 + glow, base - 53, idx("#F3EACD"))
-    # Feixe principal afunila na lâmpada e abre no horizonte; a faixa mais
-    # clara fica fora da lua para preservar a silhueta dos dois elementos.
-    sweep = round(sin(phase) * 9)
-    beam_y = base - 71 - glow
-    polygon(g, [(x, base - 55), (82 + sweep, beam_y - 5),
-                (112 + sweep, beam_y + 4), (x + 3, base - 54)], idx("#4E7895"))
-    polygon(g, [(x, base - 55), (72 + sweep, beam_y - 3),
-                (105 + sweep, beam_y + 2)], idx("#79A0AC"))
-    line(g, x, base - 55, 98 + sweep, beam_y, idx("#D9DED0"))
-    line(g, x + 1, base - 55, 105 + sweep, beam_y + 2, idx("#A6C0BE"))
-    ellipse(g, x, base - 55, 3 + glow, 2 + glow, idx("#F3EACD"))
-    setp(g, x, base - 55, idx("#F3EACD"))
+    # Varanda, lanterna envidraçada e cúpula.
+    rect(g, x - 10, base - 54, x + 10, base - 52, idx("#244266"))
+    line(g, x - 9, base - 54, x + 9, base - 54, idx("#BEC8C2"))
+    rect(g, x - 7, base - 61, x + 7, base - 54, idx("#315B7D"))
+    polygon(g, [(x - 10, base - 61), (x, base - 70), (x + 10, base - 61)], idx("#244266"))
+    line(g, x + 1, base - 69, x + 9, base - 61, idx("#657B8E"))
+    line(g, x, base - 70, x, base - 75, idx("#8797A2"))
+    setp(g, x, base - 76, idx("#F3EACD"))
+
+    # Halo/feixe curto e suave de luz na lanterna (termina em x = 49, fora do RelicClock e sem padrão xadrez!).
+    ly = base - 57
+    glow = 1 if round((sin(phase) + 1) / 2) else 0
+    # Cone externo suave (#4E7895) -> médio (#79A0AC) -> interno (#A6C0BE), com ponta arredondada limpa:
+    polygon(g, [(x + 2, ly - 2), (x + 29, ly - 5), (x + 31, ly - 1),
+                (x + 29, ly + 4), (x + 2, ly + 2)], idx("#4E7895"))
+    polygon(g, [(x + 2, ly - 2), (x + 21, ly - 3), (x + 23, ly),
+                (x + 21, ly + 3), (x + 2, ly + 1)], idx("#79A0AC"))
+    polygon(g, [(x + 2, ly - 1), (x + 13, ly - 2), (x + 15, ly),
+                (x + 13, ly + 1), (x + 2, ly + 1)], idx("#A6C0BE"))
+    line(g, x + 2, ly, x + 9, ly, idx("#D9DED0"))
+
+    # Núcleo brilhante da lanterna + halo redondo suave ao redor da cúpula:
+    ellipse(g, x, ly, 6 + glow, 3, idx("#79A0AC"))
+    ellipse(g, x + 1, ly, 4 + glow, 2, idx("#D9DED0"))
+    rect(g, x - 3, ly - 2, x + 4, ly + 1, idx("#F3EACD"))
+    for xx in (x - 6, x - 2, x + 2, x + 6):
+        line(g, xx, base - 61, xx, base - 54, idx("#244266"))
 
 
-def frame(number):
-    phase = 2 * pi * number / N
+def frame(number, cloud_shift=None):
+    phase = 2 * pi * (number % N) / N
+    if cloud_shift is None:
+        cloud_shift = (number * CLOUD_PERIOD) // N
     g = [[idx("#101A32") for _ in range(W)] for _ in range(H)]
-    for y0, y1, color in (
+    paint_sky_bands(g, (
         (0, 28, "#101A32"), (29, 52, "#17284A"), (53, 77, "#244266"),
-        (78, 104, "#315B7D"), (105, 128, "#4E7895"),
+        (78, 102, "#315B7D"), (103, 121, "#4E7895"),
+    ), idx, seed=109)
+
+    # Lua cheia marinha à direita (x = 152, y = 25, fazendo par com o farol à esquerda) + nuvens contínuas lentas.
+    moon_x, moon_y = 152, 25
+    ellipse(g, moon_x, moon_y, 14, 14, idx("#315B7D"))
+    ellipse(g, moon_x, moon_y, 10, 10, idx("#D9DED0"))
+    ellipse(g, moon_x, moon_y, 6, 6, idx("#F3EACD"))
+    ellipse(g, moon_x + 2, moon_y + 2, 2, 2, idx("#A6C0BE"))
+    for x, y in ((14, 15), (38, 12), (47, 24), (176, 14), (183, 33)):
+        setp(g, x, y, idx("#D9DED0"))
+    draw_continuous_clouds(
+        g, cloud_shift,
+        ((8, 43, 25, 3), (56, 64, 19, -2)),
+        idx("#244266"), idx("#4E7895"), idx("#657B8E"),
+        light_pos=(moon_x, moon_y, 36), c_lit_body=idx("#79A0AC"), c_lit_crest=idx("#D9DED0"),
+        avoid_disc=(moon_x, moon_y, 12),
+    )
+
+    # Horizonte oceânico limpo (y = 122), sem o padrão geométrico em losangos/X!
+    # Apenas um cabo costeiro escuro à esquerda atrás do farol e duas ilhotas distantes à direita.
+    line(g, 0, 121, W - 1, 121, idx("#79A0AC"))
+    polygon(g, [(0, 122), (8, 114), (21, 111), (34, 115), (46, 120), (54, 122)], idx("#17284A"))
+    polygon(g, [(126, 122), (133, 117), (141, 118), (147, 122)], idx("#244266"))
+    line(g, 134, 117, 141, 118, idx("#657B8E"))
+    polygon(g, [(161, 122), (167, 119), (173, 122)], idx("#244266"))
+
+    # Mar noturno profundo em camadas de cor (y = 122..152) + reflexo prateado sob a lua (x ≈ 152).
+    rect(g, 0, 122, W - 1, 127, idx("#17284A"))
+    rect(g, 0, 128, W - 1, 138, idx("#244266"))
+    rect(g, 0, 139, W - 1, 153, idx("#315B7D"))
+
+    # Trilha de luar cintilando na superfície do mar (x ≈ 144..160):
+    shimmer = round(sin(phase) * 1.5)
+    for ry, hw, bright in (
+        (124, 3, True), (127, 4, False), (131, 5, True),
+        (135, 6, False), (140, 7, True), (144, 6, False),
     ):
-        rect(g, 0, y0, W - 1, y1, idx(color))
+        line(g, moon_x - hw + shimmer, ry, moon_x + hw + shimmer, ry, idx("#79A0AC"))
+        if bright:
+            line(g, moon_x - hw // 2 + shimmer, ry, moon_x + hw // 2 + shimmer, ry, idx("#D9DED0"))
+            setp(g, moon_x + shimmer, ry, idx("#F3EACD"))
 
-    # Lua e nuvens altas.
-    ellipse(g, 151, 25, 15, 15, idx("#A6C0BE"))
-    ellipse(g, 151, 25, 10, 10, idx("#D9DED0"))
-    ellipse(g, 151, 25, 6, 6, idx("#F3EACD"))
-    drift = round(sin(phase) * 2)
-    for x, y, width in ((12, 43, 24), (71, 31, 31), (113, 58, 20), (180, 46, 25)):
-        ellipse(g, x - 7 + drift, y, width // 2, 4, idx("#4E7895"))
-        ellipse(g, x + 6 + drift, y - 2, width // 2, 5, idx("#657B8E"))
+    # Ondas calmas espaçadas no mar aberto (deslocamento lento de 2 a 3 px/quadro):
+    for ry, seed_x, span in ((129, 5, 32), (134, 19, 24), (140, 11, 32), (145, 23, 24)):
+        shift = ((number * span) // N + seed_x) % span
+        for x in range(-span + shift, W, span):
+            if 140 <= x <= 164 or ((x // span + ry) % 2 == 1):
+                continue
+            line(g, x, ry, x + 7, ry, idx("#4E7895"))
+            line(g, x + 2, ry, x + 5, ry, idx("#79A0AC"))
 
-    # Horizonte e ilhas rochosas.
-    polygon(g, [(0, 116), (18, 101), (37, 114), (59, 97),
-                (83, 117), (112, 101), (139, 116), (168, 98),
-                (191, 110), (191, 136), (0, 136)], idx("#315B7D"))
-    polygon(g, [(0, 124), (27, 112), (52, 124), (82, 111),
-                (113, 126), (143, 113), (171, 126), (191, 118),
-                (191, 143), (0, 143)], idx("#4E7895"))
+    # Enseada de areia contínua e suave (sem degraus quadrados marrons!) + espuma viva na beira-mar.
+    tide = round(sin(phase) * 1.0)
+    for x in range(W):
+        # Curva contínua de enseada (sem saltos bruscos em x=64 ou x=128):
+        bay_curve = 149.2 + cos((x - 96.0) / 96.0 * pi) * 1.6 + sin(x * 0.08) * 0.8
+        shore_y = round(bay_curve)
+        foam_y = shore_y + (tide if shore_y >= 150 else 0)
+        setp(g, x, foam_y - 2, idx("#4E7895"))
+        setp(g, x, foam_y - 1, idx("#A6C0BE"))
+        setp(g, x, foam_y, idx("#F5EDCF"))
+        setp(g, x, foam_y + 1, idx("#D9DED0"))
+        # Transição suave de areia úmida prateada (#B5B8A4 -> #E1DCC3) para a areia clara (#E8E2C5):
+        setp(g, x, foam_y + 2, idx("#B5B8A4"))
+        setp(g, x, foam_y + 3, idx("#E1DCC3"))
+        rect(g, x, foam_y + 4, x, H - 1, idx("#E8E2C5"))
 
-    # Mar com ondas curvadas.
-    rect(g, 0, 127, W - 1, 151, idx("#244266"))
-    for y in (131, 138, 145, 150):
-        for x in range(-8 + (y + number * 2) % 18, W, 25):
-            line(g, x, y, x + 5, y - 1, idx("#657B8E"))
-            line(g, x + 5, y - 1, x + 12, y, idx("#79A0AC"))
-            if (x + y) % 3 == 0:
-                setp(g, x + 6, y - 2, idx("#D9DED0"))
+    # Pedras costeiras arredondadas com espuma na base:
+    for rx, ry, rw in ((44, 152, 6), (138, 152, 7)):
+        ellipse(g, rx, ry, rw, 2, idx("#657B8E"))
+        line(g, rx - rw + 2, ry - 1, rx + rw - 2, ry - 1, idx("#BEC8C2"))
+        line(g, rx - rw + 1, ry + 2, rx + rw - 1, ry + 2, idx("#D9DED0"))
 
-    # Costa, areia e pedras.
-    polygon(g, [(0, 148), (31, 143), (62, 150), (94, 141),
-                (128, 150), (158, 142), (191, 149), (191, 170), (0, 170)], idx("#B5B8A4"))
-    polygon(g, [(0, 158), (33, 152), (68, 159), (103, 151),
-                (141, 159), (191, 151), (191, 170), (0, 170)], idx("#E8E2C5"))
-    for x, y, width in ((19, 151, 9), (49, 159, 6), (139, 153, 8), (174, 160, 5)):
-        ellipse(g, x, y, width, 3, idx("#8797A2"))
-        line(g, x - width + 2, y - 1, x + width - 2, y - 1, idx("#BEC8C2"))
+    lighthouse(g, 19, 146, phase)
+    palm(g, 165, 153, 55, phase, lean_dir=-1)
+    palm(g, 183, 156, 39, phase + 1.2, lean_dir=-1)
 
-    lighthouse(g, 18, 145, phase)
-    palm(g, 164, 151, 56, phase)
-    palm(g, 184, 154, 39, phase + 1.4)
+    # Trilha natural de areia úmida com pegadas, dunas suaves e conchas.
+    road_moonlit_beach(g, idx)
 
-    # Trilha central entre a praia e as dunas.
-    polygon(g, [(88, 145), (106, 145), (126, 170), (65, 170)], idx("#C4A36A"))
-    polygon(g, [(93, 146), (102, 146), (115, 170), (77, 170)], idx("#DFC281"))
-    for y in (151, 157, 163, 169):
-        half = (y - 145) // 2
-        line(g, 89 - half, y, 105 + half, y, idx("#F5EDCF"))
-        if y < 166:
-            setp(g, 96, y + 1, idx("#B18B65") if "B18B65" in COLORS else idx("#9D7D55"))
-    for x, y in ((81, 155), (112, 160), (74, 167), (117, 166)):
-        ellipse(g, x, y, 3, 1, idx("#B5B8A4"))
-        setp(g, x, y - 1, idx("#E8E2C5"))
-
-    # Areia limpa, conchas, pequenas pedras e espuma.
-    for x, y, width in ((8, 163, 4), (25, 158, 3), (49, 165, 5),
-                        (137, 158, 4), (158, 165, 5), (180, 159, 3)):
-        ellipse(g, x, y, width, 1, idx("#B5B8A4"))
-        line(g, x - width + 1, y - 1, x + width - 1, y - 1, idx("#E8E2C5"))
-    for x, y in ((35, 161), (57, 166), (137, 162), (153, 169)):
-        ellipse(g, x, y, 2, 1, idx("#F5EDCF"))
-        setp(g, x, y - 1, idx("#C4A36A"))
-    for i in range(6):
-        x = (i * 31 + number * 4) % 205 - 6
-        y = 128 + (i * 7) % 20
-        line(g, x, y, x + 4, y, idx("#D9DED0"))
+    # Dunas baixas suaves, conchas espirais/bivalves e estrelas-do-mar discretas na areia:
+    for dx, dy, dw in ((12, 162, 6), (48, 165, 7), (142, 163, 7), (174, 166, 6)):
+        line(g, dx - dw, dy, dx + dw, dy, idx("#B5B8A4"))
+        line(g, dx - dw + 2, dy - 1, dx + dw - 1, dy - 1, idx("#F5EDCF"))
+    # Conchas detalhadas em 3x2 px:
+    for sx, sy in ((33, 159), (58, 164), (72, 157), (124, 159), (149, 167)):
+        line(g, sx, sy, sx + 2, sy, idx("#F5EDCF"))
+        setp(g, sx + 1, sy - 1, idx("#F3EACD"))
+        setp(g, sx, sy + 1, idx("#9D7D55"))
 
     return g
 
@@ -232,10 +305,13 @@ if __name__ == "__main__":
             "apps", "mobile", "assets", "sprites", "focus",
         )
         write_color_sheet(frames, active_dir, "focus_moonlit_beach_idle", fps=8, loop=True)
-    print(build_sheet(
+    cs = build_sheet(
         frames, preview, "focus_moonlit_beach", fps=8, loop=True, preview_scale=4,
-    ))
+    )
     build_sheet(
         frames, preview, "focus_moonlit_beach_light", fps=8,
         loop=True, preview_scale=4, bg=(236, 236, 240, 255),
     )
+    save_calm_gif(frame, PALETTE, preview, "focus_moonlit_beach", scale=4)
+    save_calm_gif(frame, PALETTE, preview, "focus_moonlit_beach_light", scale=4, bg=(236, 236, 240, 255))
+    print(cs)

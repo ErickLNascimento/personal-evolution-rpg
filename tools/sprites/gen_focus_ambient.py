@@ -219,7 +219,88 @@ for name in ("fish", "rabbit", "lizard"):
     FAUNA[f"{name}L"] = mirror(FAUNA[f"{name}R"])
 # Pássaro claro, iluminado pela lua: a silhueta escura sumia no céu noturno da floresta e da ponte.
 FAUNA["birdLight"] = [[(x, y, "#C5D1B9") for x, y, _ in f] for f in FAUNA["bird"]]
-ORDER = ["bird", "fishR", "fishL", "splash", "rabbitR", "rabbitL", "lizardR", "lizardL", "birdLight"]
+
+# Expansão de fauna rara para todos os outros 12 cenários da Jornada:
+CRAB = {"C": "#C47B4A", "L": "#E8B97F", "E": "#101A32"}
+FOX = {"W": "#F5F3E8", "S": "#C8D6D4", "A": "#D2B78B", "N": "#11192E"}
+FROG = {"G": "#6F8D68", "L": "#C4D58E", "T": "#E4E6AC", "E": "#0D1725"}
+OWL = {"B": "#AC8A59", "C": "#F0E0A7", "E": "#FFD984", "D": "#493832", "O": "#10172C"}
+GULL = {"W": "#F3EACD", "S": "#A6C0BE", "D": "#244266", "K": "#E9AD6A"}
+BAT = {"D": "#202542", "M": "#836FB4", "L": "#D1BBE8"}
+BFLY = {"L": "#F8EFC9", "G": "#E9AD6A", "B": "#4B3A31"}
+MOTH = {"L": "#D0E4EE", "C": "#79C0B5", "B": "#294037"}
+
+FAUNA["crab"] = outlined([
+    grid([EMPTY, EMPTY, ".CE..EC.", "..LLLL..", ".CCCCCC.", ".C.CC.C.", EMPTY, EMPTY], CRAB),
+    grid([EMPTY, EMPTY, ".CE..EC.", "..LLLL..", ".CCCCCC.", "..C..C..", EMPTY, EMPTY], CRAB),
+    grid([EMPTY, ".L....L.", ".CE..EC.", "..LLLL..", "..CCCC..", ".C.CC.C.", EMPTY, EMPTY], CRAB),
+    grid([EMPTY, EMPTY, ".LE..EL.", "..LLLL..", ".CCCCCC.", "..C..C..", EMPTY, EMPTY], CRAB),
+], "#17284A")
+
+# Raposa alongada horizontalmente: cauda felpuda comprida atrás, 1 orelha inclinada e focinho comprido.
+FAUNA["foxR"] = outlined([
+    grid([EMPTY, EMPTY, "....A...", ".WSSWWN.", "..SWWW..", "...S..S.", EMPTY, EMPTY], FOX),
+    grid([EMPTY, EMPTY, "....A...", ".WSSWWN.", "..SWWW..", "..S....S", EMPTY, EMPTY], FOX),
+    grid([EMPTY, EMPTY, ".....A..", ".WSS.WW.", "..SWWWN.", "...S.S..", EMPTY, EMPTY], FOX),
+    grid([EMPTY, EMPTY, "....A...", ".WSSWW..", "..SWWWN.", "...S..S.", EMPTY, EMPTY], FOX),
+], "#304462")
+FAUNA["foxL"] = mirror(FAUNA["foxR"])
+
+# Sapo com olho protuberante destacado dentro da cabeça clara e perna dobrada visível.
+FAUNA["frogR"] = outlined([
+    grid([EMPTY, EMPTY, "....L...", "...GGEG.", "..GGGG..", "..GGLG..", EMPTY, EMPTY], FROG),
+    grid([EMPTY, EMPTY, "....L...", "...GGEG.", "..GGGTT.", "..GGLG..", EMPTY, EMPTY], FROG),
+    grid([EMPTY, EMPTY, "....LEG.", "...GGGG.", "..GG.L..", ".G......", EMPTY, EMPTY], FROG),
+    grid([EMPTY, EMPTY, "....L...", "...GGEG.", "..GGGL..", ".GG..G..", EMPTY, EMPTY], FROG),
+], "#0D1725")
+FAUNA["frogL"] = mirror(FAUNA["frogR"])
+
+_owl_perch = outlined([
+    grid([EMPTY, "..B..B..", "..BBBB..", "..EBBE..", "..BCCB..", "..BCCB..", "...DD...", EMPTY], OWL),
+    grid([EMPTY, "..B..B..", "..BBBB..", "..DBBD..", "..BCCB..", "..BCCB..", "...DD...", EMPTY], OWL),
+], "#10172C")
+FAUNA["owl"] = _owl_perch + [
+    grid([EMPTY, ".O....O.", ".BBEEBB.", ".OBCCBO.", "...OO...", EMPTY, EMPTY, EMPTY], OWL),
+    grid([EMPTY, EMPTY, ".OOEEOO.", "OBBCCBBO", "O..OO..O", EMPTY, EMPTY, EMPTY], OWL),
+]
+
+GULL_GLIDE = grid([EMPTY, "....WK..", ".SWWWWS.", "S..DD..S", EMPTY, EMPTY, EMPTY, EMPTY], GULL)
+FAUNA["gull"] = [
+    grid([EMPTY, ".S....S.", "..W.WK..", "...WW...", "...DD...", EMPTY, EMPTY, EMPTY], GULL),
+    GULL_GLIDE,
+    grid([EMPTY, EMPTY, "...WWK..", "..W..W..", ".S.DD.S.", EMPTY, EMPTY, EMPTY], GULL),
+    GULL_GLIDE,
+]
+
+# Morcego legível tanto na caverna escura quanto sobre fundo claro (membrana violeta + orelhas iluminadas).
+BAT_GLIDE = grid([EMPTY, EMPTY, ".L.LL.L.", "DMMMMMMD", "D.DDDD.D", EMPTY, EMPTY, EMPTY], BAT)
+FAUNA["bat"] = [
+    grid([EMPTY, ".L....L.", ".LMLLML.", "..MMMM..", "...DD...", EMPTY, EMPTY, EMPTY], BAT),
+    BAT_GLIDE,
+    grid([EMPTY, EMPTY, "...LL...", "..MMMM..", ".DM..MD.", ".D....D.", EMPTY, EMPTY], BAT),
+    BAT_GLIDE,
+]
+
+BFLY_HALF = grid([EMPTY, EMPTY, "...LL...", "..GBBG..", "...GG...", EMPTY, EMPTY, EMPTY], BFLY)
+FAUNA["butterfly"] = [
+    grid([EMPTY, EMPTY, "..L..L..", ".LGBBGL.", "..G..G..", EMPTY, EMPTY, EMPTY], BFLY),
+    BFLY_HALF,
+    grid([EMPTY, "...L....", "...LB...", "...BB...", EMPTY, EMPTY, EMPTY, EMPTY], BFLY),
+    BFLY_HALF,
+]
+
+MOTH_HALF = grid([EMPTY, EMPTY, "...LL...", "..CBBC..", "...CC...", EMPTY, EMPTY, EMPTY], MOTH)
+FAUNA["moth"] = [
+    grid([EMPTY, "...L.L..", "..L..L..", ".LCBBCL.", ".CC..CC.", EMPTY, EMPTY, EMPTY], MOTH),
+    MOTH_HALF,
+    grid([EMPTY, "...L....", "...LB...", "...BB...", EMPTY, EMPTY, EMPTY, EMPTY], MOTH),
+    MOTH_HALF,
+]
+
+ORDER = [
+    "bird", "fishR", "fishL", "splash", "rabbitR", "rabbitL", "lizardR", "lizardL", "birdLight",
+    "crab", "foxR", "foxL", "frogR", "frogL", "owl", "gull", "bat", "butterfly", "moth",
+]
 for name in ORDER:
     ROWS[name] = FAUNA[name]
 

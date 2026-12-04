@@ -12,15 +12,38 @@
 // Só import de tipo: o módulo roda sozinho no Node (testes) e no worklet.
 import type { AmbientScene } from './ambient';
 
-export type FaunaEvent = 'birds' | 'fish' | 'rabbit' | 'lizard' | 'hawk' | 'slime';
+export type FaunaEvent =
+  | 'birds'
+  | 'fish'
+  | 'rabbit'
+  | 'lizard'
+  | 'hawk'
+  | 'crab'
+  | 'fox'
+  | 'frog'
+  | 'owl'
+  | 'gull'
+  | 'bat'
+  | 'butterflies'
+  | 'moth'
+  | 'slime';
 
 /** Linhas da fauna no atlas, logo depois das partículas (`gen_focus_ambient.py`). */
 export const FAUNA_ROWS = [
   'bird', 'fishR', 'fishL', 'splash', 'rabbitR', 'rabbitL', 'lizardR', 'lizardL', 'birdLight',
+  'crab', 'foxR', 'foxL', 'frogR', 'frogL', 'owl', 'gull', 'bat', 'butterfly', 'moth',
 ] as const;
 export type FaunaSprite = (typeof FAUNA_ROWS)[number];
 /** Linhas do atlas de 16 px dos encontros (`focus_encounter`, feito no OpenToonz). */
-export const ENCOUNTER_ROWS = ['slime', 'poof', 'slashR', 'slashL', 'coin'] as const;
+export const ENCOUNTER_ROWS = [
+  'slime', 'poof', 'slashR', 'slashL', 'coin',
+  'slimeForest', 'poofForest',
+  'slimeIce', 'poofIce',
+  'slimeMagma', 'poofMagma',
+  'slimeSwamp', 'poofSwamp',
+  'slimeSand', 'poofSand',
+  'slimeCrystal', 'poofCrystal',
+] as const;
 export type EncounterSprite = (typeof ENCOUNTER_ROWS)[number];
 export const ENCOUNTER_CELL = 16;
 
@@ -30,11 +53,24 @@ function faunaRandom(i: number, salt: number): number {
   return v - Math.floor(v);
 }
 
-/** Primeiros cenários com fauna, para calibrar ritmo e contraste no aparelho. */
-export const FOCUS_FAUNA: Partial<Record<AmbientScene, readonly FaunaEvent[]>> = {
+/** Fauna rara calibrada por bioma para todos os 15 cenários da Jornada e do Acampamento. */
+export const FOCUS_FAUNA: Record<AmbientScene, readonly FaunaEvent[]> = {
   forest: ['birds', 'rabbit'],
   bridge: ['fish', 'birds'],
   desert: ['lizard', 'hawk'],
+  meadow: ['butterflies', 'rabbit'],
+  dawn: ['butterflies', 'birds'],
+  ruins: ['birds', 'moth'],
+  mountains: ['hawk', 'rabbit'],
+  cloudRealm: ['gull', 'butterflies'],
+  moonlitBeach: ['crab', 'gull'],
+  snowTundra: ['fox', 'owl'],
+  swamp: ['frog', 'moth'],
+  bioluminescentForest: ['moth', 'frog'],
+  crystalCaves: ['bat', 'moth'],
+  lavaFields: ['hawk', 'bat'],
+  camp: ['owl', 'moth'],
+  guildHall: ['owl', 'moth'],
 };
 
 export const FAUNA_SLOT_MS = 100_000;
@@ -60,6 +96,14 @@ const DURATION_MS: Record<FaunaEvent, number> = {
   rabbit: 10_000,
   lizard: 7_000,
   hawk: Math.ceil(((Math.PI * 2) / HAWK_SPEED) * 1000),
+  crab: 8_000,
+  fox: 9_000,
+  frog: 8_400,
+  owl: 11_000,
+  gull: Math.ceil(((Math.PI * 2) / HAWK_SPEED) * 1000),
+  bat: 4_400,
+  butterflies: 8_500,
+  moth: 8_000,
   slime: 6_600,
 };
 
@@ -118,7 +162,8 @@ export function faunaMomentAt(
   const slot = Math.floor(tMs / slotMs);
   const events = FOCUS_FAUNA[scene] ?? (fast ? FAST_FALLBACK : undefined);
   const chance = fast ? FAST_ENCOUNTER_CHANCE : ENCOUNTER_CHANCE;
-  const encounter = encounters && scene !== 'camp' && faunaRandom(slot, 505) < chance;
+  const encounter =
+    encounters && scene !== 'camp' && scene !== 'guildHall' && faunaRandom(slot, 505) < chance;
   if (!encounter && (!events || events.length === 0)) return null;
   const event: FaunaEvent = encounter
     ? 'slime'
@@ -257,13 +302,210 @@ function lizard(m: FaunaMoment, i: number): FaunaFrame {
   return sprite(target + (edge - target) * p, y, left ? 'lizardL' : 'lizardR', runFrame);
 }
 
+/** Caranguejo entra de lado pela areia, ergue as pinças duas vezes e volta pela mesma borda. */
+function crab(m: FaunaMoment, i: number): FaunaFrame {
+  'worklet';
+  if (i > 0) return HIDDEN;
+  const left = m.side === 0;
+  const edge = left ? -5 : 197;
+  const target = left ? 42 : 150;
+  const walk = 2.2;
+  const y = 158;
+  const stepFrame = Math.floor(m.u * 7) % 2;
+  if (m.u < walk) {
+    const p = m.u / walk;
+    return sprite(edge + (target - edge) * p, y, 'crab', stepFrame);
+  }
+  if (m.u < 8 - walk) {
+    const s = m.u - walk;
+    const pinch = (s >= 0.7 && s < 1.3) || (s >= 2.1 && s < 2.7);
+    const ease = (s >= 1.3 && s < 1.55) || (s >= 2.7 && s < 2.95);
+    return sprite(target, y, 'crab', pinch ? 2 : ease ? 3 : 0);
+  }
+  const p = Math.min(1, (m.u - (8 - walk)) / walk);
+  return sprite(target + (edge - target) * p, y, 'crab', stepFrame);
+}
+
+/** Raposa-do-ártico entra trotando pela neve, fareja curiosa e retorna. */
+function fox(m: FaunaMoment, i: number): FaunaFrame {
+  'worklet';
+  if (i > 0) return HIDDEN;
+  const left = m.side === 0;
+  const edge = left ? -6 : 198;
+  const target = left ? 44 : 148;
+  const trot = 2.4;
+  const y = 150;
+  const trotFrame = 1 + (Math.floor(m.u * 7) % 2);
+  if (m.u < trot) {
+    const p = m.u / trot;
+    return sprite(edge + (target - edge) * p, y, left ? 'foxR' : 'foxL', trotFrame);
+  }
+  if (m.u < 9 - trot) {
+    const s = m.u - trot;
+    const sniff = (s >= 1.1 && s < 1.9) || (s >= 2.7 && s < 3.4);
+    return sprite(target, y, left ? 'foxR' : 'foxL', sniff ? 3 : 0);
+  }
+  const p = Math.min(1, (m.u - (9 - trot)) / trot);
+  return sprite(target + (edge - target) * p, y, left ? 'foxL' : 'foxR', trotFrame);
+}
+
+/** Sapinho entra aos pulos na margem, infla o papo luminoso duas vezes e volta pulando. */
+function frog(m: FaunaMoment, i: number): FaunaFrame {
+  'worklet';
+  if (i > 0) return HIDDEN;
+  const left = m.side === 0;
+  const edge = left ? -5 : 197;
+  const target = left ? 38 : 154;
+  const hops = 5;
+  const hop = 0.44;
+  const travel = hops * hop;
+  const sit = 8.4 - travel * 2;
+  const y = 154;
+  if (m.u < travel) {
+    const k = Math.floor(m.u / hop);
+    const p = (m.u - k * hop) / hop;
+    const step = (target - edge) / hops;
+    const air = p >= 0.2 && p < 0.78;
+    const x = edge + step * (k + (air ? (p - 0.2) / 0.58 : p >= 0.78 ? 1 : 0));
+    const lift = air ? -Math.round(Math.sin(((p - 0.2) / 0.58) * Math.PI) * 3) : 0;
+    return sprite(x, y + lift, left ? 'frogR' : 'frogL', air ? 2 : p >= 0.78 ? 3 : 0);
+  }
+  if (m.u < travel + sit) {
+    const s = m.u - travel;
+    const croak = (s >= 0.8 && s < 1.4) || (s >= 2.3 && s < 2.9);
+    return sprite(target, y, left ? 'frogR' : 'frogL', croak ? 1 : 0);
+  }
+  const u = m.u - travel - sit;
+  const k = Math.min(hops - 1, Math.floor(u / hop));
+  const p = Math.min(1, (u - k * hop) / hop);
+  const step = (edge - target) / hops;
+  const air = p >= 0.2 && p < 0.78;
+  const x = target + step * (k + (air ? (p - 0.2) / 0.58 : p >= 0.78 ? 1 : 0));
+  const lift = air ? -Math.round(Math.sin(((p - 0.2) / 0.58) * Math.PI) * 3) : 0;
+  return sprite(x, y + lift, left ? 'frogL' : 'frogR', air ? 2 : p >= 0.78 ? 3 : 0);
+}
+
+/** Coruja chega planando em silêncio pela lateral, pousa num galho/peitoril, pisca devagar e parte. */
+function owl(scene: AmbientScene, m: FaunaMoment, i: number): FaunaFrame {
+  'worklet';
+  if (i > 0) return HIDDEN;
+  const left = m.side === 0;
+  const edge = left ? -6 : 198;
+  // No Salão da Guilda pousa no peitoril do vitral gótico (esq.) ou no alto da estante de grimórios (dir.).
+  const perchX = scene === 'guildHall' ? (left ? 26 : 168) : (left ? 14 : 168);
+  const perchY = scene === 'guildHall' ? (left ? 102 : 84) : 103;
+  const fly = 2.0;
+  const flap = 2 + (Math.floor(m.u * 5) % 2);
+  if (m.u < fly) {
+    const p = m.u / fly;
+    const ease = 1 - (1 - p) * (1 - p);
+    const x = edge + (perchX - edge) * ease;
+    const y = 82 + (perchY - 82) * ease - Math.sin(p * Math.PI) * 3;
+    return sprite(x, y, 'owl', flap);
+  }
+  if (m.u < 11 - fly) {
+    const s = m.u - fly;
+    const blink = (s >= 2.2 && s < 2.65) || (s >= 4.8 && s < 5.25);
+    return sprite(perchX, perchY, 'owl', blink ? 1 : 0);
+  }
+  const p = Math.min(1, (m.u - (11 - fly)) / fly);
+  const ease = p * p;
+  const x = perchX + (edge - perchX) * ease;
+  const y = perchY - 22 * ease - Math.sin(p * Math.PI) * 2;
+  return sprite(x, y, 'owl', flap);
+}
+
+/** Gaivota / ave celestial planando em volta suave pela lateral sobre o mar ou nuvens. */
+function gull(m: FaunaMoment, i: number): FaunaFrame {
+  'worklet';
+  if (i > 0) return HIDDEN;
+  const cx = m.side === 0 ? -4 : 196;
+  const angle = (m.side === 0 ? Math.PI : 0) + m.u * HAWK_SPEED * (m.side === 0 ? 1 : -1);
+  const x = cx + Math.cos(angle) * 28;
+  const y = 46 + Math.sin(angle) * 7;
+  if (x < -6 || x > 198) return HIDDEN;
+  const frame = m.u % 4.5 < 0.7 ? Math.floor(m.u * 6) % 4 : 1;
+  return sprite(x, y, 'gull', frame);
+}
+
+/** Dupla de morcegos cruzando a lateral do teto da caverna / escarpa e saindo pelo alto. */
+function bat(m: FaunaMoment, i: number): FaunaFrame {
+  'worklet';
+  if (i > 1) return HIDDEN;
+  const u = m.u - i * 0.45;
+  if (u < 0 || u >= 3.8) return HIDDEN;
+  const dir = m.side === 0 ? 1 : -1;
+  const edge = m.side === 0 ? -5 : 197;
+  const p = u / 3.8;
+  const x = edge + dir * 42 * p + Math.sin(u * 4 + i) * 2;
+  const y = 54 + i * 7 - 64 * p * p + Math.cos(u * 5 + i) * 2;
+  if (y < -6) return HIDDEN;
+  return sprite(x, y, 'bat', Math.floor(u * 9 + i) % 4);
+}
+
+/** Dupla de borboletas dançando sobre as flores da lateral e voltando. */
+function butterflies(m: FaunaMoment, i: number): FaunaFrame {
+  'worklet';
+  if (i > 1) return HIDDEN;
+  const u = m.u - i * 0.4;
+  const span = 7.8;
+  if (u < 0 || u >= span) return HIDDEN;
+  const dir = m.side === 0 ? 1 : -1;
+  const edge = m.side === 0 ? -5 : 197;
+  const p = u / span;
+  const reach = Math.sin(p * Math.PI) * (48 - i * 7);
+  const x = edge + dir * reach + Math.sin(u * 2.6 + i * 2) * 3;
+  const y = 132 - i * 5 + Math.sin(u * 3.4 + i) * 5;
+  if (x < -6 || x > 198) return HIDDEN;
+  return sprite(x, y, 'butterfly', Math.floor(u * 8 + i) % 4);
+}
+
+/** Mariposa luminosa esvoaçando suavemente pela lateral noturna e retornando. */
+function moth(m: FaunaMoment, i: number): FaunaFrame {
+  'worklet';
+  if (i > 0) return HIDDEN;
+  const dir = m.side === 0 ? 1 : -1;
+  const edge = m.side === 0 ? -5 : 197;
+  const p = m.u / 8.0;
+  const x = edge + dir * Math.sin(p * Math.PI) * 46 + Math.sin(m.u * 2.2) * 2.5;
+  const y = 126 + Math.sin(m.u * 2.8 + m.seed * 4) * 6;
+  if (x < -6 || x > 198) return HIDDEN;
+  return sprite(x, y, 'moth', Math.floor(m.u * 7) % 4);
+}
+
+function slimeVariantForScene(scene: AmbientScene): readonly [EncounterSprite, EncounterSprite] {
+  'worklet';
+  switch (scene) {
+    case 'meadow':
+    case 'forest':
+    case 'dawn':
+    case 'ruins':
+      return ['slimeForest', 'poofForest'];
+    case 'snowTundra':
+    case 'mountains':
+    case 'cloudRealm':
+      return ['slimeIce', 'poofIce'];
+    case 'lavaFields':
+      return ['slimeMagma', 'poofMagma'];
+    case 'swamp':
+      return ['slimeSwamp', 'poofSwamp'];
+    case 'desert':
+      return ['slimeSand', 'poofSand'];
+    case 'crystalCaves':
+      return ['slimeCrystal', 'poofCrystal'];
+    default:
+      return ['slime', 'poof'];
+  }
+}
+
 /**
  * Mini-batalha: o slime vem pulando pela borda até perto do herói, quica provocando, o herói
  * avança (heroEncounterOffset) e corta; o slime vira fumaça e sobe uma moedinha.
  * Sprites: 0 = slime/fumaça, 1 = corte, 2 = moeda.
  */
-function slime(m: FaunaMoment, i: number): FaunaFrame {
+function slime(scene: AmbientScene, m: FaunaMoment, i: number): FaunaFrame {
   'worklet';
+  const [slimeRow, poofRow] = slimeVariantForScene(scene);
   const dir = m.side === 0 ? -1 : 1; // lado de onde vem o slime
   const edge = HERO_X + dir * 102;
   const stop = HERO_X + dir * SLIME_STOP;
@@ -276,15 +518,15 @@ function slime(m: FaunaMoment, i: number): FaunaFrame {
       const p = (m.u - k * hop) / hop;
       const x = edge + ((stop - edge) * (k + p)) / hops;
       const frame = p < 0.2 ? 1 : p < 0.75 ? 2 : 3;
-      return bigSprite(x, GROUND_Y - Math.sin(p * Math.PI) * 5, 'slime', frame);
+      return bigSprite(x, GROUND_Y - Math.sin(p * Math.PI) * 5, slimeRow, frame);
     }
     if (m.u < HIT_AT) {
       // provoca: quica parado
       const frame = Math.floor((m.u - travel) * 8) % 2 === 0 ? 0 : 3;
-      return bigSprite(stop, GROUND_Y, 'slime', frame);
+      return bigSprite(stop, GROUND_Y, slimeRow, frame);
     }
     const u = m.u - HIT_AT;
-    if (u < 0.6) return bigSprite(stop, GROUND_Y - 2, 'poof', Math.min(3, Math.floor((u / 0.6) * 4)));
+    if (u < 0.6) return bigSprite(stop, GROUND_Y - 2, poofRow, Math.min(3, Math.floor((u / 0.6) * 4)));
     return HIDDEN;
   }
   if (i === 1) {
@@ -340,8 +582,24 @@ export function faunaFrame(
       return fish(m, i);
     case 'rabbit':
       return rabbit(m, i);
+    case 'crab':
+      return crab(m, i);
+    case 'fox':
+      return fox(m, i);
+    case 'frog':
+      return frog(m, i);
+    case 'owl':
+      return owl(scene, m, i);
+    case 'gull':
+      return gull(m, i);
+    case 'bat':
+      return bat(m, i);
+    case 'butterflies':
+      return butterflies(m, i);
+    case 'moth':
+      return moth(m, i);
     case 'slime':
-      return slime(m, i);
+      return slime(scene, m, i);
     default:
       return lizard(m, i);
   }

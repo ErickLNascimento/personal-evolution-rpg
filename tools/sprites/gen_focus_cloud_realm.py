@@ -6,6 +6,8 @@ import os
 import sys
 from math import pi, sin
 
+from focus_roads import road_cloud_realm
+from focus_sky import CLOUD_PERIOD, draw_continuous_clouds, paint_sky_bands, save_calm_gif
 from sprite_tools import build_sheet, grid_to_rgba, hex_rgb, write_color_sheet
 
 W, H, N = 192, 170, 8
@@ -147,23 +149,36 @@ def temple(g, x, ground, phase):
     setp(g, x, ground - 70, idx("#EDF0E5"))
 
 
-def frame(number):
-    phase = 2 * pi * number / N
+def frame(number, cloud_shift=None):
+    phase = 2 * pi * (number % N) / N
+    if cloud_shift is None:
+        cloud_shift = (number * CLOUD_PERIOD) // N
     g = [[idx("#17284A") for _ in range(W)] for _ in range(H)]
-    for y0, y1, color in (
+    paint_sky_bands(g, (
         (0, 34, "#17284A"), (35, 63, "#254879"), (64, 92, "#477BAC"),
         (93, 120, "#6EA4C8"), (121, 170, "#9DC5D4"),
-    ):
-        rect(g, 0, y0, W - 1, y1, idx(color))
-    ellipse(g, 151, 28, 16, 16, idx("#D2C68E"))
-    ellipse(g, 151, 28, 10, 10, idx("#F7E2A4"))
-    ellipse(g, 151, 28, 5, 5, idx("#EDF0E5"))
+    ), idx, seed=97)
 
-    drift = round(sin(phase) * 2)
-    cloud(g, 7, 40, 1, drift)
-    cloud(g, 68, 61, 1, -drift)
-    cloud(g, 164, 48, 1, drift)
-    cloud(g, 106, 103, 1, drift // 2)
+    # Sol celestial radiante na direita alta (x = 163, y = 24 — halo limpo sem anel pontilhado e longe do relógio!).
+    sun_x, sun_y = 163, 24
+    ellipse(g, sun_x, sun_y, 16, 16, idx("#9DC5D4"))
+    ellipse(g, sun_x, sun_y, 12, 12, idx("#D2C68E"))
+    ellipse(g, sun_x, sun_y, 8, 8, idx("#F7E2A4"))
+    ellipse(g, sun_x, sun_y, 4, 4, idx("#EDF0E5"))
+    # Raios cardeais suaves de 2 px no halo solar:
+    line(g, sun_x, sun_y - 18, sun_x, sun_y - 15, idx("#F7E2A4"))
+    line(g, sun_x, sun_y + 15, sun_x, sun_y + 18, idx("#F7E2A4"))
+    line(g, sun_x - 18, sun_y, sun_x - 15, sun_y, idx("#F7E2A4"))
+    line(g, sun_x + 15, sun_y, sun_x + 18, sun_y, idx("#F7E2A4"))
+
+    # Nuvens aéreas em deslocamento contínuo e calmo (sem vai-e-vem!).
+    draw_continuous_clouds(
+        g, cloud_shift,
+        ((6, 46, 28, 4), (54, 71, 22, -3)),
+        idx("#9DC5D4"), idx("#CEE0DE"), idx("#EDF0E5"),
+        light_pos=(sun_x, sun_y, 38), c_lit_body=idx("#EDF0E5"), c_lit_crest=idx("#F7E2A4"),
+        avoid_disc=(sun_x, sun_y, 17),
+    )
 
     # Ilhas distantes de profundidade média.
     for x, y, width, height in ((20, 109, 38, 16), (73, 96, 33, 14),
@@ -171,32 +186,24 @@ def frame(number):
         island(g, x, y, width, height)
         line(g, x - width // 3, y + 29, x + width // 3, y + 30, idx("#CEE0DE"))
 
-    # Mar de nuvens fecha o horizonte.
-    cloud(g, -2, 142, 2, drift)
-    cloud(g, 54, 151, 2, -drift)
-    cloud(g, 116, 145, 2, drift)
-    cloud(g, 180, 150, 2, -drift)
+    # Mar de nuvens no horizonte (estático para não oscilar em vai-e-vem nem cortar em y=150).
+    cloud(g, -2, 142, 2, 0)
+    cloud(g, 54, 151, 2, 0)
+    cloud(g, 116, 145, 2, 0)
+    cloud(g, 180, 150, 2, 0)
 
-    # Ilha principal e caminho em ponte suspensa.
+    # Ilha principal e passarela celestial de mármore e ouro até o Templo Solar.
     island(g, 96, 128, 78, 22)
-    polygon(g, [(85, 128), (103, 128), (118, 170), (68, 170)], idx("#556B76"))
-    polygon(g, [(89, 129), (99, 129), (106, 170), (79, 170)], idx("#B3BDCC"))
-    for y in (136, 144, 152, 160, 168):
-        half = (y - 128) // 3
-        line(g, 88 - half, y, 100 + half, y, idx("#EADAA7"))
-        line(g, 89 - half, y + 2, 101 + half, y + 2, idx("#8997B2"))
-    for x, y in ((84, 145), (96, 152), (81, 162), (106, 166)):
-        setp(g, x, y, idx("#30475F"))
-        setp(g, x + 1, y + 1, idx("#CEE0DE"))
-    for x in (72, 112):
-        line(g, x, 130, x, 163, idx("#30475F"), 2)
-        setp(g, x, 130, idx("#D2C68E"))
+    road_cloud_realm(g, idx)
 
     temple(g, 94, 127, phase)
     for x, ground, height in ((59, 127, 21), (127, 128, 27), (137, 128, 18)):
         pine_cloud(g, x, ground, height, phase + x)
     for i, (x, y) in enumerate(((42, 91), (58, 109), (123, 96), (151, 124))):
-        line(g, x, y, x + 3 + drift, y, idx("#EDF0E5"))
+        for tile in (0, 96):
+            wx = (x + tile + int(cloud_shift)) % W
+            if not (74 <= wx <= 116):
+                line(g, wx, y, min(W - 1, wx + 3), y, idx("#EDF0E5"))
 
     # Partículas douradas fazem o loop fechar de forma discreta.
     for i in range(8):
@@ -218,10 +225,13 @@ if __name__ == "__main__":
             "apps", "mobile", "assets", "sprites", "focus",
         )
         write_color_sheet(frames, active_dir, "focus_cloud_realm_idle", fps=8, loop=True)
-    print(build_sheet(
+    cs = build_sheet(
         frames, preview, "focus_cloud_realm", fps=8, loop=True, preview_scale=4,
-    ))
+    )
     build_sheet(
         frames, preview, "focus_cloud_realm_light", fps=8,
         loop=True, preview_scale=4, bg=(236, 236, 240, 255),
     )
+    save_calm_gif(frame, PALETTE, preview, "focus_cloud_realm", scale=4)
+    save_calm_gif(frame, PALETTE, preview, "focus_cloud_realm_light", scale=4, bg=(236, 236, 240, 255))
+    print(cs)

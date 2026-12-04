@@ -6,6 +6,8 @@ import os
 import sys
 from math import pi, sin
 
+from focus_roads import road_crystal_caves
+from focus_sky import paint_sky_bands, save_calm_gif
 from sprite_tools import build_sheet, grid_to_rgba, hex_rgb, write_color_sheet
 
 W, H, N = 192, 170, 8
@@ -106,16 +108,15 @@ def stalactite(g, x, y, length, color):
     line(g, x - 2, y + 2, x, y + length - 5, idx("#77728A"))
 
 
-def frame(number):
-    phase = 2 * pi * number / N
+def frame(number, cloud_shift=None):
+    phase = 2 * pi * (number % N) / N
     g = [[idx("#101326") for _ in range(W)] for _ in range(H)]
-    for y0, y1, color in (
+    paint_sky_bands(g, (
         (0, 34, "#171C35"), (35, 65, "#202542"), (66, 96, "#292E4D"),
         (97, 126, "#3A3A59"),
-    ):
-        rect(g, 0, y0, W - 1, y1, idx(color))
+    ), idx, seed=83)
 
-    # Abertura da caverna: túnel assimétrico e claridade distante.
+    # Abertura da caverna: túnel assimétrico e claridade distante com dither mineral suave.
     polygon(g, [(39, 120), (53, 96), (62, 86), (81, 62), (112, 55),
                 (131, 68), (143, 80), (157, 119), (136, 139), (62, 140)], idx("#354B66"))
     polygon(g, [(57, 120), (67, 96), (79, 81), (95, 69), (116, 68),
@@ -124,8 +125,13 @@ def frame(number):
                 (138, 119), (124, 128), (83, 128)], idx("#60879C"))
     polygon(g, [(83, 119), (88, 93), (98, 84), (112, 83), (126, 95),
                 (130, 119), (116, 125), (94, 124)], idx("#85ADBA"))
-    ellipse(g, 105, 98, 9, 13, idx("#C6BED0"))
-    ellipse(g, 105, 99, 5, 7, idx("#E5DDE7"))
+    ellipse(g, 105, 98, 11, 15, idx("#C6BED0"))
+    ellipse(g, 105, 99, 6, 8, idx("#E5DDE7"))
+    for dy in range(-18, 19, 2):
+        for dx in range(-16, 17, 2):
+            r2 = (dx / 12.0) ** 2 + (dy / 16.0) ** 2
+            if 0.85 <= r2 <= 1.25 and (dx + dy) % 4 == 0:
+                setp(g, 105 + dx, 98 + dy, idx("#C6BED0"))
 
     # Paredes da caverna em blocos grandes e textura mineral.
     polygon(g, [(0, 0), (58, 0), (50, 34), (36, 55), (44, 81),
@@ -181,19 +187,8 @@ def frame(number):
     ):
         crystal(g, x, ground, height, palette, lean=lean)
 
-    # Ponte de pedra com veios de cristal conduz ao túnel.
-    polygon(g, [(87, 126), (112, 126), (132, 170), (60, 170)], idx("#72584F"))
-    polygon(g, [(92, 128), (108, 128), (121, 170), (72, 170)], idx("#947363"))
-    for y in (134, 141, 148, 155, 162, 168):
-        half = (y - 126) // 2
-        line(g, 89 - half, y, 110 + half, y, idx("#C09B80"))
-        if y % 3:
-            line(g, 95 - half, y + 1, 105 + half, y + 1, idx("#72584F"))
-    line(g, 98, 129, 87, 169, idx("#A891CF"))
-    line(g, 102, 129, 113, 169, idx("#60879C"))
-    for x, y in ((91, 138), (107, 146), (82, 156), (116, 164)):
-        setp(g, x, y, idx("#A4E0C9"))
-        setp(g, x + 1, y + 1, idx("#D1F1D3"))
+    # Passarela esculpida na rocha da caverna com veios de cristal luminoso conduz ao túnel.
+    road_crystal_caves(g, idx)
 
     # Poças refletindo as cores dos cristais.
     ellipse(g, 27, 157, 22, 5, idx("#354B66"))
@@ -232,9 +227,9 @@ if __name__ == "__main__":
             "apps", "mobile", "assets", "sprites", "focus",
         )
         write_color_sheet(frames, active_dir, "focus_crystal_caves_idle", fps=8, loop=True)
-    print(build_sheet(
+    cs = build_sheet(
         frames, preview, "focus_crystal_caves", fps=8, loop=True, preview_scale=4,
-    ))
+    )
     build_sheet(
         frames,
         preview,
@@ -244,3 +239,6 @@ if __name__ == "__main__":
         preview_scale=4,
         bg=(236, 236, 240, 255),
     )
+    save_calm_gif(frame, PALETTE, preview, "focus_crystal_caves", scale=4)
+    save_calm_gif(frame, PALETTE, preview, "focus_crystal_caves_light", scale=4, bg=(236, 236, 240, 255))
+    print(cs)

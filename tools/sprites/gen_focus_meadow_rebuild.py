@@ -3,9 +3,12 @@
 Preview de oito quadros 192x170 a 8 fps. Não altera assets ativos.
 """
 import os
+import sys
 from math import pi, sin
 
-from sprite_tools import build_sheet, grid_to_rgba, hex_rgb
+from focus_roads import road_meadow
+from focus_sky import CLOUD_PERIOD, draw_continuous_clouds, paint_sky_bands, save_calm_gif
+from sprite_tools import build_sheet, grid_to_rgba, hex_rgb, write_color_sheet
 
 W, H, N = 192, 170, 8
 COLORS = (
@@ -82,33 +85,62 @@ def bush(g, x, ground, scale=1):
     setp(g, x - 2 * scale, ground - 10 * scale, idx("#D5D99B"))
 
 
-def frame(number):
-    phase = 2 * pi * number / N
+def frame(number, cloud_shift=None):
+    phase = 2 * pi * (number % N) / N
+    if cloud_shift is None:
+        cloud_shift = (number * CLOUD_PERIOD) // N
     g = [[idx("#192A42") for _ in range(W)] for _ in range(H)]
-    for y0, y1, color in (
+    paint_sky_bands(g, (
         (0, 26, "#192A42"), (27, 48, "#27445F"), (49, 74, "#42657A"),
         (75, 97, "#6F9296"), (98, 119, "#A6BAB0"),
-    ):
-        rect(g, 0, y0, W - 1, y1, idx(color))
+    ), idx, seed=31)
 
-    ellipse(g, 154, 29, 14, 14, idx("#F2E3AE"))
-    ellipse(g, 154, 29, 8, 8, idx("#F8EFC9"))
-    drift = round(sin(phase) * 2)
-    for x, y in ((20, 38), (76, 27), (116, 50), (176, 58)):
-        ellipse(g, x - 10 + drift, y, 12, 3, idx("#A6BAB0"))
-        ellipse(g, x + 1 + drift, y - 2, 15, 5, idx("#D6D5B5"))
-        ellipse(g, x + 13 + drift, y, 9, 3, idx("#A6BAB0"))
+    # Sol dourado de fim de tarde, mais baixo à direita, aquecendo as nuvens próximas.
+    sun_x, sun_y = 159, 41
+    ellipse(g, sun_x, sun_y, 17, 17, idx("#A6BAB0"))
+    ellipse(g, sun_x, sun_y, 12, 12, idx("#F2E3AE"))
+    ellipse(g, sun_x, sun_y, 7, 7, idx("#F8EFC9"))
+    draw_continuous_clouds(
+        g, cloud_shift,
+        ((8, 36, 26, -3), (56, 59, 20, 3)),
+        idx("#6F9296"), idx("#A6BAB0"), idx("#D6D5B5"),
+        light_pos=(sun_x, sun_y, 38), c_lit_body=idx("#D6D5B5"), c_lit_crest=idx("#F2E3AE"),
+        avoid_disc=(sun_x, sun_y, 13),
+    )
 
-    # Colinas em profundidade, com faces iluminadas.
-    polygon(g, [(0, 116), (19, 88), (42, 109), (68, 72), (96, 110),
-                (122, 77), (153, 111), (178, 86), (191, 103),
-                (191, 137), (0, 137)], idx("#607A68"))
-    polygon(g, [(20, 88), (42, 109), (68, 72), (73, 91), (61, 100)], idx("#A6BAB0"))
-    polygon(g, [(122, 77), (153, 111), (139, 101), (128, 91)], idx("#A6BAB0"))
-    polygon(g, [(0, 130), (29, 108), (57, 126), (88, 102),
-                (120, 126), (153, 105), (191, 127), (191, 170), (0, 170)], idx("#78946E"))
-    polygon(g, [(0, 144), (36, 127), (75, 142), (112, 122),
-                (151, 139), (191, 125), (191, 170), (0, 170)], idx("#2C5941"))
+    # Colinas pastorais suaves e assimétricas (sem picos triangulares pontudos),
+    # com encostas direitas aquecidas pelo sol da tarde em x = 159.
+    far_hills = [
+        (0, 112), (10, 102), (21, 93), (31, 89), (41, 90), (52, 97),
+        (64, 104), (77, 108), (92, 109), (107, 106), (120, 99),
+        (132, 90), (143, 86), (153, 88), (165, 95), (177, 91), (186, 94), (191, 99),
+        (191, 137), (0, 137),
+    ]
+    polygon(g, far_hills, idx("#607A68"))
+    # Faces voltadas para o sol da direita (x = 159):
+    polygon(g, [(31, 89), (41, 90), (52, 97), (60, 103), (45, 103), (35, 95)], idx("#9AAE76"))
+    polygon(g, [(143, 86), (153, 88), (165, 95), (156, 101), (145, 94)], idx("#B9C786"))
+    line(g, 132, 90, 143, 86, idx("#D5D99B"))
+    line(g, 143, 86, 153, 88, idx("#D5D99B"))
+
+    # Camada média ondulada com degraus suaves de campo.
+    mid_hills = [
+        (0, 126), (16, 116), (30, 111), (45, 114), (62, 122),
+        (80, 118), (94, 114), (108, 117), (124, 123),
+        (140, 114), (156, 107), (171, 110), (184, 118), (191, 121),
+        (191, 170), (0, 170),
+    ]
+    polygon(g, mid_hills, idx("#78946E"))
+    line(g, 30, 111, 45, 114, idx("#B9C786"))
+    line(g, 156, 107, 171, 110, idx("#D5D99B"))
+
+    # Colina baixa em primeiro plano abrindo o vale central.
+    near_hills = [
+        (0, 141), (22, 131), (42, 129), (64, 136), (84, 139),
+        (109, 138), (129, 131), (149, 126), (170, 131), (191, 127),
+        (191, 170), (0, 170),
+    ]
+    polygon(g, near_hills, idx("#2C5941"))
 
     # Vale e gramado com tufts agrupados.
     polygon(g, [(0, 151), (39, 142), (77, 150), (116, 140),
@@ -119,32 +151,32 @@ def frame(number):
                 continue
             setp(g, x, y, idx("#607A68") if (x + y) % 3 else idx("#9AAE76"))
 
-    # Estrada antiga em perspectiva.
-    polygon(g, [(91, 133), (105, 133), (109, 139), (105, 145),
-                (115, 151), (111, 157), (124, 164), (128, 170),
-                (61, 170), (68, 163), (72, 157), (69, 151),
-                (79, 144), (77, 139)], idx("#70523C"))
-    polygon(g, [(95, 135), (101, 135), (104, 140), (100, 145),
-                (108, 151), (106, 157), (117, 165), (119, 170),
-                (75, 170), (80, 164), (78, 157), (84, 151),
-                (81, 145), (87, 140)], idx("#BB945E"))
-    line(g, 95, 136, 76, 170, idx("#D8B77A"))
-    line(g, 102, 136, 118, 170, idx("#94704C"))
-    for index, (y, left, right) in enumerate((
-        (143, 86, 108), (150, 80, 113), (157, 75, 119), (164, 69, 124),
-    )):
-        line(g, left + 2, y, right - 3, y, idx("#E9D19B"))
-        line(g, left, y + 2, right, y + 3, idx("#D8B77A"))
-        if index % 2:
-            line(g, left + 7, y + 1, left + 12, y + 3, idx("#70523C"))
-            setp(g, right - 7, y, idx("#94704C"))
-        else:
-            line(g, right - 10, y, right - 6, y + 2, idx("#94704C"))
-    line(g, 98, 139, 91, 169, idx("#94704C"))
-    line(g, 102, 139, 111, 169, idx("#E9D19B"))
-    for x, y in ((81, 145), (109, 151), (73, 159), (116, 164), (91, 168)):
-        ellipse(g, x, y, 2, 1, idx("#70523C"))
-        setp(g, x - 1, y - 1, idx("#D8B77A"))
+    # Estrada campestre sinuosa de terra batida com trilhos suaves e faixa central.
+    road_meadow(g, idx)
+
+    # Marco de RPG no Prado: placa rústica de encruzilhada em madeira à direita da estrada
+    # (x = 113..130, y = 128..148 — fora do herói 80..112, visível em tela cheia/cartão/widget e acima de y = 150).
+    ellipse(g, 121, 148, 5, 2, idx("#102B26"))
+    ellipse(g, 121, 147, 4, 1, idx("#70523C"))
+    setp(g, 118, 146, idx("#EEE1A6"))
+    setp(g, 119, 145, idx("#D1A35D"))
+    # Poste vertical de carvalho banhado à direita pelo sol da tarde (x = 159):
+    rect(g, 120, 128, 122, 147, idx("#70523C"))
+    line(g, 121, 129, 121, 146, idx("#94704C"))
+    line(g, 122, 129, 122, 146, idx("#D8B77A"))
+    line(g, 120, 128, 122, 128, idx("#E9D19B"))
+    # Tabuleta superior apontando para o leste/caminho adiante (x = 118..130, y = 131..134):
+    polygon(g, [(118, 131), (128, 131), (130, 133), (128, 135), (118, 135)], idx("#70523C"))
+    rect(g, 119, 132, 128, 134, idx("#BB945E"))
+    line(g, 119, 132, 128, 132, idx("#E9D19B"))
+    setp(g, 129, 133, idx("#D8B77A"))
+    for tx in (121, 124, 126):
+        setp(g, tx, 133, idx("#70523C"))
+    # Tabuleta inferior menor apontando para o oeste (x = 113..122, y = 137..140):
+    polygon(g, [(115, 137), (122, 137), (122, 140), (115, 140), (113, 138)], idx("#70523C"))
+    rect(g, 115, 138, 121, 139, idx("#94704C"))
+    line(g, 115, 138, 121, 138, idx("#D8B77A"))
+    setp(g, 114, 138, idx("#BB945E"))
 
     # Cerca rústica e árvores pequenas.
     line(g, 7, 130, 61, 128, idx("#70523C"), 2)
@@ -182,15 +214,22 @@ def frame(number):
 
 
 if __name__ == "__main__":
+    root = os.path.dirname(os.path.abspath(__file__))
     preview = os.environ.get(
         "FOCUS_MEADOW_REBUILD_PREVIEW",
-        os.path.join(os.path.dirname(__file__), "out", "meadow_rebuild_preview"),
+        os.path.join(root, "out", "meadow_rebuild_preview"),
     )
     frames = [grid_to_rgba(frame(i), PALETTE) for i in range(N)]
-    print(build_sheet(
+    if "--apply-active" in sys.argv:
+        active_dir = os.path.join(root, "..", "..", "apps", "mobile", "assets", "sprites", "focus")
+        write_color_sheet(frames, active_dir, "focus_meadow_idle", fps=8, loop=True)
+    cs = build_sheet(
         frames, preview, "focus_meadow_rebuild", fps=8, loop=True, preview_scale=4,
-    ))
+    )
     build_sheet(
         frames, preview, "focus_meadow_rebuild_light", fps=8,
         loop=True, preview_scale=4, bg=(236, 236, 240, 255),
     )
+    save_calm_gif(frame, PALETTE, preview, "focus_meadow_rebuild", scale=4)
+    save_calm_gif(frame, PALETTE, preview, "focus_meadow_rebuild_light", scale=4, bg=(236, 236, 240, 255))
+    print(cs)

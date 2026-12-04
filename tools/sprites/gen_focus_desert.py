@@ -20,6 +20,8 @@ from math import cos, pi, sin
 
 from PIL import Image
 
+from focus_roads import road_desert
+from focus_sky import CLOUD_PERIOD, draw_continuous_clouds, organic_band_dither, save_calm_gif
 from sprite_tools import build_sheet, grid_to_rgba, hex_rgb, write_color_sheet
 
 W, H, N = 192, 170, 8
@@ -187,26 +189,34 @@ def ruin(grid, phase):
     setp(grid, 140, 104 - glow, GOLD)
 
 
-def frame(number):
+def frame(number, cloud_shift=None):
     grid = blank()
-    phase = 2 * pi * number / N
+    phase = 2 * pi * (number % N) / N
+    if cloud_shift is None:
+        cloud_shift = (number * CLOUD_PERIOD) // N
 
-    # Céu quente, escurecendo no topo para leitura mobile do cronômetro.
+    # Céu quente com dither orgânico e sol escaldante na esquerda alta (equilibra a ruína à direita).
     bands = ((0, 19, SKY[0]), (20, 39, SKY[1]), (40, 62, SKY[2]),
              (63, 85, SKY[3]), (86, 105, SKY[4]), (106, 124, SKY[5]))
     for y0, y1, color in bands:
         rect(grid, 0, y0, W - 1, y1, color)
-    ellipse(grid, 157, 28, 15, 15, SUN_GLOW)
-    ellipse(grid, 157, 28, 10, 10, SUN)
-    rect(grid, 152, 27, 162, 29, idx("#F5E3AE"))
+    for i in range(len(bands) - 1):
+        organic_band_dither(grid, bands[i + 1][0], bands[i][2], bands[i + 1][2], seed=23 + i * 5)
 
-    # Nuvens finas de poeira; o movimento termina na mesma posição do início.
-    for x, y, width in ((13, 37, 22), (66, 24, 31), (112, 57, 18), (171, 43, 26)):
-        drift = round(sin(phase + x * 0.07) * 2)
-        rect(grid, x - width // 2 + drift, y, x + width // 2 + drift, y + 3, SKY[4])
-        rect(grid, x - 8 + drift, y - 2, x + 8 + drift, y + 1, SKY[5])
-        if x % 2:
-            setp(grid, x + width // 2 + drift + 2, y + 2, SKY[3])
+    sun_x, sun_y = 34, 26
+    ellipse(grid, sun_x, sun_y, 16, 16, SKY[4])
+    ellipse(grid, sun_x, sun_y, 12, 12, SUN_GLOW)
+    ellipse(grid, sun_x, sun_y, 8, 8, SUN)
+    ellipse(grid, sun_x, sun_y, 4, 4, idx("#F5E3AE"))
+
+    # Bruma fina de areia em movimento contínuo e lento (sem vai-e-vem).
+    draw_continuous_clouds(
+        grid, cloud_shift,
+        ((10, 44, 26, 4), (60, 65, 19, -3)),
+        SKY[3], SKY[4], SKY[5],
+        light_pos=(sun_x, sun_y, 34), c_lit_body=SKY[5], c_lit_crest=SUN_GLOW,
+        avoid_disc=(sun_x, sun_y, 13),
+    )
 
     # Montanhas de fundo e mesetas em três profundidades.
     polygon(grid, [(0, 113), (15, 98), (31, 111), (47, 92), (65, 111),
@@ -244,43 +254,8 @@ def frame(number):
         for start, end in zip(points, points[1:]):
             line(grid, *start, *end, EARTH)
 
-    # Estrada antiga, mais larga em primeiro plano e estreita no horizonte.
-    road_left = [(96, 141), (96, 145), (91, 150), (86, 155),
-                 (80, 160), (74, 164), (66, 170)]
-    road_right = [(111, 141), (112, 146), (116, 151), (121, 156),
-                  (128, 161), (134, 165), (142, 170)]
-    polygon(grid, road_left + list(reversed(road_right)), SAND_DARK)
-    polygon(grid, [(99, 143), (101, 148), (93, 154), (88, 159), (78, 170),
-                   (129, 170), (122, 163), (116, 157), (111, 152), (108, 143)], SAND)
-    line(grid, 98, 143, 78, 169, STONE_LIGHT)
-    line(grid, 109, 143, 130, 169, EARTH)
-
-    # Degraus de pedra parcialmente cobertos pela areia.
-    slabs = (
-        (95, 147, 108, 149, 2),
-        (90, 153, 116, 156, 3),
-        (84, 159, 123, 163, 4),
-        (76, 166, 132, 170, 5),
-    )
-    for index, (x0, y0, x1, y1, width) in enumerate(slabs):
-        line(grid, x0, y0, x1 - width, y0, STONE_LIGHT, 1)
-        line(grid, x0 + 2, y0 + 1, x1, y1, SAND_MID, 1)
-        if index % 2:
-            rect(grid, x0 + 8, y0 + 1, x0 + 13, y0 + 2, EARTH)
-        else:
-            rect(grid, x1 - 14, y0 + 1, x1 - 8, y0 + 2, OCHRE)
-
-    # Lajotas quebradas, sulcos de carroça e areia acumulada nas bordas.
-    line(grid, 102, 144, 96, 169, EARTH)
-    line(grid, 106, 144, 114, 169, STONE_LIGHT)
-    line(grid, 103, 145, 99, 169, SAND_LIGHT)
-    for x, y, width in ((94, 151, 4), (109, 157, 5), (87, 162, 7),
-                        (122, 165, 5), (103, 168, 4)):
-        line(grid, x, y, x + width, y + 1, EARTH)
-        setp(grid, x + 1, y - 1, STONE_LIGHT)
-    for x, y in ((91, 155), (86, 161), (119, 160), (126, 166), (74, 169)):
-        ellipse(grid, x, y, 2, 1, STONE)
-        setp(grid, x - 1, y - 1, SAND_LIGHT)
+    # Estrada de arenito parcialmente coberta por areia soprada pelo vento.
+    road_desert(grid, idx)
 
     ruin(grid, phase)
     cactus(grid, 25, 151, 28, phase)
@@ -349,7 +324,7 @@ if __name__ == "__main__":
         )
         write_color_sheet(frames, active_dir, "focus_desert_idle", fps=8, loop=True)
     export_sequence(frames, sequence_dir)
-    print(build_sheet(frames, preview, "desert_opentoonz", fps=8, loop=True, preview_scale=4))
+    cs = build_sheet(frames, preview, "desert_opentoonz", fps=8, loop=True, preview_scale=4)
     build_sheet(
         frames,
         preview,
@@ -359,6 +334,9 @@ if __name__ == "__main__":
         preview_scale=4,
         bg=(236, 236, 240, 255),
     )
+    save_calm_gif(frame, PALETTE, preview, "desert_opentoonz", scale=4)
+    save_calm_gif(frame, PALETTE, preview, "desert_opentoonz_light", scale=4, bg=(236, 236, 240, 255))
+    print(cs)
     sheet = Image.new("RGBA", (W * N, H), (0, 0, 0, 0))
     for i, image in enumerate(frames):
         sheet.paste(image, (i * W, 0))

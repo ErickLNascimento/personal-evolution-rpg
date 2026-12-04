@@ -67,7 +67,14 @@ Use o vocabulário de animação (anticipation, squash and stretch, follow-throu
 Para **arte pronta**, não redesenhe: siga `rpg-animation-tools`, use um script só para validar e
 montar os quadros e continue nesta skill a partir da exportação. Para arte nova, desenhe em código.
 
-Os geradores ficam em `tools/sprites/`, um por alvo (`gen_hero.py`, `gen_bosses.py`, `gen_bosses_act2.py`, `gen_oracle.py`, `gen_mood.py`, `gen_minis.py`…). **Edite o gerador do alvo** ou crie `tools/sprites/gen_<alvo>.py`, seguindo o mesmo padrão. Não crie outro `sprite_tools.py`: use o que já existe em `tools/sprites/sprite_tools.py`:
+**Escolha o pipeline antes de codar** (tabela "Qual pipeline usar" de `rpg-opentoonz`):
+personagens, NPCs, chefes, fauna/slimes e FX animados novos nascem **direto no OpenToonz**
+(`tools/opentoonz/<alvo>/`); cenários da Jornada de Foco ficam no Python procedural
+(`tools/sprites/gen_focus_*.py`); arte que o usuário vai pintar à mão usa blocagem em Python e
+refino manual no OpenToonz. As regras desta skill (contrato, paleta, alfa, âncora, previews e
+revisão visual) valem para os dois pipelines.
+
+Os geradores Python ficam em `tools/sprites/`, um por alvo (`gen_hero.py`, `gen_bosses.py`, `gen_bosses_act2.py`, `gen_oracle.py`, `gen_mood.py`, `gen_minis.py`…). **Edite o gerador do alvo** ou crie `tools/sprites/gen_<alvo>.py`, seguindo o mesmo padrão. Não crie outro `sprite_tools.py`: use o que já existe em `tools/sprites/sprite_tools.py`:
 
 - `grid_to_rgba(grid, palette)`: grade de índices → frame RGBA (grid[y][x] = índice; 0 = transparente).
 - `write_color_sheet(frames, out_dir, name, fps, loop)`: PNG com as cores finais + JSON. Usado por chefes, Oráculo, humor e cenários. O JSON tem

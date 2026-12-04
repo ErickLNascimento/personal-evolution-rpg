@@ -63,7 +63,95 @@ HEX = {
     "gold_m": "#D7A45F",    # moeda
     "gold_d": "#91603C",    # moeda escura
 }
+# Variantes elementais por bioma (mantendo 'aqua' como o slime/poof base nas linhas 0 e 1).
+SLIME_VARIANTS = {
+    "aqua": {
+        "slime_row": "slime", "poof_row": "poof",
+        "label": "Agua / Luar (bridge, moonlitBeach, bioluminescentForest)",
+        "sample_scene": "focus_bridge_idle.png",
+        "colors": {
+            "out": "#122438", "dark": "#2F6D88", "mid": "#4A94A8",
+            "light": "#79C0B5", "shine": "#D0E4EE", "eye": "#0B1422",
+        },
+    },
+    "forest": {
+        "slime_row": "slimeForest", "poof_row": "poofForest",
+        "label": "Verde-Mata (meadow, forest, dawn, ruins)",
+        "sample_scene": "focus_meadow_idle.png",
+        "colors": {
+            "out": "#122B1D", "dark": "#2B6E44", "mid": "#4CA35B",
+            "light": "#88D173", "shine": "#E7F7C8", "eye": "#0E1F18",
+        },
+    },
+    "ice": {
+        "slime_row": "slimeIce", "poof_row": "poofIce",
+        "label": "Gelo Alpino (snowTundra, mountains, cloudRealm)",
+        "sample_scene": "focus_snow_tundra_idle.png",
+        "colors": {
+            "out": "#132242", "dark": "#2B599E", "mid": "#4B86CC",
+            "light": "#82BDF0", "shine": "#EAF8FF", "eye": "#0D1830",
+        },
+    },
+    "magma": {
+        "slime_row": "slimeMagma", "poof_row": "poofMagma",
+        "label": "Magma Vulcanico (lavaFields)",
+        "sample_scene": "focus_lava_fields_idle.png",
+        "colors": {
+            "out": "#241118", "dark": "#8E2927", "mid": "#D6542B",
+            "light": "#F59B35", "shine": "#FFF1A8", "eye": "#1E0D14",
+        },
+    },
+    "swamp": {
+        "slime_row": "slimeSwamp", "poof_row": "poofSwamp",
+        "label": "Veneno do Pantano (swamp)",
+        "sample_scene": "focus_swamp_idle.png",
+        "colors": {
+            "out": "#1D112E", "dark": "#5B317D", "mid": "#8A4FB0",
+            "light": "#BA82DE", "shine": "#F2DEFF", "eye": "#140B21",
+        },
+    },
+    "sand": {
+        "slime_row": "slimeSand", "poof_row": "poofSand",
+        "label": "Terracota / Ambar (desert)",
+        "sample_scene": "focus_desert_idle.png",
+        "colors": {
+            "out": "#2B1419", "dark": "#8C3B32", "mid": "#C96444",
+            "light": "#EDA068", "shine": "#FFF0C4", "eye": "#210E12",
+        },
+    },
+    "crystal": {
+        "slime_row": "slimeCrystal", "poof_row": "poofCrystal",
+        "label": "Quartzo / Ametista (crystalCaves)",
+        "sample_scene": "focus_crystal_caves_idle.png",
+        "colors": {
+            "out": "#24122E", "dark": "#7A2E6E", "mid": "#B84C9E",
+            "light": "#EB88CF", "shine": "#FFE6FA", "eye": "#1A0B24",
+        },
+    },
+}
+
+SLIME_COLOR_SLOTS = ("out", "dark", "mid", "light", "shine", "eye")
 NAMES = list(HEX)
+
+
+def recolor_slime_frames(frames, variant_colors):
+    """Aplica uma paleta de bioma aos quadros renderizados pelo OpenToonz (slime ou poof),
+    trocando apenas os slots do corpo/gotas e mantendo fumaça (smoke_*) intacta."""
+    mapping = {
+        (*hex_rgb(HEX[slot]), 255): (*hex_rgb(variant_colors[slot]), 255)
+        for slot in SLIME_COLOR_SLOTS
+    }
+    out_frames = []
+    for src in frames:
+        dst = src.copy()
+        px = dst.load()
+        for y in range(H):
+            for x in range(W):
+                c = px[x, y]
+                if c in mapping:
+                    px[x, y] = mapping[c]
+        out_frames.append(dst)
+    return out_frames
 IDX = {name: i + 1 for i, name in enumerate(NAMES)}
 PALETTE = [(0, 0, 0, 0)] + [(*hex_rgb(HEX[n]), 255) for n in NAMES]
 ALLOWED = set(PALETTE)
@@ -777,8 +865,63 @@ def make_proofs(rendered, layers):
                 sheet.paste(tile(after[c], 6, dark), (4 * 100 + 30 + c * 100, r * 110 + 30))
         sheet.save(os.path.join(OUT_DIR, "03_before_vs_after.png"))
 
+    # 04: painel das 7 paletas elementais por bioma (4 poses + explosão poof + composição real na estrada do bioma!)
+    pad, row_h, lh = 14, 150, 20
+    board_w = 5 * 104 + 280 + pad * 3
+    board_h = len(SLIME_VARIANTS) * (row_h + lh) + pad
+    board = Image.new("RGBA", (board_w, board_h), (18, 20, 30, 255))
+    db = ImageDraw.Draw(board)
+    for idx_v, (vkey, vinfo) in enumerate(SLIME_VARIANTS.items()):
+        s_frames = recolor_slime_frames(rendered["slime"], vinfo["colors"])
+        p_frames = recolor_slime_frames(rendered["poof"], vinfo["colors"])
+        build_sheet(s_frames, OUT_DIR, f"slime_{vkey}", fps=8, loop=True, preview_scale=10)
+        y0 = pad + idx_v * (row_h + lh)
+        db.text((pad, y0), f"{vkey.upper()} — {vinfo['label']}", fill=(238, 226, 190, 255))
+        for c in range(4):
+            board.paste(tile(s_frames[c], 6, dark), (pad + c * 104, y0 + lh + 18))
+        # Quadro 2 do poof (com gotas coloridas do bioma!):
+        board.paste(tile(p_frames[2], 6, dark), (pad + 4 * 104, y0 + lh + 18))
 
-ROWS = ["slime", "poof", "slashR", "slashL", "coin"]
+        # Recorte real da estrada do bioma (x = 52..118, y = 128..168 @ 4x) com o Slime pousado em (70, 152):
+        scene_path = os.path.join(ACTIVE_DIR, vinfo["sample_scene"])
+        if os.path.exists(scene_path):
+            sc = Image.open(scene_path).convert("RGBA").crop((0, 0, 192, 170))
+            sc_hold = sc.copy()
+            sc_hold.alpha_composite(s_frames[0], (70 - 8, 152 - 8))
+            sc_poof = sc.copy()
+            sc_poof.alpha_composite(p_frames[2], (70 - 8, 150 - 8))
+            crop = sc_hold.crop((46, 126, 112, 168)).resize((66 * 3, 42 * 3), Image.NEAREST)
+            board.paste(crop, (pad + 5 * 104 + 16, y0 + lh + 6))
+
+            # GIF curto na cena real mostrando o pulo + impacto no bioma:
+            gif_seq = []
+            for step_i, (sx, sy, fr, is_poof) in enumerate((
+                (44, 152, 1, False), (52, 147, 2, False), (60, 152, 3, False),
+                (65, 148, 2, False), (70, 152, 0, False), (70, 152, 3, False),
+                (70, 150, 1, True), (70, 150, 2, True),
+            )):
+                canvas = sc.copy()
+                canvas.alpha_composite((p_frames if is_poof else s_frames)[fr], (sx - 8, sy - 8))
+                if is_poof and fr == 1:
+                    canvas.alpha_composite(rendered["slash"][2], (78 - 8, 149 - 8))
+                gif_seq.append(canvas.crop((32, 114, 128, 170)).resize((96 * 4, 56 * 4), Image.NEAREST))
+            gif_seq[0].save(
+                os.path.join(OUT_DIR, "_preview", f"biome_slime_{vkey}.gif"),
+                save_all=True, append_images=gif_seq[1:], duration=140, loop=0, disposal=2,
+            )
+
+    board.save(os.path.join(OUT_DIR, "04_biome_variants.png"))
+
+
+ROWS = [
+    "slime", "poof", "slashR", "slashL", "coin",
+    "slimeForest", "poofForest",
+    "slimeIce", "poofIce",
+    "slimeMagma", "poofMagma",
+    "slimeSwamp", "poofSwamp",
+    "slimeSand", "poofSand",
+    "slimeCrystal", "poofCrystal",
+]
 
 
 def build_atlas(rendered):
@@ -787,6 +930,11 @@ def build_atlas(rendered):
         "slashL": [f.transpose(Image.FLIP_LEFT_RIGHT) for f in rendered["slash"]],
         "coin": rendered["coin"],
     }
+    for vkey, vinfo in SLIME_VARIANTS.items():
+        if vkey == "aqua":
+            continue
+        frames[vinfo["slime_row"]] = recolor_slime_frames(rendered["slime"], vinfo["colors"])
+        frames[vinfo["poof_row"]] = recolor_slime_frames(rendered["poof"], vinfo["colors"])
     sheet = Image.new("RGBA", (W * FRAMES, H * (len(ROWS) + 1)), (0, 0, 0, 0))
     for r, name in enumerate(ROWS):
         for c, f in enumerate(frames[name]):

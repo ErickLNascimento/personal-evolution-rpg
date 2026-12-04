@@ -24,7 +24,17 @@
     "rabbitL",
     "lizardR",
     "lizardL",
-    "birdLight"
+    "birdLight",
+    "crab",
+    "foxR",
+    "foxL",
+    "frogR",
+    "frogL",
+    "owl",
+    "gull",
+    "bat",
+    "butterfly",
+    "moth"
   ],
-  "emptyRow": 22
+  "emptyRow": 32
 }

@@ -1,7 +1,7 @@
 import type { colors } from '../theme/tokens';
-import type { FocusJourneyLandscape } from '@per/domain';
+import type { FocusJourneyLandscape, FocusRestScene } from '@per/domain';
 
-export type WidgetScene = FocusJourneyLandscape | 'camp';
+export type WidgetScene = FocusJourneyLandscape | FocusRestScene;
 
 export interface WidgetFocusState {
   phase: 'focus' | 'shortBreak' | 'longBreak';

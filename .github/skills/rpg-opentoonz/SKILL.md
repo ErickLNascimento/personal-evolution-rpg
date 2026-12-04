@@ -1,20 +1,41 @@
 ---
 name: rpg-opentoonz
-description: Use quando uma animação ou cena 2D precisar ser desenhada à mão, quadro a quadro, ou quando o pedido citar OpenToonz ou arquivos de cena dele.
+description: Use para criar ou refazer personagens, NPCs, chefes, fauna/slimes ou FX animados em pixel art (pipeline padrão para eles), para animação 2D quadro a quadro, ou quando o pedido citar OpenToonz ou arquivos de cena dele.
 argument-hint: alvo e movimento desejado (ex.: animação de promoção do herói)
 ---
 
 # OpenToonz no Personal Evolution RPG
 
 Use esta skill para criar ou editar animação 2D, desenhos quadro a quadro, cenas e composição no
-OpenToonz. Para pixel art nova do app, o padrão é o gerador Python de `rpg-spritesheet`; use OpenToonz se
-o pedido exigir desenho à mão. Para animação 2D, prefira OpenToonz a Blender. Blender fica para tarefas
+OpenToonz. Para escolher entre OpenToonz e o gerador Python, siga a tabela "Qual pipeline usar"
+abaixo. Para animação 2D, prefira OpenToonz a Blender. Blender fica para tarefas
 que realmente dependam de modelagem 3D, câmera/iluminação 3D ou renders tridimensionais. Para
 sprites pixel art do app, siga também `rpg-spritesheet`: OpenToonz complementa, mas não substitui,
 o pipeline de spritesheets do projeto.
 
 OpenToonz é ferramenta local de autoria; não o adicione como dependência do aplicativo. Não envie
 código, assets privados ou dados de usuários a serviços externos.
+
+## Qual pipeline usar
+
+| Tipo de arte | Pipeline | Motivo |
+| :--- | :--- | :--- |
+| Personagens, NPCs, chefes, fauna/slimes e FX animados | **Direto no OpenToonz** (`tools/opentoonz/<alvo>/`) | Membros articulados, silhueta limpa por camadas, *holds* na Xsheet e retoque fácil. |
+| Cenários completos da Jornada de Foco (`180×320`) | **Python procedural** (`tools/sprites/gen_focus_*.py`) | Céu em gradiente, *dithering*, reflexos, perspectiva e folhagem rendem melhor em código. |
+| Arte que o usuário vai pintar à mão | **Híbrido**: blocagem em Python → refino manual no OpenToonz | Proporção pronta para o usuário pintar com pincel. |
+
+Regras:
+
+- Não crie um sprite achatado em `tools/sprites/gen_<alvo>.py` para depois "migrar" um personagem
+  para o OpenToonz: comece no OpenToonz e evite retrabalho.
+- "Direto no OpenToonz" significa um construtor `tools/opentoonz/<alvo>/build_opentoonz_<alvo>.py`
+  que desenha **um nível por parte do corpo/efeito** (ex.: `shadow`, `cape`, `body_head`,
+  `left_arm`, `hat`, `right_arm`, `fx`), grava `<alvo>_otprj.xml`, `palettes/<alvo>.tpl` e
+  `scenes/*.tnz` com holds reais na Xsheet e renderiza com `tcomposer`. Diga ao usuário que os
+  desenhos dos níveis são gerados por código e a composição/render é do OpenToonz.
+- Modelos: `tools/opentoonz/heroes/`, `tools/opentoonz/slime/` e `tools/opentoonz/merchant/`.
+- Personagens humanoides seguem a anatomia 3/4 dos Heróis v2 (`build_opentoonz_heroes.py`):
+  cabeça `9×9`, braços em 2 segmentos com mão visível e sola em `y = 46` no frame `48×48`.
 
 ## 1. Escolher e especificar o trabalho
 

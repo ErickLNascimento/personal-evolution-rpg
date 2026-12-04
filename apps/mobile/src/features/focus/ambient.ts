@@ -61,9 +61,9 @@ export interface AmbientSpec {
 }
 
 export type AmbientScene =
-  | 'camp' | 'desert' | 'mountains' | 'swamp' | 'crystalCaves' | 'lavaFields' | 'cloudRealm'
-  | 'bioluminescentForest' | 'moonlitBeach' | 'snowTundra' | 'meadow' | 'forest' | 'bridge'
-  | 'ruins' | 'dawn';
+  | 'camp' | 'guildHall' | 'desert' | 'mountains' | 'swamp' | 'crystalCaves' | 'lavaFields'
+  | 'cloudRealm' | 'bioluminescentForest' | 'moonlitBeach' | 'snowTundra' | 'meadow' | 'forest'
+  | 'bridge' | 'ruins' | 'dawn';
 
 const SKY_TO_GROUND: AmbientZone = { x: 0, y: 0, w: 192, h: 165 };
 const GROUND_BAND: AmbientZone = { x: 0, y: 118, w: 192, h: 36 };
@@ -126,6 +126,12 @@ export const FOCUS_AMBIENT: Record<AmbientScene, readonly AmbientSpec[]> = {
     { kind: 'fireflyGold', motion: 'hover', count: 4, zones: [{ x: 0, y: 105, w: 192, h: 45 }], sway: 4, fps: 2 },
     // Brasas saindo da ponta da chama (x ≈ 121, topo y ≈ 128) e apagando no céu.
     { kind: 'ember', motion: 'rise', count: 4, zones: [{ x: 114, y: 62, w: 14, h: 68 }], speed: 7, sway: 2, lifeFrames: true },
+  ],
+  guildHall: [
+    // Fagulhas subindo dentro da boca da lareira de pedra (x = 118..131, y = 116..140, fora do relógio e do herói).
+    { kind: 'ember', motion: 'rise', count: 4, zones: [{ x: 119, y: 114, w: 12, h: 28 }], speed: 6, sway: 1.5, lifeFrames: true },
+    // Grãos de poeira dourada flutuando lentamente na luz da vela e da lareira.
+    { kind: 'dust', motion: 'drift', count: 5, zones: [{ x: 8, y: 72, w: 40, h: 64 }, { x: 142, y: 82, w: 42, h: 56 }], speed: 2.5, sway: 2, fps: 2 },
   ],
 };
 

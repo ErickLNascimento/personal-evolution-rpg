@@ -42,14 +42,18 @@ test('um evento por vez, a cada 45 s a 2 min e meio, alternando tipos', () => {
   }
 });
 
-test('cenários sem fauna não têm eventos', () => {
-  for (let t = 0; t < 10 * FAUNA_SLOT_MS; t += 500) {
-    assert.equal(faunaMomentAt('snowTundra', t), null);
-    assert.equal(faunaFrame('lavaFields', t, 0).row, -1);
+test('todos os cenários da Jornada, Acampamento e Salão da Guilda têm fauna própria configurada', () => {
+  const { FOCUS_AMBIENT } = require('./ambient.ts');
+  assert.deepEqual(Object.keys(FOCUS_FAUNA).sort(), Object.keys(FOCUS_AMBIENT).sort());
+  for (const [scene, kinds] of Object.entries(FOCUS_FAUNA)) {
+    assert.ok(kinds.length >= 2, `${scene}: pelo menos 2 eventos`);
   }
 });
 
 test('a fauna fica fora do relógio e do herói e entra pelas bordas', () => {
+  const edgeEvents = new Set([
+    'rabbit', 'lizard', 'hawk', 'crab', 'fox', 'frog', 'owl', 'gull', 'bat', 'butterflies', 'moth',
+  ]);
   for (const scene of Object.keys(FOCUS_FAUNA)) {
     const firstSeen = new Map();
     for (let t = 0; t < 20 * FAUNA_SLOT_MS; t += 50) {
@@ -58,8 +62,8 @@ test('a fauna fica fora do relógio e do herói e entra pelas bordas', () => {
         if (f.row < 0) continue;
         assert.ok(f.row < FAUNA_ROWS.length && f.frame >= 0 && f.frame < 4);
         assert.ok(Number.isInteger(f.x) && Number.isInteger(f.y));
-        assert.ok(!inside(AMBIENT_QUIET, f.x, f.y), `${scene}: atrás do relógio em ${t}`);
-        assert.ok(!inside(AMBIENT_HERO, f.x, f.y), `${scene}: em cima do herói em ${t}`);
+        assert.ok(!inside(AMBIENT_QUIET, f.x, f.y), `${scene}: atrás do relógio em ${t} (${f.x},${f.y})`);
+        assert.ok(!inside(AMBIENT_HERO, f.x, f.y), `${scene}: em cima do herói em ${t} (${f.x},${f.y})`);
         const m = faunaMomentAt(scene, t);
         const key = `${Math.floor(t / FAUNA_SLOT_MS)}:${i}`;
         if (!firstSeen.has(key)) firstSeen.set(key, { ...f, event: m.event });
@@ -67,7 +71,7 @@ test('a fauna fica fora do relógio e do herói e entra pelas bordas', () => {
     }
     // Quem anda pelo chão ou voa de lado começa na borda; peixe e pássaros saem da água/árvores.
     for (const f of firstSeen.values()) {
-      if (f.event === 'rabbit' || f.event === 'lizard' || f.event === 'hawk') {
+      if (edgeEvents.has(f.event)) {
         assert.ok(f.x <= 2 || f.x >= 186, `${scene}: ${f.event} surgiu em x=${f.x}`);
       }
     }
@@ -106,6 +110,7 @@ test('encontros: ~1 a cada 6–7 min durante o foco, nunca no acampamento nem fo
   }
   for (let t = 0; t < HOUR; t += 500) {
     assert.notEqual(faunaMomentAt('camp', t, true)?.event, 'slime');
+    assert.notEqual(faunaMomentAt('guildHall', t, true)?.event, 'slime');
     assert.deepEqual(heroEncounterOffset('forest', t, false), { dx: 0, dy: 0 });
   }
 });
@@ -122,9 +127,23 @@ test('o slime vem da borda, para diante do herói, some em fumaça e o herói vo
   const waiting = faunaFrame('snowTundra', t0 + 4300, 0, true);
   assert.equal(Math.abs(waiting.x - HERO_X), 26);
   assert.equal(waiting.big, true);
-  assert.equal(ENCOUNTER_ROWS[faunaFrame('snowTundra', t0 + 5000, 0, true).row], 'poof');
+  assert.equal(ENCOUNTER_ROWS[waiting.row], 'slimeIce');
+  assert.equal(ENCOUNTER_ROWS[faunaFrame('snowTundra', t0 + 5000, 0, true).row], 'poofIce');
   assert.equal(faunaFrame('snowTundra', t0 + 6000, 0, true).row, -1);
   assert.equal(ENCOUNTER_ROWS[faunaFrame('snowTundra', t0 + 5800, 2, true).row], 'coin');
+
+  // Cada grupo de biomas usa sua própria variante elemental de Slime e explosão poof:
+  for (const [sc, expectedSlime, expectedPoof] of [
+    ['bridge', 'slime', 'poof'],
+    ['meadow', 'slimeForest', 'poofForest'],
+    ['lavaFields', 'slimeMagma', 'poofMagma'],
+    ['swamp', 'slimeSwamp', 'poofSwamp'],
+    ['desert', 'slimeSand', 'poofSand'],
+    ['crystalCaves', 'slimeCrystal', 'poofCrystal'],
+  ]) {
+    assert.equal(ENCOUNTER_ROWS[faunaFrame(sc, t0 + 4300, 0, true).row], expectedSlime);
+    assert.equal(ENCOUNTER_ROWS[faunaFrame(sc, t0 + 5000, 0, true).row], expectedPoof);
+  }
   const lunge = heroEncounterOffset('snowTundra', t0 + 4850, true);
   assert.ok(Math.abs(lunge.dx) > 3 && Math.sign(lunge.dx) === Math.sign(waiting.x - HERO_X));
   assert.deepEqual(heroEncounterOffset('snowTundra', t0 + 6500, true), { dx: 0, dy: 0 });
@@ -155,16 +174,15 @@ test('modo de teste (dev_focus_fauna_fast): primeiro evento em segundos, sem mud
     assert.ok(starts >= 28 && starts <= 30, `${scene}: ${starts} eventos em 10 min`);
     assert.ok(slimes > 5 && slimes < starts, `${scene}: ${slimes} slimes`);
   }
-  // Sem fauna própria, o modo de teste usa pássaros; fora do foco, nada de slime.
+  // Fora do foco, o modo de teste usa só a fauna própria do cenário (nunca slime).
   const kinds = new Set();
   for (let t = 0; t < 5 * 60_000; t += 200) {
     const m = faunaMomentAt('snowTundra', t, false, true);
     if (m) kinds.add(m.event);
   }
-  assert.deepEqual([...kinds], ['birds']);
+  assert.deepEqual([...kinds].sort(), ['fox', 'owl']);
   // O horário normal não muda.
   assert.equal(faunaMomentAt('forest', 1000, true), faunaMomentAt('forest', 1000, true, false));
-  assert.equal(faunaMomentAt('snowTundra', 5000, false), null);
 });
 
 test('o atlas de 16 px dos encontros (OpenToonz) tem as linhas na ordem do código', () => {

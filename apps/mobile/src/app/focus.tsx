@@ -1,4 +1,5 @@
 import {
+  canResetPomodoroCycle,
   endPomodoroBreak,
   FOCUS_DURATIONS,
   focusJourneyLandscapes,
@@ -8,15 +9,18 @@ import {
   focusFinishRetryMs,
   focusJourneyMoment,
   focusProgress,
+  focusRestScene,
   FEATURES,
   isFocusDuration,
   pomodoroBreakAfter,
   pomodoroBreakProgress,
   pomodoroDuringFocus,
+  resetPomodoroCycle,
   POMODORO_LONG_BREAK_EVERY,
   type FocusAdventureChapter,
   type FocusDuration,
   type FocusJourneyLandscape,
+  type FocusRestScene,
   type PomodoroBreak,
   type PomodoroMemory,
 } from '@per/domain';
@@ -41,7 +45,6 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   Easing,
-  FadeIn,
   cancelAnimation,
   runOnJS,
   useDerivedValue,
@@ -54,7 +57,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 import {
   Canvas,
   FilterMode,
@@ -139,7 +142,9 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
   const lostId = useLostSession();
   const [strict, setStrict] = useState(false);
   const rotationOn = useFeature(FEATURES.focusRotation);
+  const guildHallOn = useFeature(FEATURES.focusGuildHall);
   const expandOn = useFeature(FEATURES.focusExpand);
+  const cycleResetOn = useFeature(FEATURES.focusCycleReset);
   const userId = profile?.id ?? 'unknown';
   const habitId = typeof params.habit === 'string' ? params.habit : null;
   const [duration, setDuration] = useState<FocusDuration>(25);
@@ -473,6 +478,20 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
     leave();
   }
 
+  function confirmResetCycle() {
+    Alert.alert(t('focus.resetCycleTitle'), t('focus.resetCycleText'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('focus.resetCycle'),
+        style: 'destructive',
+        onPress: () => {
+          storeMemory(resetPomodoroCycle());
+          setNotice(t('focus.cycleReset'));
+        },
+      },
+    ]);
+  }
+
   async function endBreak(skip = false) {
     if (!breakTime) return;
     setBusy(true);
@@ -526,6 +545,12 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
     <Button title={t('focus.finish')} onPress={() => void completeFocus(session)} loading={busy} />
   ) : null;
 
+  const focusing = (phase === 'focus' && Boolean(session)) || demo;
+  const restScene = focusRestScene(
+    { focusing, breakKind: breakTime?.kind ?? null },
+    { guildHallOn, rotationOn },
+  );
+
   return (
     <StackScreen
       footer={
@@ -552,7 +577,9 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
       )}
 
       <View style={[styles.phaseRow, inSession && styles.phaseRowActive]}>
-        {phase === 'break' ? (
+        {restScene === 'guildHall' ? (
+          <PhasePill icon="flame" text={t('focus.guildPhase')} />
+        ) : phase === 'break' ? (
           <PhasePill icon="bonfire" text={t('focus.breakPhase')} />
         ) : (
           <PhasePill icon="walk" text={t('focus.focusPhase')} />
@@ -573,11 +600,10 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
         canExpand={expandOn}
         onExpandedChange={setSceneExpanded}
         hero={hero}
-        active={(phase === 'focus' && Boolean(session)) || demo}
-        camping={phase === 'break' || (rotationOn && !session && !demo)}
+        active={focusing}
+        restScene={restScene}
         chapter={adventureChapter}
         landscape={journey.landscape}
-        traveling={journey.traveling}
         transitions={livingWorldOn}
         sinceChapterMs={
           focusStats
@@ -609,6 +635,18 @@ function FocusBattle({ enabled }: { enabled: boolean }) {
               />
             ))}
           </View>
+          {cycleResetOn && !session && canResetPomodoroCycle(memory) ? (
+            <Pressable
+              onPress={confirmResetCycle}
+              disabled={busy}
+              accessibilityRole="button"
+              hitSlop={8}
+              style={styles.cycleReset}
+            >
+              <Ionicons name="refresh" size={14} color={colors.textSecondary} />
+              <Text style={styles.cycleResetText}>{t('focus.resetCycle')}</Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
 
@@ -803,7 +841,7 @@ function DurationPicker({
   );
 }
 
-function PhasePill({ icon, text }: { icon: 'walk' | 'bonfire'; text: string }) {
+function PhasePill({ icon, text }: { icon: 'walk' | 'bonfire' | 'flame'; text: string }) {
   return (
     <View style={styles.phasePillActive}>
       <Ionicons name={icon} size={16} color={colors.xp} />
@@ -869,10 +907,9 @@ function WorldScene({
   canExpand,
   onExpandedChange,
   active,
-  camping,
+  restScene,
   chapter,
   landscape,
-  traveling,
   transitions,
   sinceChapterMs,
   nextLandscape,
@@ -883,10 +920,9 @@ function WorldScene({
   canExpand: boolean;
   onExpandedChange: (expanded: boolean | ((current: boolean) => boolean)) => void;
   active: boolean;
-  camping: boolean;
+  restScene: FocusRestScene | null;
   chapter: FocusAdventureChapter;
   landscape: FocusJourneyLandscape;
-  traveling: boolean;
   transitions: boolean;
   sinceChapterMs: number | null;
   nextLandscape: FocusJourneyLandscape | null;
@@ -916,8 +952,8 @@ function WorldScene({
   );
   useFrameCallback(tick);
   // Encontros (slime): só durante o foco, com o mundo vivo ligado e sem "reduzir movimento".
-  const encounters = transitions && active && !camping && !reducedMotion;
-  const encounterScene: AmbientScene = camping ? 'camp' : landscape;
+  const encounters = transitions && active && restScene === null && !reducedMotion;
+  const encounterScene: AmbientScene = restScene ?? landscape;
   // Só teste (EXPO_PUBLIC_DEV_FEATURES=dev_focus_fauna_fast): fauna e slime já no primeiro minuto.
   const faunaFast = isDevKeyOn('dev_focus_fauna_fast');
   // px de tela por px nativo do cenário (~2 no cartão; a tela cheia amplia).
@@ -982,21 +1018,22 @@ function WorldScene({
   }));
   const cloudColors =
     landscape === 'desert'
-      ? { fill: '#E6D8B9', highlight: '#F6E9CE', shadow: '#A99C87' }
+      ? { fill: '#D7BA78', highlight: '#F0D49A', shadow: '#63818C' }
       : landscape === 'dawn'
-        ? { fill: '#E8C6AE', highlight: '#F6DDC5', shadow: '#A98282' }
-        : landscape === 'moonlitBeach' || landscape === 'snowTundra'
-          ? { fill: '#D5E0E9', highlight: '#EDF2F3', shadow: '#8293A3' }
-          : { fill: '#DCE5DD', highlight: '#F0F2E8', shadow: '#7B9198' };
+        ? { fill: '#C99779', highlight: '#E8B97F', shadow: '#77596A' }
+        : landscape === 'meadow' || landscape === 'mountains'
+         ? { fill: '#B8C9C5', highlight: '#DCE5DD', shadow: '#587589' }
+         : { fill: '#657B8E', highlight: '#9EB7B0', shadow: '#23435E' };
   const showMovingClouds =
-    !camping &&
+    restScene === null &&
     landscape !== 'cloudRealm' &&
     landscape !== 'crystalCaves' &&
-    landscape !== 'lavaFields';
+    landscape !== 'lavaFields' &&
+    landscape !== 'bioluminescentForest';
   const scene = (
     <View style={[styles.world, expanded && styles.worldFullscreenScene]}>
       <PixelScenicBackdrop
-        camping={camping}
+        restScene={restScene}
         landscape={landscape}
         transitions={transitions}
         sinceChapterMs={sinceChapterMs}
@@ -1035,15 +1072,6 @@ function WorldScene({
           />
         </Pressable>
       ) : null}
-      {chapter > 0 && !camping && !traveling && (
-        <Animated.View
-          key={chapter}
-          entering={FadeIn.duration(420).easing(Easing.out(Easing.cubic))}
-          style={[styles.chapterEvent, expanded && { bottom: 68 * zoom, transform: [{ scale: zoom }] }]}
-        >
-          <ChapterEvent chapter={chapter} />
-        </Animated.View>
-      )}
       <View style={[
           styles.clockLayer,
           expanded && styles.clockLayerFullscreen,
@@ -1059,7 +1087,7 @@ function WorldScene({
           <HeroAvatar
             hero={hero}
             size={Math.round(68 * zoom)}
-            animated={active || camping}
+            animated={active || restScene !== null}
             animation={active ? 'walk' : 'idle'}
             playbackRate={FOCUS_HERO_PLAYBACK_RATE}
           />
@@ -1090,85 +1118,6 @@ function WorldScene({
   }
 
   return scene;
-}
-
-function ChapterEvent({ chapter }: { chapter: FocusAdventureChapter }) {
-  if (chapter === 1) {
-    return (
-      <Svg width={110} height={88} viewBox="0 0 110 88">
-        <Path d="M18 82L34 20L50 82M62 82L80 10L98 82" fill="#163D31" />
-        <Path d="M22 54L5 38M44 57L66 35M84 45L108 27" stroke="#244E40" strokeWidth="7" strokeLinecap="round" />
-        <Circle cx="72" cy="30" r="5" fill="#E8CD70" opacity=".7" />
-        <Path d="M54 76Q56 59 67 47" stroke="#C7AF7C" strokeWidth="3" fill="none" strokeDasharray="3 5" />
-        <Circle cx="67" cy="47" r="3" fill="#DDBD68" opacity=".8" />
-        <Path d="M10 82H103" stroke="#4A6B50" strokeWidth="3" strokeLinecap="round" />
-        <G fill="#8EA879">
-          <Ellipse cx="27" cy="76" rx="5" ry="2" />
-          <Ellipse cx="91" cy="78" rx="7" ry="3" />
-        </G>
-      </Svg>
-    );
-  }
-  if (chapter === 2) {
-    return (
-      <Svg width={126} height={104} viewBox="0 0 126 104">
-        <Path d="M18 91Q18 47 40 32Q62 17 84 33Q108 49 108 91Z" fill="#191927" stroke="#5D526B" strokeWidth="3" />
-        <Path d="M42 50Q50 34 64 47Q80 36 91 53" fill="none" stroke="#766984" strokeWidth="4" />
-        <Circle cx="46" cy="57" r="4" fill="#E3A34B" />
-        <Circle cx="82" cy="57" r="4" fill="#E3A34B" />
-        <Path d="M39 72Q63 87 88 72" fill="none" stroke="#78687D" strokeWidth="3" />
-        <Path d="M13 96H114" stroke="#7A643F" strokeWidth="5" strokeLinecap="round" />
-        <Path d="M25 90V55H38V90M89 90V55H102V90" stroke="#4D5965" strokeWidth="6" />
-        <G fill="#DFAE52" stroke="#7D5737" strokeWidth="2">
-          <Path d="M24 55L31 45L38 55Z" />
-          <Path d="M89 55L96 45L103 55Z" />
-        </G>
-        <Circle cx="31" cy="55" r="5" fill="#F4D06E" opacity=".35" />
-        <Circle cx="96" cy="55" r="5" fill="#F4D06E" opacity=".35" />
-      </Svg>
-    );
-  }
-  if (chapter === 3) {
-    return (
-      <Svg width={118} height={100} viewBox="0 0 118 100">
-        <Path d="M10 91H108" stroke="#8C8066" strokeWidth="5" strokeLinecap="round" />
-        <Path d="M20 91V49H31V91M87 91V43H99V91" fill="#6F6B66" stroke="#A59A80" strokeWidth="3" />
-        <Path d="M13 51L26 39L38 51M79 45L93 31L106 45" fill="#777268" stroke="#ADA184" strokeWidth="3" />
-        <Path d="M31 60H87V91H31Z" fill="#57535A" />
-        <Path d="M38 91V68Q38 54 51 54H67Q80 54 80 68V91Z" fill="#272A35" />
-        <Path d="M45 91V70Q45 61 54 61H64Q73 61 73 70V91Z" fill="#B78A55" opacity=".48" />
-        <Path d="M18 49L30 49M87 42L99 42" stroke="#D1BD91" strokeWidth="3" />
-        <G stroke="#586A4E" strokeWidth="3" fill="none" opacity=".9">
-          <Path d="M28 60C20 54 18 45 23 38M95 51C102 43 101 35 96 28" />
-          <Path d="M23 38L16 32M23 38L30 31M96 28L89 23M96 28L104 24" />
-        </G>
-        <G fill="#C8B98E" opacity=".75">
-          <Circle cx="59" cy="58" r="2" />
-          <Circle cx="68" cy="66" r="1.5" />
-          <Circle cx="50" cy="74" r="1.8" />
-        </G>
-      </Svg>
-    );
-  }
-  return (
-    <Svg width={112} height={100} viewBox="0 0 112 100">
-      <Circle cx="56" cy="27" r="18" fill="#F2D69A" opacity=".18" />
-      <Circle cx="56" cy="27" r="10" fill="#F6DFA5" opacity=".52" />
-      <Path d="M20 91Q56 62 92 91Z" fill="#CDA66D" opacity=".48" />
-      <Path d="M31 91V55L56 38L81 55V91Z" fill="#5A493E" stroke="#D2AE72" strokeWidth="3" />
-      <Path d="M25 56L56 28L87 56Z" fill="#97724B" stroke="#E1BE7B" strokeWidth="3" />
-      <Path d="M43 91V66Q43 57 56 57Q69 57 69 66V91Z" fill="#282B38" />
-      <Path d="M49 91V69Q49 64 56 64Q63 64 63 69V91Z" fill="#E5BD70" opacity=".55" />
-      <G stroke="#F5DEA0" strokeWidth="2" strokeLinecap="round" opacity=".85">
-        <Path d="M56 10V3M32 19L24 12M80 19L88 12M23 38L14 35M89 38L98 35" />
-      </G>
-      <G fill="#DCC48A">
-        <Circle cx="18" cy="82" r="2" />
-        <Circle cx="93" cy="71" r="2.2" />
-        <Circle cx="26" cy="62" r="1.6" />
-      </G>
-    </Svg>
-  );
 }
 
 function SkyCloud({
@@ -1242,28 +1191,29 @@ half4 main(float2 xy) {
 }
 `);
 
-type SceneKey = FocusJourneyLandscape | 'camp';
+type SceneKey = FocusJourneyLandscape | FocusRestScene;
 
 const SCENE_BASE_COLORS: Record<SceneKey, string> = {
-  camp: '#121326',
-  desert: '#263F51',
-  mountains: '#1D304A',
-  swamp: '#16293A',
+  camp: '#10172C',
+  guildHall: '#181321',
+  desert: '#14233A',
+  mountains: '#121C31',
+  swamp: '#0D1725',
   crystalCaves: '#171C35',
-  lavaFields: '#251C2B',
+  lavaFields: '#171522',
   cloudRealm: '#17284A',
-  bioluminescentForest: '#122438',
-  moonlitBeach: '#17284A',
-  snowTundra: '#1C2945',
-  forest: '#153044',
-  bridge: '#1A334C',
-  ruins: '#29283F',
-  dawn: '#373552',
-  meadow: '#17314C',
+  bioluminescentForest: '#0B1422',
+  moonlitBeach: '#101A32',
+  snowTundra: '#11192E',
+  forest: '#142238',
+  bridge: '#15263E',
+  ruins: '#171F35',
+  dawn: '#2D2943',
+  meadow: '#192A42',
 };
 
 function PixelScenicBackdrop({
-  camping,
+  restScene,
   landscape,
   transitions,
   sinceChapterMs,
@@ -1272,7 +1222,7 @@ function PixelScenicBackdrop({
   encounters,
   faunaFast,
 }: {
-  camping: boolean;
+  restScene: FocusRestScene | null;
   landscape: FocusJourneyLandscape;
   transitions: boolean;
   sinceChapterMs: number | null;
@@ -1281,7 +1231,7 @@ function PixelScenicBackdrop({
   encounters: boolean;
   faunaFast: boolean;
 }) {
-  const scene: SceneKey = camping ? 'camp' : landscape;
+  const scene: SceneKey = restScene ?? landscape;
   const reducedMotion = useReducedMotion();
   const [shown, setShown] = useState<SceneKey>(scene);
   const [incoming, setIncoming] = useState<{ scene: SceneKey; mode: 0 | 1; durationMs: number } | null>(null);
@@ -1476,338 +1426,6 @@ function PixelScenicBackdrop({
     </View>
   );
 }
-
-/*
-          <LinearGradient id="hills" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#496878" />
-            <Stop offset="1" stopColor="#243F4F" />
-          </LinearGradient>
-          <LinearGradient id="grove" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#3B6955" />
-            <Stop offset="1" stopColor="#173C32" />
-          </LinearGradient>
-          <LinearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#315F48" />
-            <Stop offset="1" stopColor="#17372C" />
-          </LinearGradient>
-          <LinearGradient id="stone" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor="#AFA58B" />
-            <Stop offset=".42" stopColor="#7C786C" />
-            <Stop offset="1" stopColor="#55545A" />
-          </LinearGradient>
-          <LinearGradient id="foliage" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#4F7955" />
-            <Stop offset=".5" stopColor="#315942" />
-            <Stop offset="1" stopColor="#1B3C32" />
-          </LinearGradient>
-          <LinearGradient id="dawnLight" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#F0C895" stopOpacity=".88" />
-            <Stop offset=".55" stopColor="#D9A27F" stopOpacity=".38" />
-            <Stop offset="1" stopColor="#B68178" stopOpacity="0" />
-          </LinearGradient>
-          <RadialGradient id="light">
-            <Stop offset="0" stopColor="#FFF0BC" stopOpacity=".95" />
-            <Stop offset=".5" stopColor="#EBCB88" stopOpacity=".38" />
-            <Stop offset="1" stopColor="#EBCB88" stopOpacity="0" />
-          </RadialGradient>
-        </Defs>
-        <Path d="M0 0H390V340H0Z" fill="url(#sky)" />
-        <Circle cx="314" cy="54" r={camping ? 36 : 44} fill="url(#light)" />
-        <Circle cx="314" cy="54" r={camping ? 15 : 20} fill="#F3E1AF" opacity=".72" />
-
-        <Path d="M-8 183C39 150 66 152 104 183C143 132 188 143 223 181C268 128 320 144 402 181V340H-8Z" fill="url(#hills)" />
-        <Path d="M0 218C53 182 99 195 145 221C198 176 260 190 390 214V340H0Z" fill="url(#grove)" opacity=".9" />
-        <Path d="M0 260C76 231 132 245 193 255C258 235 322 241 390 254V340H0Z" fill="url(#ground)" />
-
-        {!camping && (
-          <G opacity=".72">
-            {landscape === 'dawn' ? (
-              <>
-                <Circle cx="285" cy="118" r="34" fill="#F0C98B" opacity=".12" />
-                <Circle cx="285" cy="118" r="18" fill="#F5DDA2" opacity=".42" />
-                <Path d="M285 118L214 260M285 118L248 268M285 118L320 264M285 118L356 248" stroke="url(#dawnLight)" strokeWidth="18" opacity=".18" />
-                <G stroke="#F2D39A" strokeWidth="3" strokeLinecap="round" opacity=".55">
-                  <Path d="M285 82V66M259 92L247 80M311 92L323 80M250 118H232M320 118H338" />
-                </G>
-                <Path d="M-10 205C42 176 82 181 119 205C162 172 205 178 244 205C278 178 334 176 402 205V260H-10Z" fill="#6F6671" opacity=".42" />
-                <G>
-                  <Path d="M42 278V238H72V278M88 278V222H118V278M132 278V248H154V278" fill="#5A555E" />
-                  <Path d="M34 240L57 216L80 240M80 224L103 198L126 224M124 250L143 232L162 250" fill="#7A6A61" stroke="#C3A274" strokeWidth="3" />
-                  <Path d="M52 278V257H62V278M96 278V250H108V278M138 278V260H148V278" fill="#2F3038" />
-                  <Circle cx="57" cy="252" r="3" fill="#E1B96F" opacity=".85" />
-                  <Circle cx="102" cy="244" r="3" fill="#E1B96F" opacity=".85" />
-                  <Circle cx="143" cy="254" r="2.5" fill="#E1B96F" opacity=".85" />
-                  <G stroke="#8F8066" strokeWidth="2" opacity=".8">
-                    <Path d="M42 246H72M88 232H118M132 258H154" />
-                  </G>
-                </G>
-                <G fill="#D6B879" opacity=".72">
-                  <Circle cx="69" cy="247" r="2" />
-                  <Circle cx="90" cy="224" r="1.8" />
-                  <Circle cx="112" cy="252" r="1.6" />
-                </G>
-              </>
-            ) : (
-              <>
-                <Ellipse cx="91" cy="266" rx="14" ry="5" fill="#586E52" />
-                <Ellipse cx="91" cy="258" rx="6" ry="9" fill="#7B9A67" />
-                <Path d="M91 268V252" stroke="#A5B77A" strokeWidth="2" />
-                <Ellipse cx="272" cy="268" rx="12" ry="4" fill="#586E52" />
-                <Ellipse cx="272" cy="260" rx="5" ry="8" fill="#7B9A67" />
-                <Path d="M272 270V256" stroke="#A5B77A" strokeWidth="2" />
-              </>
-            )}
-          </G>
-        )}
-
-        {!camping && landscape !== 'forest' ? (
-          [24, 72, 326, 366].map((x, index) => (
-            <G key={x} transform={`translate(${x} ${210 + (index % 2) * 8}) scale(${index % 2 ? 0.78 : 0.88})`}>
-              <Path d={`M0 67V${index % 2 ? 18 : 12}`} stroke={index % 2 ? '#382F29' : '#43362C'} strokeWidth={index % 2 ? 8 : 10} strokeLinecap="round" />
-              <Path d="M0 15C-18 25-27 44-17 56C-31 66-17 76 0 68C18 77 33 63 18 53C30 36 15 20 0 15Z" fill={index % 2 ? '#24513D' : '#315D43'} />
-              <Path d="M-6 23C-18 35-22 48-13 56M8 29C20 38 22 50 13 59" stroke={index % 2 ? '#66865A' : '#789363'} strokeWidth="3" opacity=".55" fill="none" />
-              <Ellipse cx="-8" cy="41" rx="5" ry="3" fill="#91A978" opacity=".32" />
-              <Ellipse cx="10" cy="47" rx="6" ry="3" fill="#91A978" opacity=".28" />
-            </G>
-          ))
-        ) : null}
-
-        {landscape === 'forest' && !camping ? (
-          <G>
-            {[88, 142, 198, 254, 310].map((x, index) => {
-              const canopyY = 174 + (index % 2) * 18;
-              const canopyR = index === 2 ? 46 : 40;
-              return (
-                <G key={x}>
-                  <Path d={`M${x} 280V${canopyY + 28}`} stroke="#3A332A" strokeWidth="12" strokeLinecap="round" />
-                  <Ellipse cx={x} cy={canopyY} rx={canopyR} ry={46} fill={index % 2 ? '#2E5A43' : 'url(#foliage)'} />
-                  <Ellipse cx={x - 22} cy={canopyY - 8} rx="24" ry="30" fill="#4A7452" opacity=".72" />
-                  <Ellipse cx={x + 20} cy={canopyY - 10} rx="22" ry="28" fill="#356348" opacity=".82" />
-                  <G stroke="#83A36F" strokeWidth="2" fill="none" opacity=".55">
-                    <Path d={`M${x - 24} ${canopyY + 8}Q${x - 5} ${canopyY - 8} ${x + 18} ${canopyY + 4}`} />
-                    <Path d={`M${x - 12} ${canopyY - 20}Q${x + 4} ${canopyY - 4} ${x + 22} ${canopyY - 18}`} />
-                  </G>
-                  <Ellipse cx={x} cy="280" rx="18" ry="5" fill="#1D342B" opacity=".75" />
-                </G>
-              );
-            })}
-          </G>
-        ) : null}
-
-        {landscape === 'bridge' && !camping ? (
-          <>
-            <Path d="M0 277C118 248 250 256 390 278V340H0Z" fill="#325A69" />
-            <Path d="M143 340C153 296 200 272 258 269C285 285 306 308 323 340Z" fill="#816447" />
-            <Path d="M160 318C196 294 242 289 294 314M151 335C196 309 245 306 309 332" stroke="#B99262" strokeWidth="4" fill="none" />
-            <Path d="M170 302V329M225 288V318M280 307V334" stroke="#503E34" strokeWidth="6" />
-            <G stroke="#C49A62" strokeWidth="3" strokeLinecap="round" opacity=".9">
-              <Path d="M170 302L225 288L280 307" />
-              <Path d="M170 302L154 286M225 288L212 270M280 307L297 287" />
-            </G>
-            <G>
-              <Ellipse cx="137" cy="302" rx="11" ry="4" fill="#4E6351" />
-              <Ellipse cx="315" cy="298" rx="13" ry="5" fill="#4E6351" />
-              <Path d="M137 302V288M315 298V282" stroke="#6E7D5E" strokeWidth="3" strokeLinecap="round" />
-              <Ellipse cx="137" cy="286" rx="6" ry="3" fill="#7F9468" />
-              <Ellipse cx="315" cy="280" rx="7" ry="4" fill="#7F9468" />
-            </G>
-          </>
-        ) : landscape !== 'ruins' ? (
-          <Path d="M158 340C170 309 180 283 207 260C217 251 232 246 245 243C230 264 225 282 225 300C225 319 238 331 248 340Z" fill="#82684F" />
-        ) : (
-          null
-        )}
-
-        {landscape === 'ruins' && !camping ? (
-          <G>
-            <Path d="M236 278V250H349V278Z" fill="#604F40" />
-            <G fill="url(#stone)" stroke="#B0A58B" strokeWidth="2.5">
-              <Path d="M246 250V181H266V250Z" />
-              <Path d="M320 250V176H340V250Z" />
-              <Path d="M232 183L256 166L278 183Z" />
-              <Path d="M308 178L330 158L352 178Z" />
-              <Path d="M263 250V219Q263 202 280 202H304Q322 202 322 219V250Z" />
-            </G>
-            <Path d="M273 250V224Q273 212 288 212H299Q312 212 312 224V250Z" fill="#302F39" />
-            <G stroke="#C9BA94" strokeWidth="2" fill="none" opacity=".72">
-              <Path d="M246 194H266M246 211H266M246 228H266M320 190H340M320 208H340M320 226H340" />
-              <Path d="M256 181L252 166M334 176L338 158M263 250V238M322 250V234" />
-              <Path d="M280 202L274 194M304 202L310 194" />
-            </G>
-            <G stroke="#4D504C" strokeWidth="1.4" opacity=".75">
-              <Path d="M249 204L258 211M252 224L263 219M323 190L337 198M328 218L340 212M274 224L282 231M299 214L307 221" />
-            </G>
-            <G fill="#3F6547" opacity=".95">
-              <Ellipse cx="251" cy="181" rx="10" ry="5" />
-              <Ellipse cx="330" cy="176" rx="12" ry="5" />
-              <Ellipse cx="286" cy="203" rx="8" ry="4" />
-              <Ellipse cx="311" cy="202" rx="7" ry="4" />
-            </G>
-            <G stroke="#66835A" strokeWidth="2" fill="none" opacity=".82">
-              <Path d="M246 181V233M251 181V242M340 178V236M335 178V246" />
-              <Path d="M246 193L239 187M246 207L254 201M251 218L244 212M340 193L348 187M340 210L332 204M335 224L343 218" />
-            </G>
-            <G fill="#7FA06B" opacity=".88">
-              <Ellipse cx="239" cy="187" rx="4" ry="2" />
-              <Ellipse cx="254" cy="201" rx="4" ry="2" />
-              <Ellipse cx="244" cy="212" rx="4" ry="2" />
-              <Ellipse cx="348" cy="187" rx="4" ry="2" />
-              <Ellipse cx="332" cy="204" rx="4" ry="2" />
-              <Ellipse cx="343" cy="218" rx="4" ry="2" />
-            </G>
-            <G fill="#7C8066">
-              <Ellipse cx="226" cy="280" rx="24" ry="7" />
-              <Ellipse cx="359" cy="281" rx="20" ry="6" />
-              <Path d="M238 279L218 270L233 264Z" />
-              <Path d="M347 278L360 266L371 280Z" />
-            </G>
-            <G fill="#A49A7C" stroke="#686858" strokeWidth="1">
-              <Ellipse cx="230" cy="263" rx="7" ry="4" />
-              <Ellipse cx="355" cy="255" rx="8" ry="5" />
-              <Ellipse cx="267" cy="263" rx="5" ry="3" />
-            </G>
-          </G>
-        ) : null}
-
-        {camping ? (
-          <G>
-            <G>
-              <Ellipse cx="302" cy="307" rx="82" ry="11" fill="#0F1A18" opacity=".78" />
-              <Path d="M208 307C214 270 246 226 288 207C309 198 332 207 347 226C368 252 384 280 390 307Z" fill="#68503E" stroke="#C39A62" strokeWidth="4" />
-              <Path d="M288 207C316 229 342 261 352 307H390C384 280 368 252 347 226C332 207 309 198 288 207Z" fill="#8A6A50" opacity=".78" />
-              <Path d="M288 207C270 231 258 266 252 307H306C304 266 298 233 288 207Z" fill="#453936" />
-              <Path d="M252 307C255 265 262 233 288 207" fill="none" stroke="#E0BA7B" strokeWidth="3.5" />
-              <Path d="M208 307H390" stroke="#DEC17F" strokeWidth="6" strokeLinecap="round" />
-              <Path d="M238 292C250 260 264 232 288 207M358 292C366 266 354 235 323 214" stroke="#D0A96B" strokeWidth="3" fill="none" opacity=".78" />
-              <G fill="#6D5542" opacity=".55">
-                <Ellipse cx="258" cy="278" rx="14" ry="6" />
-                <Ellipse cx="355" cy="278" rx="11" ry="5" />
-                <Ellipse cx="298" cy="246" rx="9" ry="4" />
-              </G>
-              <G stroke="#8A6647" strokeWidth="1.8" opacity=".75">
-                <Path d="M287 285L272 279M295 267L281 254M338 278L350 267M345 294L358 287" />
-              </G>
-              <G>
-                <Ellipse cx="323" cy="306" rx="28" ry="5" fill="#2D2926" opacity=".8" />
-                <Path d="M300 306V287Q300 278 310 278H327Q338 278 338 287V306Z" fill="#3C3434" />
-              </G>
-            </G>
-            <Ellipse cx="98" cy="309" rx="28" ry="7" fill="#1E1A1C" />
-            <Path d="M98 307C85 294 100 286 98 268C114 286 111 299 98 307Z" fill="#DD6B36" />
-            <Path d="M98 305C92 297 101 292 99 281C106 294 105 300 98 305Z" fill="#F5C45A" />
-            <Circle cx="98" cy="291" r="24" fill="url(#light)" opacity=".4" />
-            <G stroke="#8A6647" strokeWidth="5" strokeLinecap="round">
-              <Path d="M78 310L118 310M84 301L112 319M112 301L84 319" />
-            </G>
-            <G>
-              <Path d="M55 309V280M39 309V292M359 308V286" stroke="#4A6148" strokeWidth="4" />
-              <Ellipse cx="55" cy="278" rx="9" ry="5" fill="#617C58" />
-              <Ellipse cx="39" cy="290" rx="7" ry="4" fill="#617C58" />
-              <Ellipse cx="359" cy="284" rx="8" ry="5" fill="#617C58" />
-              <G stroke="#6F8A60" strokeWidth="2" fill="none" opacity=".8">
-                <Path d="M55 280L47 268M55 280L63 267M39 292L33 283M359 286L366 275M359 286L352 276" />
-              </G>
-            </G>
-            <G fill="#E9C875" opacity=".9">
-              <Circle cx="69" cy="290" r="2" />
-              <Circle cx="126" cy="264" r="1.8" />
-              <Circle cx="234" cy="276" r="2.2" />
-              <Circle cx="363" cy="250" r="1.7" />
-            </G>
-          </G>
-        ) : null}
-
-        <Path d="M0 319C51 301 107 315 157 308C229 296 309 312 390 298V340H0Z" fill="#18392F" opacity=".48" />
-      </Svg>
-      <Animated.View style={[styles.foregroundGrass, grassBreeze]} pointerEvents="none">
-        <Svg width="100%" height={82} viewBox="0 0 390 82" preserveAspectRatio="none">
-          {[18, 68, 124, 178, 238, 292, 348].map((x, index) => (
-            <Ellipse
-              key={`grass-base-${x}`}
-              cx={x}
-              cy={78}
-              rx={18 + (index % 3) * 3}
-              ry={5}
-              fill={grassPalette.mid}
-              opacity=".32"
-            />
-          ))}
-          {FOREGROUND_GRASS.map((x, index) => {
-            const height = 10 + (index % 6) * 3;
-            const lean = index % 3 === 0 ? -7 : index % 3 === 1 ? 5 : 8;
-            return (
-              <G key={x}>
-                <Path
-                  d={`M${x} 82C${x - 2} ${82 - height * 0.35} ${x + lean * 0.35} ${82 - height * 0.68} ${x + lean} ${82 - height}`}
-                  stroke={index % 3 === 0 ? grassPalette.front : grassPalette.back}
-                  strokeWidth={index % 4 === 0 ? 3 : 2}
-                  strokeLinecap="round"
-                  fill="none"
-                  opacity=".92"
-                />
-                <Path
-                  d={`M${x + 2} 82C${x + 3} ${82 - height * 0.5} ${x - lean * 0.7} ${82 - height * 0.78} ${x - lean} ${82 - height * 0.9}`}
-                  stroke={grassPalette.mid}
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  fill="none"
-                  opacity=".88"
-                />
-                {index % 5 === 0 ? (
-                  <Path
-                    d={`M${x - 2} 82C${x - 4} ${82 - height * 0.42} ${x + lean * 0.8} ${82 - height * 0.62} ${x + lean * 1.4} ${82 - height * 0.74}`}
-                    stroke={grassPalette.front}
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    fill="none"
-                  />
-                ) : null}
-              </G>
-            );
-          })}
-          {[45, 105, 166, 208, 286, 348].map((x, index) => (
-            <G key={`flower-${x}`}>
-              <Path d={`M${x} 82V${66 - (index % 2) * 5}`} stroke={grassPalette.mid} strokeWidth="2" />
-              <Ellipse
-                cx={x}
-                cy={64 - (index % 2) * 5}
-                rx={camping ? 3 : 4}
-                ry={camping ? 2 : 3}
-                fill={camping ? '#D8A95A' : index % 2 ? '#E8C77B' : '#D7D7A1'}
-                opacity=".75"
-              />
-            </G>
-          ))}
-        </Svg>
-      </Animated.View>
-      <Animated.View style={[styles.sceneAtmosphere, atmosphereDrift]} pointerEvents="none">
-        <Svg width={390} height={340}>
-          <G fill="#F2E5B2" opacity=".44">
-            <Circle cx="92" cy="168" r="1.8" />
-            <Circle cx="158" cy="132" r="1.3" />
-            <Circle cx="226" cy="188" r="1.5" />
-            <Circle cx="306" cy="154" r="1.7" />
-            <Circle cx="348" cy="208" r="1.2" />
-          </G>
-          <G fill="#AFC7A0" opacity=".32">
-            <Path d="M70 176Q75 168 80 176Q75 181 70 176Z" />
-            <Path d="M250 145Q256 136 262 145Q256 151 250 145Z" />
-            <Path d="M330 178Q336 169 342 178Q336 184 330 178Z" />
-          </G>
-        </Svg>
-      </Animated.View>
-      <Animated.View style={[styles.sceneMist, mist]}>
-        <Svg width={390} height={58}>
-          <Ellipse cx={74} cy={36} rx={68} ry={10} fill="#DDE6DF" opacity=".24" />
-          <Ellipse cx={226} cy={25} rx={92} ry={12} fill="#F5F1D8" opacity=".18" />
-          <Ellipse cx={338} cy={42} rx={54} ry={9} fill="#DDE6DF" opacity=".16" />
-        </Svg>
-      </Animated.View>
-    </View>
-  );
-}
-
-*/
 
 function BreakDisabled({
   breakTime,
@@ -2013,18 +1631,6 @@ const styles = StyleSheet.create({
     right: spacing.lg,
     bottom: spacing.lg,
   },
-  sceneMist: { position: 'absolute', left: 0, right: 0, bottom: 96 },
-  foregroundGrass: { position: 'absolute', left: -4, right: -4, bottom: 0, height: 82 },
-  sceneAtmosphere: { position: 'absolute', left: 0, right: 0, top: 0, height: 340 },
-  chapterEvent: {
-    position: 'absolute',
-    left: '50%',
-    width: 100,
-    marginLeft: -50,
-    alignItems: 'center',
-    bottom: 68,
-    zIndex: 2,
-  },
   clockLayer: { marginTop: 8, zIndex: 2 },
   clockLayerFullscreen: {
     position: 'absolute',
@@ -2098,6 +1704,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   cycleDotDone: { backgroundColor: colors.xp, borderColor: colors.xp },
+  cycleReset: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  cycleResetText: { ...typography.caption, textDecorationLine: 'underline' },
   mission: { ...typography.body, fontWeight: '700', textAlign: 'center' },
   durationPicker: { alignItems: 'center', gap: spacing.sm },
   durationRow: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm },
