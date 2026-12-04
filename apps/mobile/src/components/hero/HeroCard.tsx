@@ -42,7 +42,10 @@ export function HeroCard({
   aside,
   freshItems = 0,
   compact = false,
+  animateXp = false,
 }: {
+  /** A barra de XP anima o ganho (feature_new_celebrations). */
+  animateXp?: boolean;
   /** Peças liberadas que a pessoa ainda não viu no vestiário. */
   freshItems?: number;
   /** Resumo menor para o dashboard; os detalhes completos continuam na tela do herói. */
@@ -129,7 +132,7 @@ export function HeroCard({
         </View>
         {aside}
       </View>
-      <XpBar progress={level} compact={compact} />
+      <XpBar progress={level} compact={compact} animated={animateXp} />
       {!compact && next && (
         <Text style={typography.caption}>
           {t('hero.nextUnlock', { level: next.level, label: next.label })}

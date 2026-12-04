@@ -3,6 +3,7 @@ import {
   countShown,
   dayProgress,
   DEFAULT_XP_TABLE,
+  FEATURES,
   levelFromXp,
   LOGGABLE_DAYS_BACK,
   missionsForDay,
@@ -12,7 +13,9 @@ import {
   type XpTable,
 } from '@per/domain';
 import { useCallback, useRef, useState } from 'react';
+import { PERFECT_DAY_SEAL_MS } from '@/components/celebration/PerfectDaySeal';
 import { useCelebration } from '@/features/celebration/CelebrationProvider';
+import { useFeature } from '@/features/profile/useFeature';
 import { useToday } from '@/features/profile/useToday';
 import { useFocusLoad } from '@/lib/useFocusLoad';
 import { fetchFlashMission, type FlashMission } from '@/features/hero/pathApi';
@@ -68,7 +71,8 @@ export function useDay(choice: DayChoice) {
   // Missão relâmpago de hoje (o banco sorteia na primeira consulta do dia). Falhar aqui não trava a tela.
   const flashLoad = useCallback(() => guard.load(fetchFlashMission), [guard]);
   const flash = useFocusLoad<FlashMission | null>(flashLoad, ready);
-  const { celebrateLevelUp, celebrateTitles, askFeedback } = useCelebration();
+  const { celebrateLevelUp, celebrateTitles, askFeedback, holdCelebrations } = useCelebration();
+  const newCelebrations = useFeature(FEATURES.newCelebrations);
   const [notice, setNotice] = useState<string | null>(null);
   // Aviso rápido "+N Cristais"; `key` muda a cada ganho para reanimar.
   const [crystalGain, setCrystalGain] = useState<{ amount: number; key: number } | null>(null);
@@ -175,6 +179,8 @@ export function useDay(choice: DayChoice) {
   /** Atualiza XP, Cristais, títulos e avisos depois que o banco registrou ou desfez a missão. */
   function applyOutcome(habitId: string, wasDone: boolean, outcome: LogOutcome) {
     if (!data) return;
+    // Missão → dia perfeito → nível: as cenas esperam o selo de dia perfeito entrar.
+    if (newCelebrations && outcome.perfectDayBonus > 0) holdCelebrations(PERFECT_DAY_SEAL_MS);
     // O XP total vem do banco: se cruzou um nível, dispara a cena de evolução.
     const before = levelFromXp(data.totalXp).level;
     const after = levelFromXp(outcome.totalXp).level;

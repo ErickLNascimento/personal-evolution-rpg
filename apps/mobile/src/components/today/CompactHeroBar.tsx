@@ -9,6 +9,7 @@ import Animated, {
 import { BOSS_COLOR } from '@/components/challenges/BossCard';
 import { BossSprite, RANK_TINT, useBossAnim } from '@/components/challenges/BossSprite';
 import { HeroAvatar } from '@/components/hero/HeroAvatar';
+import { useXpFill, XpGlow } from '@/components/xpFill';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { DayRing } from './DayRing';
 import { useT } from '@/i18n';
@@ -29,7 +30,10 @@ export function CompactHeroBar({
   cheer = 0,
   bossState,
   bossRank = 0,
+  animateXp = false,
 }: {
+  /** A barra de XP anima o ganho (feature_new_celebrations). */
+  animateXp?: boolean;
   hero: HeroLook;
   level: LevelProgress;
   progress: DayProgress;
@@ -48,6 +52,7 @@ export function CompactHeroBar({
     return { opacity: t, transform: [{ translateY: (t - 1) * 12 }] };
   });
   const pct = Math.round(level.progress * 100);
+  const xp = useXpFill(level, animateXp);
   const { t } = useT();
   return (
     <Animated.View
@@ -61,7 +66,13 @@ export function CompactHeroBar({
       <View style={styles.info}>
         <Text style={styles.level}>{t('hero.level', { level: level.level })}</Text>
         <View style={styles.track}>
-          <View style={[styles.fill, { width: `${pct}%` }]} />
+          {animateXp ? (
+            <Animated.View style={[styles.fill, xp.fillStyle]}>
+              <XpGlow style={[styles.glowRadius, xp.glowStyle]} />
+            </Animated.View>
+          ) : (
+            <View style={[styles.fill, { width: `${pct}%` }]} />
+          )}
         </View>
       </View>
       {bossState ? <MiniBoss state={bossState} hits={cheer} rank={bossRank} /> : null}
@@ -116,4 +127,5 @@ const styles = StyleSheet.create({
   level: { fontSize: 14, fontWeight: '700', color: colors.text },
   track: { height: 6, borderRadius: 3, backgroundColor: colors.surfaceRaised, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 3, backgroundColor: colors.xp },
+  glowRadius: { borderRadius: 3 },
 });

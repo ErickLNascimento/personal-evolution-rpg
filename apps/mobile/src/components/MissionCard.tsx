@@ -13,7 +13,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
+  withDelay,
   withSequence,
   withSpring,
   withTiming,
@@ -40,6 +42,7 @@ export function MissionCard({
   onFocus,
   focusRunning = false,
   bossWeak = false,
+  newCelebration = false,
 }: {
   mission: Mission;
   onToggle: () => void;
@@ -60,6 +63,8 @@ export function MissionCard({
   focusRunning?: boolean;
   /** A missão é da área fraca do chefe da semana: tira 2 de vida dele. */
   bossWeak?: boolean;
+  /** Comemoração nova (feature_new_celebrations): toque firme, brilho e +XP curto. */
+  newCelebration?: boolean;
 }) {
   const { habit, done } = mission;
   const { t, locale } = useT();
@@ -76,11 +81,30 @@ export function MissionCard({
   const checkScale = useSharedValue(1);
   const ring = useSharedValue(0);
   const floatXp = useSharedValue(0);
+  const sheen = useSharedValue(0);
+  const cardWidth = useSharedValue(0);
+  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
     if (prevDone.current === done) return;
     prevDone.current = done;
-    if (done) {
+    if (done && newCelebration) {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      floatXp.value = withSequence(
+        withTiming(0, { duration: 0 }),
+        withTiming(1, { duration: 620, easing: Easing.out(Easing.cubic) }),
+      );
+      if (reducedMotion) return;
+      cardScale.value = withSpring(1, { damping: 18, stiffness: 320 });
+      checkScale.value = withSequence(
+        withTiming(0.6, { duration: 0 }),
+        withSpring(1, { damping: 14, stiffness: 340 }),
+      );
+      sheen.value = withSequence(
+        withTiming(0, { duration: 0 }),
+        withDelay(60, withTiming(1, { duration: 480, easing: Easing.inOut(Easing.quad) })),
+      );
+    } else if (done) {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       cardScale.value = withSequence(
         withTiming(1.035, { duration: 110 }),
@@ -101,9 +125,29 @@ export function MissionCard({
     } else {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
     }
-  }, [done, cardScale, checkScale, ring, floatXp]);
+  }, [done, newCelebration, reducedMotion, cardScale, checkScale, ring, floatXp, sheen]);
+
+  // Compressão leve no toque (só na comemoração nova); o salto de volta vem ao soltar.
+  const pressIn = () => {
+    if (newCelebration && !reducedMotion && !busy) cardScale.set(withTiming(0.97, { duration: 90 }));
+  };
+  const pressOut = () => {
+    if (newCelebration && !reducedMotion) cardScale.set(withSpring(1, { damping: 18, stiffness: 320 }));
+  };
 
   const cardStyle = useAnimatedStyle(() => ({ transform: [{ scale: cardScale.value }] }));
+  const sheenStyle = useAnimatedStyle(() => ({
+    opacity: sheen.value > 0 && sheen.value < 1 ? 1 : 0,
+    transform: [{ translateX: -90 + sheen.value * (cardWidth.value + 180) }, { skewX: '-20deg' }],
+  }));
+  const newFloatStyle = useAnimatedStyle(() => {
+    const p = floatXp.value;
+    const visible = p > 0 && p < 1;
+    return {
+      opacity: visible ? (p < 0.15 ? p / 0.15 : p > 0.7 ? (1 - p) / 0.3 : 1) : 0,
+      transform: [{ translateY: reducedMotion ? 0 : -p * 18 }],
+    };
+  });
   const checkStyle = useAnimatedStyle(() => ({ transform: [{ scale: checkScale.value }] }));
   const ringStyle = useAnimatedStyle(() => ({
     opacity: ring.value > 0 && ring.value < 1 ? 1 - ring.value : 0,
@@ -116,9 +160,16 @@ export function MissionCard({
 
   return (
     <View style={styles.wrapper}>
-      <Animated.View style={cardStyle}>
+      <Animated.View
+        style={cardStyle}
+        onLayout={(e) => {
+          cardWidth.value = e.nativeEvent.layout.width;
+        }}
+      >
         <Pressable
         onPress={counter ? () => onCount(1) : onToggle}
+        onPressIn={pressIn}
+        onPressOut={pressOut}
         disabled={busy}
         accessibilityRole={counter ? 'adjustable' : 'checkbox'}
         accessibilityState={counter ? { busy } : { checked: done, busy }}
@@ -143,6 +194,11 @@ export function MissionCard({
           (pressed || busy) && styles.pressed,
         ]}
       >
+        {newCelebration ? (
+          <View style={styles.sheenClip} pointerEvents="none">
+            <Animated.View style={[styles.sheen, sheenStyle]} />
+          </View>
+        ) : null}
         <View style={[styles.stripe, { backgroundColor: DIFFICULTY_COLOR[habit.difficulty] }]} />
         <View style={styles.checkWrap}>
           <Animated.View style={[styles.ring, ringStyle]} />
@@ -197,7 +253,10 @@ export function MissionCard({
         </View>
         <View style={styles.aside}>
           <Text style={[styles.xp, done && styles.xpDone]}>+{xp} XP</Text>
-          <Animated.Text style={[styles.floatXp, floatStyle]} pointerEvents="none">
+          <Animated.Text
+            style={[styles.floatXp, newCelebration ? newFloatStyle : floatStyle]}
+            pointerEvents="none"
+          >
             +{xp} XP
           </Animated.Text>
           {counter ? (
@@ -338,6 +397,14 @@ const styles = StyleSheet.create({
   },
   stepDisabled: { opacity: 0.4 },
   xpDone: { opacity: 0.6 },
+  sheenClip: { ...StyleSheet.absoluteFill, borderRadius: radius.md, overflow: 'hidden' },
+  sheen: {
+    position: 'absolute',
+    top: -10,
+    bottom: -10,
+    width: 56,
+    backgroundColor: 'rgba(255, 240, 200, 0.16)',
+  },
   floatXp: {
     position: 'absolute',
     right: 0,

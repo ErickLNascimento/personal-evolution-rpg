@@ -35,6 +35,22 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: 53,
+    date: '2026-12-04',
+    items: [{
+      icon: 'star-outline',
+      title: 'Comemorações renovadas',
+      text: 'Concluir uma missão ficou mais rápido e satisfatório, o XP enche a barra na hora e o dia perfeito ganha um selo dourado com o seu herói em pose de vitória.',
+      summary: 'Missões com toque mais firme, XP enchendo a barra e selo de dia perfeito.',
+      flag: 'feature_new_celebrations',
+      en: {
+        title: 'Refreshed celebrations',
+        text: 'Completing a mission now feels snappier and more satisfying, XP fills the bar right away, and a perfect day earns a golden seal with your hero striking a victory pose.',
+        summary: 'Snappier missions, XP filling the bar and a perfect-day seal.',
+      },
+    }],
+  },
+  {
     version: 52,
     date: '2026-12-03',
     items: [{
