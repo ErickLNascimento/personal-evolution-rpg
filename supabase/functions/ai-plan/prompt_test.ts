@@ -264,7 +264,7 @@ Deno.test("jornada: só uma missão, e reaproveitar vale apenas para missões li
     kind: "journey" as const,
     request,
     activeHabitTitles: ["Caminhar 15 minutos", "Ler 10 páginas"],
-    reusableHabitTitles: ["Caminhar 15 minutos"],
+    reusableHabits: [{ title: "Caminhar 15 minutos", area: "health" }],
   };
   assertValid({ summary: "Ao fim, você correrá de novo.", habits: [habit] }, input);
 
@@ -310,9 +310,45 @@ Deno.test("jornada: outra missão não repete a sugestão trocada", () => {
       kind: "journey",
       request: null,
       activeHabitTitles: ["Caminhar 15 minutos"],
-      reusableHabitTitles: ["Caminhar 15 minutos"],
+      reusableHabits: [{ title: "Caminhar 15 minutos", area: "health" }],
       swap: { replacedTitle: "Caminhar 15 minutos", otherTitles: [] },
     },
   );
   assert(issues.includes("duplicate_active_habit"), "a troca não devolve a mesma missão");
+});
+
+Deno.test("jornada: missão de outra área não é reaproveitada para o objetivo", () => {
+  const prompt = buildPlanUserText({
+    kind: "journey",
+    journeyDays: 21,
+    request: { goal: "Academia e ganho de força", minutes_per_day: 60, free_days: [0, 1, 2, 3, 4, 5, 6], past_attempts: null },
+    context: {},
+    english: false,
+  });
+  assertIncludes(prompt, "prática DIRETA do objetivo escrito");
+  assertIncludes(prompt, "Na dúvida, crie uma missão nova");
+  assertIncludes(SYSTEM_PROMPT, "health = exercício físico, academia");
+  assertIncludes(SYSTEM_PROMPT, "justificativas indiretas");
+
+  const offTopic = validatePlanResponse(
+    {
+      summary: "Você erguerá a força que almeja.",
+      habits: [{
+        title: "Escrever uma frase no novo idioma (5 min)",
+        difficulty: "medium",
+        estimated_minutes: 5,
+        schedule_days: [1, 2, 3],
+        objective_title: "Academia e ganho de força",
+        objective_category: "personal_growth",
+        rationale: "Fortalece a disciplina mental para os treinos.",
+      }],
+    },
+    {
+      kind: "journey",
+      request: null,
+      activeHabitTitles: ["Escrever uma frase no novo idioma (5 min)"],
+      reusableHabits: [{ title: "Escrever uma frase no novo idioma (5 min)", area: "knowledge" }],
+    },
+  );
+  assert(offTopic.includes("reuse_off_topic"), "missão de idioma não serve a uma jornada de academia");
 });

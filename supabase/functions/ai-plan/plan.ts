@@ -53,6 +53,9 @@ export async function requestValidPlan(options: {
     const recorded = await options.recordFailure(result.tokens);
     if (attempt === 2 || !recorded || !options.canRetry()) return { ok: false, status: 502, error };
     userText = `${options.userText}\n\nA resposta anterior foi recusada por estes motivos: ${issues.join(", ")}. ` +
+      (issues.includes("reuse_off_topic")
+        ? "A missão reaproveitada é de outra área: crie uma missão nova que pratique diretamente o objetivo. "
+        : "") +
       "Responda de novo, corrigindo todos eles.";
   }
 }

@@ -1,4 +1,4 @@
-export const PROMPT_VERSION = "plan-v2";
+export const PROMPT_VERSION = "plan-v3";
 export const MAX_HABITS = { initial: 5, weekly: 3, journey: 1 } as const;
 export const JOURNEY_LENGTHS = [21, 66] as const;
 
@@ -39,6 +39,7 @@ Sua tarefa é propor hábitos que o usuário pode aceitar ou recusar. Você só 
 
 Priorize aderência ao que a pessoa pediu:
 - Se houver um objetivo, cada hábito deve contribuir claramente para ele. Não inclua sugestões genéricas ou de outra área apenas para variar.
+- O objetivo escrito pela pessoa vale mais que as áreas de foco, os objetivos ativos e os hábitos que ela já tem. Nunca ligue uma ação de outra área ao objetivo com justificativas indiretas (ex.: estudar um idioma "pela disciplina" de quem quer ganhar força).
 - Transforme o objetivo em ações pequenas, específicas, observáveis e possíveis de concluir em um dia. Use uma ação por hábito; evite metas vagas ou juntar tarefas diferentes.
 - Respeite as áreas de foco, a dificuldade preferida, os dias disponíveis, o tempo diário e as tentativas anteriores. Prefira um começo mais leve a repetir uma estratégia que já falhou. Informe estimated_minutes como uma estimativa realista para concluir o hábito uma vez.
 - Não sugira hábitos ativos que sejam iguais ou façam essencialmente a mesma coisa, mesmo com outro título. Também evite duplicar sugestões dentro do mesmo plano.
@@ -47,6 +48,7 @@ Priorize aderência ao que a pessoa pediu:
 - Hábitos pequenos, concretos e verificáveis num dia (ex.: "Ler 10 páginas", "Caminhar 20 minutos"). Títulos com até 60 caracteres.
 - Dificuldade: easy (até ~10 min, quase sem esforço), medium (esforço moderado), hard (exige disciplina ou tempo).
 - schedule_days usa 0 = domingo até 6 = sábado. Prefira começar com poucos dias por semana para hábitos novos.
+- objective_category é a área do objetivo: health = exercício físico, academia, musculação, corrida, sono, alimentação; career = trabalho e carreira; finance = dinheiro, gastos, poupança; knowledge = estudo, leitura, idiomas, cursos; productivity = organização, foco, tarefas; relationships = família, amigos, parceiro(a); wellbeing = saúde mental, descanso, meditação, lazer; personal_growth = autoconhecimento, caráter, criatividade.
 - TODO hábito precisa de um objetivo (objective_title nunca vazio). Se um objetivo existente servir, repita o título dele exatamente; senão, crie um título curto e motivador (até 40 caracteres) na categoria certa. Prefira agrupar hábitos parecidos no mesmo objetivo.
 - Nada de recomendações médicas, dietas restritivas, remédios ou investimentos específicos; para saúde e finanças, fique em hábitos gerais e seguros.
 - summary: até 3 frases, tom encorajador e direto, em português do Brasil.
@@ -58,9 +60,13 @@ const ENGLISH_RULE =
 
 function taskForJourney(days: number) {
   return (
-    `Forje uma jornada de ${days} dias: proponha EXATAMENTE 1 missão-âncora que a pessoa vai repetir durante toda a jornada para avançar o objetivo. ` +
+    `Forje uma jornada de ${days} dias: proponha EXATAMENTE 1 missão-âncora que a pessoa vai repetir durante toda a jornada. ` +
+    "A missão precisa ser uma prática DIRETA do objetivo escrito em pedido_do_usuario.goal: lendo só o título, qualquer pessoa reconhece o objetivo " +
+    '(ex.: "academia e ganho de força" → "Treino de força de 30 minutos"; nunca uma missão de estudo, leitura ou idioma). ' +
+    "objective_category é a área desse objetivo escrito, não a das áreas de foco nem a dos hábitos que a pessoa já tem. " +
     "Para vencer, ela precisa cumprir a missão em pelo menos 80% dos dias agendados: escolha algo pequeno o bastante para caber nos dias difíceis. " +
-    "Se um dos habitos_ativos com livre_para_jornada = true já servir muito bem ao objetivo, você pode escolhê-lo: repita o título EXATAMENTE como está, com a mesma dificuldade e os mesmos dias. Nunca escolha um hábito com livre_para_jornada = false. " +
+    "Na maioria das vezes, crie uma missão nova. Só reaproveite um dos habitos_ativos se ele tiver livre_para_jornada = true, area igual à objective_category e já for exatamente a prática do objetivo; " +
+    "nesse caso, repita o título EXATAMENTE como está, com a mesma dificuldade e os mesmos dias. Na dúvida, crie uma missão nova. " +
     "No summary, escreva o juramento do Oráculo: até 2 frases curtas, na segunda pessoa, em tom épico de RPG, dizendo o que a pessoa terá conquistado ao fim da jornada. " +
     "No rationale, explique em uma frase por que esta missão sustenta a jornada inteira."
   );
@@ -130,8 +136,8 @@ export function validatePlanResponse(
     request: PlanRequest | null;
     activeHabitTitles: readonly string[];
     swap?: PlanPromptInput["swap"];
-    /** Jornada: hábitos ativos fora de jornada, que o Oráculo pode reaproveitar. */
-    reusableHabitTitles?: readonly string[];
+    /** Jornada: hábitos ativos fora de jornada (com a área do objetivo), que o Oráculo pode reaproveitar. */
+    reusableHabits?: readonly { title: string; area: string | null }[];
   },
 ): string[] {
   const issues: string[] = [];
@@ -151,8 +157,10 @@ export function validatePlanResponse(
 
   const allowedDays = input.request ? new Set(input.request.free_days) : null;
   const seenTitles = new Set<string>();
-  const reusable = new Set(
-    input.kind === "journey" ? (input.reusableHabitTitles ?? []).map(normalizedTitle).filter(Boolean) : [],
+  const reusable = new Map(
+    input.kind === "journey"
+      ? (input.reusableHabits ?? []).map((h) => [normalizedTitle(h.title), h.area] as const).filter(([title]) => title)
+      : [],
   );
   const existingTitles = new Set(
     [...input.activeHabitTitles, ...(input.swap ? [input.swap.replacedTitle, ...input.swap.otherTitles] : [])]
@@ -171,7 +179,11 @@ export function validatePlanResponse(
     if (title) seenTitles.add(title);
     if (!habit.rationale.trim()) issues.push("rationale_empty");
     // Missão reaproveitada: o banco usa a dificuldade, os dias e o objetivo que ela já tem.
-    if (reusable.has(title)) continue;
+    if (reusable.has(title)) {
+      // Só vale reaproveitar uma missão da mesma área do objetivo pedido.
+      if (reusable.get(title) !== habit.objective_category) issues.push("reuse_off_topic");
+      continue;
+    }
     if (!Number.isInteger(habit.estimated_minutes) || habit.estimated_minutes < 1 || habit.estimated_minutes > 60) {
       issues.push("duration_invalid");
     } else if (timeLimit) {

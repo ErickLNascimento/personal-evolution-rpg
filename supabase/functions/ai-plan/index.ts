@@ -518,7 +518,7 @@ Deno.serve(async (req) => {
   const [profile, objectives, habits, logs, journeys] = await Promise.all([
     asUser.from("profiles").select("timezone, difficulty, focus_areas").eq("id", userId).single(),
     asUser.from("objectives").select("title, category").eq("status", "active"),
-    asUser.from("habits").select("id, title, difficulty, schedule_days, start_date, archived_on"),
+    asUser.from("habits").select("id, title, difficulty, schedule_days, start_date, archived_on, objectives(category)"),
     asUser.from("habit_logs").select("habit_id, local_date").gte("local_date", since),
     kind === "journey"
       ? asUser.from("journeys").select("habit_id").eq("status", "active")
@@ -533,6 +533,13 @@ Deno.serve(async (req) => {
   for (const l of logs.data) logsByHabit.set(l.habit_id, [...(logsByHabit.get(l.habit_id) ?? []), l.local_date]);
 
   const inJourney = new Set((journeys.data ?? []).map((j) => j.habit_id));
+  /** Área do objetivo da missão (o PostgREST pode devolver o embed como objeto ou lista). */
+  const areaOf = (h: { objectives?: unknown }): string | null => {
+    const o = Array.isArray(h.objectives) ? h.objectives[0] : h.objectives;
+    return o && typeof o === "object" && typeof (o as { category?: unknown }).category === "string"
+      ? (o as { category: string }).category
+      : null;
+  };
   const activeHabits = habits.data.filter((h) => !h.archived_on);
   // Jornada: missões que o Oráculo pode reaproveitar (ativas e fora de outra jornada).
   const reusableHabits = kind === "journey" ? activeHabits.filter((h) => !inJourney.has(h.id)) : [];
@@ -550,6 +557,7 @@ Deno.serve(async (req) => {
       desde: h.start_date,
       registros_ultimos_14_dias: kind === "weekly" ? (logsByHabit.get(h.id) ?? []).sort() : undefined,
       livre_para_jornada: kind === "journey" ? !inJourney.has(h.id) : undefined,
+      area: kind === "journey" ? areaOf(h) : undefined,
     })),
     pedido_do_usuario: request ?? undefined,
   };
@@ -575,7 +583,7 @@ Deno.serve(async (req) => {
       request,
       activeHabitTitles: context.habitos_ativos.map((habit) => habit.titulo),
       swap: swapPrompt,
-      reusableHabitTitles: reusableHabits.map((habit) => habit.title),
+      reusableHabits: reusableHabits.map((habit) => ({ title: habit.title, area: areaOf(habit) })),
     },
     ask: (text) => callAI(text, { geminiKey, anthropicKey, groqKey }),
     // Alguns modelos embrulham o JSON em ```json … ```; tira isso antes de ler.
